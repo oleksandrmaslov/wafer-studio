@@ -29,10 +29,13 @@ import {
 } from "../model/view";
 import type { Light } from "../settings";
 import type { StudioModel } from "../useStudio";
+import { sayLayer } from "../model/purposes";
+import type { LayerRoom } from "../desk";
 import { layerActions } from "./actions";
 import { withArrows } from "./arrows";
 import { Choice } from "./Choice";
 import { Button, Kbd } from "./kit";
+import { NewLayer, Purposes } from "./NewLayer";
 import { Cap, Tools } from "./parts";
 import { Pill } from "./Pill";
 import { Advice, Versions } from "./Versions";
@@ -61,8 +64,6 @@ function samples(set: Ready, context: ViewContext): string[] {
 
 type Peek = (id: string | undefined) => void;
 
-export type LayerRoom = "layer" | "build" | "changes";
-
 /** With no key chosen the panel is about the layer and what can be put on it. */
 export function LayerPanel({
   studio,
@@ -80,8 +81,8 @@ export function LayerPanel({
 }) {
   const { changes } = studio;
   const rooms: { id: LayerRoom; label: string }[] = [
-    { id: "layer", label: "Layer" },
-    { id: "build", label: "Build" },
+    { id: "layer", label: "Layers" },
+    { id: "firmware", label: "Firmware" },
     {
       id: "changes",
       label: changes.length > 0 ? `Changes ${changes.length}` : "Changes",
@@ -111,12 +112,27 @@ export function LayerPanel({
       </div>
       {room === "changes" ? (
         <Changes studio={studio} />
-      ) : room === "build" ? (
+      ) : room === "firmware" ? (
         children
+      ) : studio.adding !== undefined ? (
+        <NewLayer studio={studio} />
       ) : (
         <>
           <LayerHead studio={studio} />
-          <Sets studio={studio} onPeek={onPeek} />
+          {studio.at === 0 ? (
+            <FirstLayer studio={studio} onPeek={onPeek} />
+          ) : (
+            <div className="scroll" onPointerLeave={() => onPeek(undefined)}>
+              <section>
+                <h3>Put on this layer</h3>
+                <Sets
+                  studio={studio}
+                  only={(id) => !ON_LETTERS.has(id)}
+                  onPeek={onPeek}
+                />
+              </section>
+            </div>
+          )}
           <LayerTools studio={studio} />
         </>
       )}
@@ -124,9 +140,40 @@ export function LayerPanel({
   );
 }
 
+/** These change how you type, so they belong to the layer with the letters. */
+const ON_LETTERS = new Set(["home-row", "letters"]);
+
+/**
+ * The layer you type on. Here people find out what a layer is good for, because
+ * that is where they are when they miss something.
+ */
+function FirstLayer({ studio, onPeek }: { studio: StudioModel; onPeek: Peek }) {
+  return (
+    <div className="scroll">
+      <section>
+        <h3>Add a layer</h3>
+        <p className="lead">
+          A second set of keys under the same fingers. Hold one key and it is
+          there. What do you need?
+        </p>
+        <Purposes studio={studio} />
+      </section>
+      <section onPointerLeave={() => onPeek(undefined)}>
+        <h3>Type better</h3>
+        <Sets
+          studio={studio}
+          only={(id) => ON_LETTERS.has(id)}
+          onPeek={onPeek}
+        />
+      </section>
+    </div>
+  );
+}
+
 /** The layer, how you get to it, and what to do when you cannot. */
 function LayerHead({ studio }: { studio: StudioModel }) {
-  const { at, chooseLayer, layers, reachOf, setPlacing } = studio;
+  const { at, catalog, chooseLayer, layers, reachOf, reading, setPlacing } =
+    studio;
   const layer = layers[at];
   if (!layer) return null;
   const name = layerName(layers, layer.id);
@@ -136,7 +183,11 @@ function LayerHead({ studio }: { studio: StudioModel }) {
       <div>
         <b>{name}</b>
         <span>
-          {isStuck ? "No key opens it on its own" : upperFirst(reachOf(at))}
+          {isStuck
+            ? "No key opens it on its own"
+            : at === 0
+              ? "The layer you type on"
+              : `${upperFirst(reachOf(at))}. ${sayLayer(reading.intents[at] ?? [], catalog)}`}
         </span>
       </div>
       {isStuck && (
@@ -161,14 +212,28 @@ function LayerHead({ studio }: { studio: StudioModel }) {
   );
 }
 
-function Sets({ studio, onPeek }: { studio: StudioModel; onPeek: Peek }) {
-  const { chooseSet, context, leaveTools, readyId, sets } = studio;
+function Sets({
+  studio,
+  only,
+  onPeek,
+}: {
+  studio: StudioModel;
+  only: (id: string) => boolean;
+  onPeek: Peek;
+}) {
+  const { chooseSet, context, leaveTools, readyId, sets: all } = studio;
+  const sets = useMemo(
+    () => all.filter(({ id }) => only(id)),
+    // It is the same question on one layer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [all],
+  );
   const pictures = useMemo(
     () => sets.map((set) => samples(set, context)),
     [context, sets],
   );
   return (
-    <ol className="scroll sets" onPointerLeave={() => onPeek(undefined)}>
+    <ol className="sets">
       {sets.map((set, index) => {
         const isOpen = set.id === readyId;
         return (
@@ -520,7 +585,7 @@ export function SettingsPanel({
           </Button>
           <Button kind="tinted" size="m" onClick={downloadKeymap}>
             <FileDown size={18} aria-hidden="true" />
-            Save as a .keymap file
+            Download the .keymap
           </Button>
           <Button kind="tinted" size="m" onClick={() => input.current?.click()}>
             <FileUp size={18} aria-hidden="true" />

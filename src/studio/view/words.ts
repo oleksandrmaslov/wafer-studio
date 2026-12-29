@@ -116,10 +116,13 @@ export function stepsTo(
 
 /**
  * No key leads there. Not always a mistake: two layers together can open a
- * third one, which is set in the firmware and which nobody tells Studio.
+ * third one, which is set in the firmware, and only some keyboards tell.
  */
 export const isUnreachable = (studio: StudioModel) =>
-  studio.isReady && studio.at > 0 && stepsTo(studio, studio.at).length === 0;
+  studio.isReady &&
+  studio.at > 0 &&
+  stepsTo(studio, studio.at).length === 0 &&
+  !studio.togetherOf(studio.at);
 
 /** What the two halves say: the tap, the hold, and how. */
 export function sayHalves(intent: Intent, context: ViewContext) {

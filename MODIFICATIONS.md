@@ -29,7 +29,7 @@ Wafer Studio is an independent redesign. It is not an official ZMK project, it
 is not endorsed by the ZMK Project, and the companies that sponsored upstream
 ZMK Studio development do not sponsor it. It speaks the official ZMK Studio RPC
 protocol via the upstream `@zmkfirmware/zmk-studio-ts-client` package, which is
-consumed unmodified.
+consumed unmodified. One question goes beyond it, see `protocol/README.md`.
 
 ## Modified files without an in-file header
 
@@ -64,6 +64,8 @@ dialogs, their stories) was removed. What it did is done by `src/studio/`:
   computers, reading and writing `.keymap` files, what a firmware accepts.
 - `src/studio/workshop/` — combos, macros, tap dances, mod-morphs, hold-tap
   timing, conditional layers, knobs and sticky keys, written as devicetree.
+- `src/studio/firmware/` — what a keyboard tells about its devicetree, what is in its
+  firmware, and what Save and a new firmware can each do.
 - `src/studio/light/` — the film, the split on the first screen and the springs.
 - `src/studio/code/` — the files of a keyboard: what stands around the keymap, the
   checks, the difference between two versions, and the Code view.
@@ -90,6 +92,11 @@ dialogs, their stories) was removed. What it did is done by `src/studio/`:
 
 ### New in Wafer Studio
 
+- `protocol/` — a module for ZMK that lets a keyboard tell its devicetree, and a
+  keyboard in simulation to test it. MIT. Three files are shortened from cormoran's fork
+  of ZMK (MIT). `zephyr/module.yml` makes it usable from a `west.yml`.
+- `src/rpc/connection.ts`, `wire.ts` — the connection of the official client (MIT), with
+  the one field that it does not know.
 - `src/boards/` — fifteen keyboards to try. All but WAFER come from ZMK's own
   devicetree files through `scripts/build-boards.py`.
 - `src/design-system/` — the tokens and the live design page.

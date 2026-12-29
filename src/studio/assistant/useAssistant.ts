@@ -168,7 +168,7 @@ export function useAssistant(studio: StudioModel) {
   const [talk, setTalk] = useState<Said[]>([]);
   const [isBusy, setIsBusy] = useState(false);
   const [doing, setDoing] = useState<string>();
-  /** Counts up when something new is in Build. */
+  /** Counts up when something new is in the Firmware tab. */
   const [builtCount, setBuiltCount] = useState(0);
   const stopper = useRef<AbortController>();
   const latest = useRef<{ proposal?: Proposal; built?: string }>({});

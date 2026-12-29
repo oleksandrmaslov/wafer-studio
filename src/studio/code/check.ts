@@ -182,7 +182,7 @@ export interface Around {
   layerCount: number;
   /** What this firmware has besides, as it is written in a file. */
   known: ReadonlySet<string>;
-  /** What the Build tab puts next to it. */
+  /** What the Firmware tab puts next to it. */
   built?: string;
 }
 
@@ -225,7 +225,7 @@ export function checkNames(source: string, around: Around): string[] {
     for (const [, label] of around.built.matchAll(/(\w+)\s*:\s*\w+\s*\{/g)) {
       if (own.has(label)) {
         problems.push(
-          `${lineOf(`${label}:`)}${label} is already in the Build tab. Leave the block between its two comments as it is, or take another name.`,
+          `${lineOf(`${label}:`)}${label} is already in the Firmware tab. Leave the block between its two comments as it is, or take another name.`,
         );
       }
     }

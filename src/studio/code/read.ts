@@ -93,7 +93,7 @@ export function readCode(
   const parts = splitSource(source, known);
   if (parts.built !== undefined && !same(parts.built, plain.built)) {
     return fail([
-      "The block between the two comments of the Build tab was changed. Leave it as it is, change it with build_recipe, or write your own next to it under another name.",
+      "The block between the two comments of the Firmware tab was changed. Leave it as it is, change it with build_recipe, or write your own next to it under another name.",
     ]);
   }
 
@@ -162,7 +162,11 @@ export function readCode(
     layer.texts.forEach((text, key) => {
       const binding = layer.bindings[key];
       if (!binding) {
-        later.push({ layerId: id, key, text });
+        const isKnown = before.absent?.some(
+          (entry) =>
+            entry.layerId === id && entry.key === key && entry.text === text,
+        );
+        if (!isKnown) later.push({ layerId: id, key, text });
         return;
       }
       if (bindings[key] && bindingEquals(bindings[key], binding)) return;
@@ -185,6 +189,7 @@ export function readCode(
   if (problems.length > 0) return fail(problems);
 
   const own: OwnCode = {
+    ...before,
     head: parts.head,
     conf: conf
       .split("\n")

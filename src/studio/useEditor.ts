@@ -39,6 +39,7 @@ import {
 import { kb } from "./model/computer";
 import { readable } from "./model/view";
 import type { Connection } from "./useConnection";
+import type { LayerChanges } from "./desk";
 import { useHistory, type History } from "./useHistory";
 
 /**
@@ -86,6 +87,12 @@ export interface Editor {
   resetKeyboard: () => Promise<void>;
 
   addLayer: (copyFrom?: number) => Promise<number | undefined>;
+  /** A layer with its name, its keys and the key that opens it, in one step. */
+  addReadyLayer: (
+    label: string,
+    name: string,
+    make: (layerId: number) => LayerChanges,
+  ) => Promise<number | undefined>;
   removeLayer: (index: number) => Promise<void>;
   moveLayer: (from: number, to: number) => Promise<void>;
   renameLayer: (index: number, name: string) => Promise<void>;
@@ -707,6 +714,73 @@ export function useEditor(connection: Connection): Editor {
     [ask, guard, insertAt, keymap, removeAt, run, write],
   );
 
+  const addReadyLayer = useCallback<Editor["addReadyLayer"]>(
+    async (label, name, make) => {
+      let id: number | undefined;
+      let before: DraftBindingOverrides = {};
+      const where = () =>
+        deviceRef.current?.layers.findIndex((layer) => layer.id === id) ?? -1;
+      await guard(() =>
+        run({
+          label,
+          redo: async () => {
+            before = draftRef.current;
+            const response = await ask({ keymap: { addLayer: {} } });
+            const layer = response.keymap?.addLayer?.ok?.layer;
+            if (!layer) {
+              throw new Error("The keyboard has no room for another layer.");
+            }
+            id = layer.id;
+            const isNamed =
+              (
+                await ask({
+                  keymap: { setLayerProps: { layerId: layer.id, name } },
+                })
+              ).keymap?.setLayerProps ===
+              SetLayerPropsResponse.SET_LAYER_PROPS_RESP_OK;
+            insertAt(
+              isNamed ? { ...layer, name } : layer,
+              deviceRef.current?.layers.length ?? 0,
+            );
+            const base = deviceRef.current;
+            if (!base) return;
+            let next = draftRef.current;
+            const wanted = new Map(make(layer.id));
+            // The room of a removed layer still has its old keys in it.
+            const own = new Map(wanted.get(layer.id));
+            const { through } = catalog;
+            layer.bindings.forEach(({ behaviorId }, position) => {
+              if (through === undefined || own.has(position)) return;
+              if (behaviorId === 0 || behaviorId === through) return;
+              own.set(position, { behaviorId: through, param1: 0, param2: 0 });
+            });
+            wanted.set(layer.id, own);
+            wanted.forEach((keys, layerId) =>
+              keys.forEach((binding, keyPosition) => {
+                if (reasonFor(binding)) return;
+                next = updateDraftBinding(
+                  base,
+                  next,
+                  { layerId, keyPosition },
+                  binding,
+                );
+              }),
+            );
+            setDraft(next);
+          },
+          undo: async () => {
+            const at = where();
+            if (at >= 0) await removeAt(at);
+            setDraft(before);
+          },
+        }),
+      );
+      const at = where();
+      return at < 0 ? undefined : at;
+    },
+    [ask, catalog, guard, insertAt, reasonFor, removeAt, run, setDraft],
+  );
+
   const removeLayer = useCallback<Editor["removeLayer"]>(
     async (index) => {
       const layer = deviceRef.current?.layers[index];
@@ -869,6 +943,7 @@ export function useEditor(connection: Connection): Editor {
     discardAll,
     resetKeyboard,
     addLayer,
+    addReadyLayer,
     removeLayer,
     moveLayer,
     renameLayer,

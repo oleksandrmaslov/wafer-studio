@@ -26,11 +26,20 @@ export function Layers({
     reachOf,
     renaming,
     setRenaming,
+    adding,
+    firmware,
+    goTo,
+    preview,
+    setAdding,
+    setRoom,
   } = studio;
   const { changed, isBusy, keymap } = editor;
   const list = useRef<HTMLOListElement>(null);
   const [drop, setDrop] = useState<{ from: number; to: number }>();
-  const isFull = keymap?.availableLayers === 0;
+
+  /** On right now, on the keyboard itself. */
+  const isOn = (id: number) =>
+    id !== layers[0]?.id && Boolean(firmware.live?.on.includes(id));
 
   const move = (from: number, to: number) =>
     void editor.moveLayer(from, to).then(() => chooseLayer(to));
@@ -77,11 +86,12 @@ export function Layers({
       <ol ref={list}>
         <Pill
           chosen=".layer[data-open]"
-          now={`${boardLayer} ${renaming} ${layers.map(({ id, name }) => `${id}${name}`).join()} ${[...changed.keys()].join()}`}
+          now={`${boardLayer} ${renaming} ${layers.map(({ id, name }) => `${id}${name}`).join()} ${[...changed.keys()].join()} ${preview?.newLayer ?? ""}`}
           accent
         />
         {layers.map((layer, index) => {
-          const isOpen = index === boardLayer;
+          const isOpen =
+            index === boardLayer && preview?.newLayer === undefined;
           const film = changed.get(layer.id)?.size ?? 0;
           const steps = stepsTo(studio, index);
           return (
@@ -127,8 +137,9 @@ export function Layers({
                   type="button"
                   className="layer"
                   data-open={isOpen ? "" : undefined}
+                  data-on={isOn(layer.id) ? "" : undefined}
                   aria-current={isOpen || undefined}
-                  title={`${index > 0 && steps.length === 0 ? "No key opens it yet" : upperFirst(reachOf(index, true))}. Double-click to rename it, drag it to change the order.`}
+                  title={`${index > 0 && steps.length === 0 && !studio.togetherOf(index) ? "No key opens it yet" : upperFirst(reachOf(index, true))}. Double-click to rename it, drag it to change the order.`}
                   onClick={() => chooseLayer(index)}
                   onDoubleClick={() => setRenaming(true)}
                   onPointerDown={(event) => onPointerDown(index, event)}
@@ -155,19 +166,25 @@ export function Layers({
             </li>
           );
         })}
+        {preview?.newLayer !== undefined && (
+          <li>
+            <span className="layer" data-open="" data-ghost="">
+              <span>{preview.newLayer}</span>
+            </span>
+          </li>
+        )}
       </ol>
       <Button
         square
         aria-label="Add a layer"
-        disabled={isFull || isBusy}
-        title={
-          isFull ? "This keyboard has no room for more layers" : "Add a layer"
-        }
-        onClick={() =>
-          void editor
-            .addLayer()
-            .then((index) => index !== undefined && chooseLayer(index))
-        }
+        aria-pressed={adding !== undefined}
+        disabled={isBusy}
+        title="Add a layer"
+        onClick={() => {
+          goTo("ready");
+          setRoom("layer");
+          setAdding("");
+        }}
       >
         <Plus size={18} aria-hidden="true" />
       </Button>

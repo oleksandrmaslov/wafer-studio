@@ -53,6 +53,11 @@ export interface Catalog {
   softOff?: number;
   /** Everything that is not covered by the wells and tabs above. */
   others: number[];
+  /**
+   * What the file calls the behaviors that somebody made, by the name that the
+   * keyboard says. Only known when there is a file.
+   */
+  refs?: ReadonlyMap<string, string>;
 }
 
 const takes = (
@@ -133,6 +138,9 @@ export function readIntent(binding: BehaviorBinding, catalog: Catalog): Intent {
   }
   if (behaviorId === catalog.through) return { kind: "through" };
   if (behaviorId === catalog.none) return { kind: "none" };
+  // A new layer has nothing on its keys, not even &trans. ZMK then goes on to the
+  // layer below (zmk_behavior_invoke_binding() in app/src/behavior.c).
+  if (behaviorId === 0 && !catalog.behaviors[0]) return { kind: "through" };
   if (catalog.modTaps.includes(behaviorId)) {
     return {
       kind: "hold-tap",

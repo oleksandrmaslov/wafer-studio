@@ -357,9 +357,10 @@ export function bindingText(
   onGuess?: (ref: string) => void,
 ): string {
   const behavior = catalog.behaviors[behaviorId];
-  if (!behavior) return "&none";
+  if (!behavior) return behaviorId === 0 ? "&trans" : "&none";
   const name = normalizeName(behavior.displayName);
-  let ref = REFS[name];
+  let ref: string | undefined =
+    catalog.refs?.get(behavior.displayName) ?? REFS[name];
   if (!ref) {
     ref = guessRef(behavior.displayName);
     onGuess?.(ref);
@@ -421,10 +422,14 @@ export interface Around {
   later: ReadonlyMap<number, ReadonlyMap<number, string>>;
   /** Lines inside a layer, like sensor-bindings, by layer id. */
   inside: ReadonlyMap<number, string>;
+  /** Layers without anything, for Studio to fill later. */
+  spare?: number;
+  /** The file came from the keyboard, so there is nothing that it lacks. */
+  isWhole?: boolean;
 }
 
-/** The part that comes from the Build tab stands between these two. */
-export const BUILT_FROM = "/* Built in the Build tab of Wafer Studio. */";
+/** The part that comes from the Firmware tab stands between these two. */
+export const BUILT_FROM = "/* Built in the Firmware tab of Wafer Studio. */";
 export const BUILT_TO = "/* End of what was built there. */";
 export const HEAD_MARK = "written by Wafer Studio";
 
@@ -507,10 +512,20 @@ export function writeKeymapFile(
   ]
     .map((line) => (line ? `\n * ${line}` : ""))
     .join("");
-  const start = `/*
- * ${deviceName}, ${HEAD_MARK}.
+  // ZMK takes these out of a build without Studio.
+  for (let index = 0; index < (around?.spare ?? 0); index += 1) {
+    layers.push(
+      `        studio_${index + 1} {\n            status = "reserved";\n        };`,
+    );
+  }
+  const lacks =
+    around?.isWhole || head
+      ? ""
+      : `
  * Combos, macros and timing in your own file are not part of what Studio can
- * read from the keyboard. Open your .keymap in Studio and they stay.${note}
+ * read from the keyboard. Open your .keymap in Studio and they stay.`;
+  const start = `/*
+ * ${deviceName}, ${HEAD_MARK}.${lacks}${note}
  */`;
   const text = `${[
     start,
@@ -625,6 +640,8 @@ function bindingReader(
   for (const { displayName, id } of Object.values(catalog.behaviors)) {
     if (isForKnobs(displayName)) continue;
     refs.set(REFS[normalizeName(displayName)] ?? guessRef(displayName), id);
+    const label = catalog.refs?.get(displayName);
+    if (label) refs.set(label, id);
   }
   own?.refs.forEach((id, ref) => refs.set(ref, id));
   const stockRef = new Map(

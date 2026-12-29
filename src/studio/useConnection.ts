@@ -3,14 +3,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useCallback, useRef, useState } from "react";
-import {
-  create_rpc_connection,
-  type RpcConnection,
-} from "@zmkfirmware/zmk-studio-ts-client";
+import type { RpcConnection } from "@zmkfirmware/zmk-studio-ts-client";
 import { LockState } from "@zmkfirmware/zmk-studio-ts-client/core";
 import type { Notification } from "@zmkfirmware/zmk-studio-ts-client/studio";
 import type { RpcTransport } from "@zmkfirmware/zmk-studio-ts-client/transport/index";
 import { valueAfter } from "../misc/async";
+import { createConnection, type Custom } from "../rpc/connection";
 import { call_rpc } from "../rpc/logging";
 
 export interface Device {
@@ -29,6 +27,8 @@ export interface Connection {
   connect: (transport: RpcTransport, isDemo?: boolean) => void;
   disconnect: () => void;
   onUnsavedChanged: (listener: (unsaved: boolean) => void) => () => void;
+  /** What a subsystem says that ZMK itself does not have. */
+  onCustom: (listener: (message: Uint8Array) => void) => () => void;
 }
 
 const LOCKED = LockState.ZMK_STUDIO_CORE_LOCK_STATE_LOCKED;
@@ -47,14 +47,17 @@ export function useConnection(): Connection {
   const [error, setError] = useState<string>();
   const abort = useRef<AbortController>();
   const listeners = useRef(new Set<(unsaved: boolean) => void>());
+  const customListeners = useRef(new Set<(message: Uint8Array) => void>());
 
-  const handle = useCallback((notification: Notification) => {
+  const handle = useCallback((notification: Notification & Custom) => {
     const lock = notification.core?.lockStateChanged;
     if (lock !== undefined) setLockState(lock);
     const unsaved = notification.keymap?.unsavedChangesStatusChanged;
     if (unsaved !== undefined) {
       listeners.current.forEach((listener) => listener(unsaved));
     }
+    const { custom } = notification;
+    if (custom) customListeners.current.forEach((listener) => listener(custom));
   }, []);
 
   const connect = useCallback(
@@ -64,7 +67,7 @@ export function useConnection(): Connection {
       setError(undefined);
       setIsConnecting(true);
       try {
-        const next = await create_rpc_connection(transport, {
+        const next = createConnection(transport, {
           signal: controller.signal,
         });
         const details = await Promise.race([
@@ -135,6 +138,13 @@ export function useConnection(): Connection {
     [],
   );
 
+  const onCustom = useCallback((listener: (message: Uint8Array) => void) => {
+    customListeners.current.add(listener);
+    return () => {
+      customListeners.current.delete(listener);
+    };
+  }, []);
+
   return {
     conn,
     device,
@@ -143,6 +153,7 @@ export function useConnection(): Connection {
     error,
     connect: (transport, isDemo) => void connect(transport, isDemo),
     disconnect,
+    onCustom,
     onUnsavedChanged,
   };
 }

@@ -8,22 +8,26 @@ import { drawBoard } from ".";
 /**
  * A keyboard as small as you like: its keys in the colour of the text, nothing
  * else. It fits the box it is given. A screen reader does not hear of it, the
- * name belongs next to it.
+ * name belongs next to it. With `marks`, the other keys step back.
  */
 export function BoardPicture({
   keys,
   className,
+  marks,
 }: {
   keys: PhysicalLayout["keys"];
   className?: string;
+  marks?: ReadonlySet<number>;
 }) {
-  const { path, box } = useMemo(() => {
+  const { quiet, path, box } = useMemo(() => {
     const drawing = drawBoard(keys);
-    return {
-      path: drawing.keys.map((key) => key.path).join(""),
-      box: drawing.box,
-    };
-  }, [keys]);
+    const pathOf = (isMarked: boolean) =>
+      drawing.keys
+        .filter((_, index) => (marks?.has(index) ?? true) === isMarked)
+        .map((key) => key.path)
+        .join("");
+    return { path: pathOf(true), quiet: pathOf(false), box: drawing.box };
+  }, [keys, marks]);
   return (
     <svg
       className={className}
@@ -32,6 +36,7 @@ export function BoardPicture({
       overflow="visible"
       aria-hidden="true"
     >
+      {quiet && <path d={quiet} opacity={0.16} />}
       <path d={path} />
     </svg>
   );

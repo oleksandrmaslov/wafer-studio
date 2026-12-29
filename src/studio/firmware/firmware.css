@@ -1,0 +1,107 @@
+/* Copyright 2026 Oleksandr Maslov
+ * SPDX-License-Identifier: Apache-2.0 */
+
+/* ---- Two ways ------------------------------------------------------------- */
+.v-lab .ways {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+  padding: 0 0 16px !important;
+}
+.v-lab .ways > div {
+  padding: 14px;
+  border-radius: var(--r-l);
+  background: var(--fill-4);
+}
+.v-lab .ways > div > b {
+  display: block;
+  padding-top: 12px;
+  font-weight: 500;
+}
+.v-lab .ways > div > p,
+.v-lab .w-shop .ways-note {
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+.v-lab .ways > .button {
+  grid-column: 1 / -1;
+}
+.v-lab .ways-list > li {
+  display: grid;
+  padding: 8px 0;
+}
+.v-lab .ways-list b {
+  font-weight: 500;
+}
+.v-lab .ways-list span {
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+.v-lab .w-shop .ways-note + .ways-note {
+  padding-top: 8px;
+}
+.v-lab .ways-note a {
+  color: var(--label);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- What is in it --------------------------------------------------------- */
+.v-lab .in-firmware {
+  padding-bottom: 16px !important;
+}
+.v-lab .in-firmware > .button {
+  margin: 12px 0;
+}
+.v-lab .in-firmware-list > li {
+  display: grid;
+  align-items: center;
+  gap: 16px;
+  grid-template-columns: 40px minmax(0, 1fr);
+  padding: 8px 0;
+}
+.v-lab .w-shop .in-firmware-list small {
+  display: block;
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+
+/* ---- The next one ------------------------------------------------------------ */
+.v-lab .w-build > p {
+  padding: 0 4px 12px;
+  color: var(--label-2);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.v-lab .w-build > .w-waiting {
+  color: var(--label);
+}
+.v-lab .w-build > .button {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.v-lab .w-care {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--r-m);
+  background: var(--control);
+  color: var(--label);
+  font-size: 13px;
+  line-height: 18px;
+}
+.v-lab .w-shop .w-home h3 {
+  padding: 0;
+}
+.v-lab .w-shop > .head {
+  margin-top: 12px;
+}

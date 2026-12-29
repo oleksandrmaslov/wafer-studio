@@ -24,13 +24,15 @@ import {
   type StartId,
   type Words,
 } from "./model";
+import { NextFirmware } from "../firmware/NextFirmware";
+import { InTheFirmware, TwoWays, WhatGoesWhere } from "../firmware/Ways";
 import { layerName } from "../model/view";
 import { namesInStudio, stateOf, useWorkshop, type RecipeState } from "./store";
 import "./workshop.css";
 
 /**
- * What ZMK can do and Studio cannot switch on by itself. You build it here, the
- * code goes into the firmware once, and from then on it is a key like any other.
+ * Everything that comes with the firmware: what is in it, what the next one
+ * brings, and what ZMK can do that nobody can switch on from here.
  */
 export function Workshop({
   studio,
@@ -43,6 +45,7 @@ export function Workshop({
   const { recipes, words, change } = useWorkshop(studio);
   const [open, setOpen] = useState<{ id: string; isNew: boolean }>();
   const [gone, setGone] = useState<{ recipe: Recipe; at: number }>();
+  const [isMore, setMore] = useState(false);
   const recipe = recipes.find(({ id }) => id === open?.id);
 
   const start = (id: StartId) => {
@@ -77,7 +80,9 @@ export function Workshop({
         if (recipe) leave();
       }}
     >
-      {recipe ? (
+      {isMore ? (
+        <WhatGoesWhere studio={studio} onBack={() => setMore(false)} />
+      ) : recipe ? (
         <Editor
           key={recipe.id}
           recipe={recipe}
@@ -96,6 +101,7 @@ export function Workshop({
         />
       ) : (
         <Home
+          onMore={() => setMore(true)}
           studio={studio}
           recipes={recipes}
           words={words}
@@ -149,6 +155,7 @@ function Home({
   onOpen,
   onBack,
   onSent,
+  onMore,
 }: {
   studio: StudioModel;
   recipes: Recipe[];
@@ -158,7 +165,10 @@ function Home({
   onOpen: (id: string) => void;
   onBack: () => void;
   onSent: (ids: string[]) => void;
+  onMore: () => void;
 }) {
+  const file = useRef<HTMLInputElement>(null);
+  const onOpenFile = () => file.current?.click();
   const states = useMemo(
     () => new Map(recipes.map((recipe) => [recipe.id, stateOf(recipe, words)])),
     [recipes, words],
@@ -168,20 +178,31 @@ function Home({
   // Combos, knobs and layers cannot be seen from here. They count as built
   // together with the others.
   const isSeen = all.includes("there");
-  const progress: Progress = all.some((state) =>
-    ["new", "changed"].includes(state),
-  )
-    ? "new"
-    : recipes.some(
-          (recipe) =>
-            states.get(recipe.id) === "copied" &&
-            (isBehavior(recipe) || !isSeen),
-        )
-      ? "copied"
-      : "there";
+  const open = recipes.filter((recipe) => {
+    const state = states.get(recipe.id);
+    return (
+      state === "new" ||
+      state === "changed" ||
+      (state === "copied" && (isBehavior(recipe) || !isSeen))
+    );
+  });
+  const { own } = studio;
+  const count = own.later.length;
+  const waiting = [
+    ...open.map((recipe) => nameOf(recipe, words)),
+    ...(count > 0
+      ? [`${count} ${count === 1 ? "key that needs" : "keys that need"} it`]
+      : []),
+    ...(own.spare ? [`Room for ${own.spare} more layers`] : []),
+    ...(studio.hasOwnCode ? ["What you wrote in the code"] : []),
+  ];
+  const reported = recipes.filter(
+    (recipe) => isBehavior(recipe) && states.get(recipe.id) === "there",
+  );
 
   return (
     <div className="scroll w-home">
+      <TwoWays onMore={onMore} />
       {gone && (
         <p className="w-hint" role="status">
           <span>{nameOf(gone, words)} is gone.</span>
@@ -190,6 +211,24 @@ function Home({
           </Button>
         </p>
       )}
+      <NextFirmware
+        studio={studio}
+        waiting={waiting}
+        onSent={() => onSent(code.ids)}
+        onOpenFile={onOpenFile}
+      >
+        {code.ids.length > 0 && (
+          <NewLines
+            code={code}
+            words={words}
+            onCopied={() => {
+              onSent(code.ids);
+              studio.newFirmware.markSent();
+            }}
+          />
+        )}
+      </NextFirmware>
+      <InTheFirmware studio={studio} onOpenFile={onOpenFile} />
       {recipes.length > 0 ? (
         <>
           <h3>What you built</h3>
@@ -220,26 +259,10 @@ function Home({
               );
             })}
           </ol>
-          {code.ids.length > 0 && (
-            <Build
-              code={code}
-              words={words}
-              studio={studio}
-              progress={progress}
-              onCopied={() => onSent(code.ids)}
-            />
-          )}
-          <h3>What do you want to build?</h3>
+          <PutOnKey own={reported} words={words} studio={studio} />
         </>
-      ) : (
-        <div className="w-intro">
-          <b>What do you want to build?</b>
-          <p>
-            These become part of your keyboard’s firmware. You build it once,
-            and then they are keys like all the others.
-          </p>
-        </div>
-      )}
+      ) : null}
+      <h3>What do you want to build?</h3>
       <ol className="w-list w-starts">
         {STARTS.map(({ id, title, text, zmk, gesture }) => (
           <li key={id}>
@@ -252,96 +275,66 @@ function Home({
           </li>
         ))}
       </ol>
+      <input
+        ref={file}
+        type="file"
+        accept=".keymap,.dtsi,.txt"
+        hidden
+        onChange={(event) => {
+          const [chosen] = event.target.files ?? [];
+          event.target.value = "";
+          if (chosen) void studio.openKeymap(chosen);
+        }}
+      />
     </div>
   );
 }
 
-/** new: take the code. copied: build it. there: nothing left to do. */
-type Progress = "new" | "copied" | "there";
-
-/** From here into the keyboard, in three steps. */
-function Build({
+/** Only what is new, for who keeps the .keymap by hand. */
+function NewLines({
   code,
   words,
-  studio,
-  progress,
   onCopied,
 }: {
   code: Devicetree;
   words: Words;
-  studio: StudioModel;
-  progress: Progress;
   onCopied: () => void;
 }) {
   const { layers } = words.context;
-  const count = code.ids.length;
-  const own = words.recipes.filter(({ id }) => code.ids.includes(id));
-  const reported = own.filter(isBehavior);
   const marked = `/* Built in Wafer Studio. Replace this block when you copy it again. */\n${code.text}/* End of the block from Wafer Studio. */\n`;
   return (
-    <section className="w-build" aria-label="Into the keyboard">
-      <h4>
-        {progress === "there"
-          ? "All of it is on your keyboard"
-          : progress === "copied"
-            ? "Copied. Now build it once"
-            : count === 1
-              ? "One build, and it is yours"
-              : `One build for ${count === 2 ? "both" : `all ${count}`}`}
-      </h4>
-      <ol>
-        <li>
-          <span>
-            Copy the code and paste it into your <code>.keymap</code> file,
-            above <code>keymap {"{"}</code>.
-          </span>
-          <CopyButton
-            isBig
-            kind={progress === "new" ? "fill" : "tinted"}
-            text={marked}
-            label="Copy the code"
-            onCopied={onCopied}
-          />
-          {[...code.sensors].map(([layerId, line]) => (
-            <Line
-              key={layerId}
-              text={line}
-              where={`Inside the layer ${layerName(layers, layerId)} of that file`}
-            />
-          ))}
-          {code.conf.length > 0 && (
-            <Line text={code.conf.join("\n")} where="Into your .conf file" />
-          )}
-          {code.guessed.length > 0 && (
-            <p>
-              Check {code.guessed.join(", ")}. The keyboard does not tell how it
-              is called in your file.
-            </p>
-          )}
-          {code.notes.map((note) => (
-            <p key={note}>{note}</p>
-          ))}
-        </li>
-        <li>
-          <span>
-            Build your firmware and flash it, as you always do. Your keys stay.
-          </span>
-        </li>
-        <li>
-          <span>
-            {reported.length === 0
-              ? "Plug the keyboard in. It works right away."
-              : reported.length === own.length
-                ? "Open Studio again. They show up here by themselves, ready to go on a key."
-                : "Open Studio again. What goes on a key shows up here by itself, the rest already works."}
-          </span>
-        </li>
-      </ol>
-      <PutOnKey own={reported} words={words} studio={studio} />
-      <More title="Show the code">
-        <Code text={marked} />
-      </More>
-    </section>
+    <More title="Only copy what is new">
+      <span>
+        Into your <code>.keymap</code>, above <code>keymap {"{"}</code>.
+      </span>
+      <CopyButton
+        isBig
+        kind="tinted"
+        text={marked}
+        label="Copy the code"
+        onCopied={onCopied}
+      />
+      {[...code.sensors].map(([layerId, line]) => (
+        <Line
+          key={layerId}
+          text={line}
+          where={`Inside the layer ${layerName(layers, layerId)} of that file`}
+        />
+      ))}
+      {code.conf.length > 0 && (
+        <Line text={code.conf.join("\n")} where="Into your .conf file" />
+      )}
+      {code.guessed.length > 0 && (
+        <p>
+          Check {code.guessed.join(", ")}. The keyboard does not tell how it is
+          called in your file.
+        </p>
+      )}
+      {code.notes.map((note) => (
+        <p key={note}>{note}</p>
+      ))}
+      <Code text={marked} />
+    </More>
   );
 }
 

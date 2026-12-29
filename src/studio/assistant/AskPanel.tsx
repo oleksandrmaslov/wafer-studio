@@ -197,7 +197,7 @@ function Talk({
             )}
             {said.built && (
               <Button kind="tinted" onClick={onBuilt}>
-                See “{said.built}” in Build
+                See “{said.built}” in Firmware
               </Button>
             )}
           </div>

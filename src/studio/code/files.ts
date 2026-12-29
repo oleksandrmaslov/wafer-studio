@@ -23,7 +23,7 @@ export interface Files {
   keymap: CodeFile;
   conf: CodeFile;
   guessed: string[];
-  /** The part of the Build tab, on its own. */
+  /** The part of the Firmware tab, on its own. */
   built: string;
 }
 
@@ -32,11 +32,13 @@ export interface Desk {
   context: ViewContext;
   layout: PhysicalLayout | undefined;
   order: number[];
+  /** What the files are called in the config they come from. */
+  names?: { keymap?: string; conf?: string };
 }
 
 /** The files of this keyboard, with the layers as given. */
 export function writeFiles(
-  { device, context, layout, order }: Desk,
+  { device, context, layout, names, order }: Desk,
   keymap: Keymap,
   own: OwnCode,
 ): Files {
@@ -45,7 +47,16 @@ export function writeFiles(
     layerNumber: (id) => keymap.layers.findIndex((layer) => layer.id === id),
   });
   const later = new Map<number, Map<number, string>>();
-  for (const { layerId, key, text } of own.later) {
+  const isGone = (layerId: number, key: number) => {
+    const id = keymap.layers.find((layer) => layer.id === layerId)?.bindings[
+      key
+    ]?.behaviorId;
+    return id !== undefined && id !== 0 && !context.catalog.behaviors[id];
+  };
+  const absent = (own.absent ?? []).filter(({ key, layerId }) =>
+    isGone(layerId, key),
+  );
+  for (const { layerId, key, text } of [...absent, ...own.later]) {
     const keys = later.get(layerId) ?? new Map<number, string>();
     later.set(layerId, keys.set(key, text));
   }
@@ -59,6 +70,8 @@ export function writeFiles(
       head: own.head,
       later,
       inside: new Map(own.inside.map(({ layerId, text }) => [layerId, text])),
+      spare: Math.max(keymap.availableLayers, own.spare ?? 0),
+      isWhole: Boolean(names?.keymap),
     },
   );
   const conf = [
@@ -68,12 +81,15 @@ export function writeFiles(
     guessed: file.guessed,
     built: built.nodes,
     keymap: {
-      name: `${fileName(name)}.keymap`,
+      name: names?.keymap ?? `${fileName(name)}.keymap`,
       text: file.text,
       spots: file.spots,
     },
     conf: {
-      name: `${fileName(name)}.conf`,
+      name:
+        names?.conf ??
+        names?.keymap?.replace(/keymap$/, "conf") ??
+        `${fileName(name)}.conf`,
       text: conf.length > 0 ? `${conf.join("\n")}\n` : "",
       spots: [],
     },

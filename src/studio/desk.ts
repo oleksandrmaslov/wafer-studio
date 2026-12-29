@@ -16,6 +16,9 @@ export type Room = "edit" | "test" | "print";
 /** Waiting for a key on the real keyboard: one, or one after the other. */
 export type Listening = "one" | "all" | undefined;
 
+/** What the panel is about when no key is chosen. */
+export type LayerRoom = "layer" | "firmware" | "changes";
+
 export type LayerChanges = ReadonlyMap<
   number,
   ReadonlyMap<number, BehaviorBinding>
@@ -25,6 +28,10 @@ export type LayerChanges = ReadonlyMap<
 export interface Preview {
   label: string;
   changes: LayerChanges;
+  /** A layer that is not there yet. Its keys are filed under NOT_YET. */
+  newLayer?: string;
+  /** The key on the first layer that would open it. */
+  via?: number;
   /** With the layers that would come with it, for their names. */
   layers?: Keymap["layers"];
   /** With the code that would come with it. */

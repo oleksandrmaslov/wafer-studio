@@ -16,34 +16,71 @@ Nothing is tied to one keyboard. What a firmware does not have is shown anyway, 
 the line that switches it on. What somebody built for their own firmware appears
 under Yours, with the right fields, because the firmware describes them.
 
-Not everything can be changed over the Studio protocol. Combos, macros, tap dances,
-timing and knobs need a new firmware. Studio builds them all the same (the Build
-tab), writes the code, and picks them up again once they are on the keyboard.
+## Two ways onto the keyboard
+
+ZMK has two, and Studio always says which one it is:
+
+- **Save.** Keys, holds, and the names and order of layers. It is on the keyboard at
+  once.
+- **Firmware.** All of ZMK. Combos, macros, tap dances, timing, knobs and layers that
+  open together are written into the `.keymap`. That file is built and flashed once.
+
+The Firmware tab has both, a list of what goes where on this keyboard, what is in its
+firmware now, and what waits for the next one. Things that wait never look saved.
+
+- **The file is complete.** It has the keys as they are now, and everything somebody
+  wrote around them. When the keyboard cannot tell if there is more, Studio asks for
+  the old `.keymap` before it writes a new one, because it would be gone otherwise.
+- **After the flash the old keys still count.** ZMK keeps what was saved. Studio notices
+  the new firmware and asks which keys should count, and keeps a version of before.
+- **A keyboard can tell everything.** With the module in `protocol/` in its firmware,
+  Studio reads the `.keymap` from the keyboard itself, and knows its combos, macros and
+  timing without a file. Without it everything works as with ZMK Studio.
+
+## Layers
+
+A layer is a second keyboard under the first one, and nobody wants a layer. They want
+numbers without the number row. So "Add a layer" begins there:
+
+1. **What for?** Numbers, Symbols, Arrows, F keys, Music and screen, Computers, Gaming,
+   or empty.
+2. **Where does it go?** Into a new layer, or onto one that is there. The board shows it
+   before anything is taken.
+3. **Which key opens it?** One is suggested, and it stays what it was when it is tapped.
+
+Name, keys and the key that opens it are one step in undo. Somebody who wants another
+key for it is asked to click it on the board right after.
+
+A firmware has room for new layers only if somebody planned for it, and most have none.
+Then Studio offers a layer that is there, or makes room for four with the next firmware.
 
 ## Scenarios
 
-| Somebody wants to                  | On the screen                                                           |
-| ---------------------------------- | ----------------------------------------------------------------------- |
-| Change one key                     | Click it, press the new key on the keyboard, or pick it. Three seconds. |
-| Find where `{` is                  | `/`, type it. The board shows the key and which ones to hold.           |
-| Have Shift on a letter             | Tap and hold. Both halves of the key stand next to each other.          |
-| Fill a whole layer                 | Type it: the board goes from key to key while you type.                 |
-| Get arrows without thinking        | Layer, point at Arrows. The board shows it before you take it.          |
-| Use a second computer              | Connect, or the set Switch computers. Computers have names.             |
-| Type `ß` or `й` and see it         | The language of the computer. Every legend follows.                     |
-| Move from another keyboard         | Open its `.keymap` file. What does not fit is named.                    |
-| Press two keys for Esc             | Build, Two keys together, click them on the board.                      |
-| Write an address with one key      | Build, A row of keys in one go.                                         |
-| Home row holds that do not misfire | Build, then try the timing with your own fingers.                       |
-| Know what changed before saving    | Changed keys have a film edge. Changes lists before and after.          |
-| Try it without keeping it          | Try. The keyboard forgets it when it is unplugged.                      |
-| Go back to last week               | Changes, Go back to. Pointing at a version shows it on the board.       |
-| Check a freshly built board        | Test. Every key that arrives joins the film.                            |
-| Learn the new layout               | Short words, made of the keys that were changed.                        |
-| Keep it next to the monitor        | Print, save as a picture, or keep it above other windows.               |
-| Have a macro without writing one   | Say it to a chatbot. The code writes itself in, the key lights up.      |
-| Read or change the `.keymap`       | Code. Every key in it is the key on the board.                          |
-| Look around without a keyboard     | Fifteen real keyboards on the first screen.                             |
+| Somebody wants to                   | On the screen                                                           |
+| ----------------------------------- | ----------------------------------------------------------------------- |
+| Change one key                      | Click it, press the new key on the keyboard, or pick it. Three seconds. |
+| Find where `{` is                   | `/`, type it. The board shows the key and which ones to hold.           |
+| Have Shift on a letter              | Tap and hold. Both halves of the key stand next to each other.          |
+| Fill a whole layer                  | Type it: the board goes from key to key while you type.                 |
+| Get arrows without thinking         | Layers, Arrows. It comes with its name and the key that opens it.       |
+| Know what Save can do, and what not | Firmware, See what goes where.                                          |
+| See what is in the firmware         | Firmware. Combos, macros and timing, if the keyboard tells them.        |
+| Get a new firmware to count         | Connect it. Studio notices it and asks whose keys count.                |
+| Use a second computer               | Connect, or the set Switch computers. Computers have names.             |
+| Type `ß` or `й` and see it          | The language of the computer. Every legend follows.                     |
+| Move from another keyboard          | Open its `.keymap` file. What does not fit is named.                    |
+| Press two keys for Esc              | Firmware, Two keys together, click them on the board.                   |
+| Write an address with one key       | Firmware, A row of keys in one go.                                      |
+| Home row holds that do not misfire  | Firmware, then try the timing with your own fingers.                    |
+| Know what changed before saving     | Changed keys have a film edge. Changes lists before and after.          |
+| Try it without keeping it           | Try. The keyboard forgets it when it is unplugged.                      |
+| Go back to last week                | Changes, Go back to. Pointing at a version shows it on the board.       |
+| Check a freshly built board         | Test. Every key that arrives joins the film.                            |
+| Learn the new layout                | Short words, made of the keys that were changed.                        |
+| Keep it next to the monitor         | Print, save as a picture, or keep it above other windows.               |
+| Have a macro without writing one    | Say it to a chatbot. The code writes itself in, the key lights up.      |
+| Read or change the `.keymap`        | Code. Every key in it is the key on the board.                          |
+| Look around without a keyboard      | Fifteen real keyboards on the first screen.                             |
 
 ## Asking a chatbot
 
@@ -96,6 +133,7 @@ tab), writes the code, and picks them up again once they are on the keyboard.
 
 ## What Studio cannot see
 
-Combos, conditional layers and tap dances are not reported over the protocol. A layer
+The official protocol does not report combos, conditional layers and tap dances. A layer
 that only they open looks unreachable, so Studio says "No key opens it on its own" and
-never advises to remove it.
+never advises to remove it. With the module in `protocol/`, or after its `.keymap` was
+opened, Studio knows them.

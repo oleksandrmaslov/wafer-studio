@@ -64,7 +64,7 @@ export interface RecipeInput {
   opens?: number;
 }
 
-/** What the Build tab calls it. */
+/** What the Firmware tab calls it. */
 const START: Partial<Record<RecipeInput["kind"], StartId>> = {
   knob: "encoder",
   "conditional-layer": "conditional",
@@ -83,7 +83,7 @@ function bindingsIn(code: string): string[] {
 }
 
 /**
- * Puts what an assistant thought of into the Build tab, the same thing a person
+ * Puts what an assistant thought of into the Firmware tab, the same thing a person
  * would have put together there, so it can be changed there as well.
  */
 export function addRecipe(
@@ -268,7 +268,7 @@ export function addRecipe(
   return {
     problems,
     text: [
-      `"${nameOf(made, words)}" is in the Build tab of Wafer Studio. The person has to build the firmware once: the code goes into their .keymap file, above "keymap {".`,
+      `"${nameOf(made, words)}" is in the Firmware tab of Wafer Studio. The person has to build the firmware once: the code goes into their .keymap file, above "keymap {".`,
       includes.length > 0
         ? `At the top of the file: ${includes.join(" ")}`
         : "",

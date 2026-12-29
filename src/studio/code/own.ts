@@ -2,6 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BUILT_FROM, BUILT_TO, HEAD_MARK } from "../model/keymapFile";
+import {
+  everyNode,
+  parseTree,
+  preprocess,
+  textOf,
+  type Node,
+} from "../model/keymapSource";
 
 /*
  * What stands in the file and not on the keyboard.
@@ -19,6 +26,17 @@ export interface OwnCode {
   later: { layerId: number; key: number; text: string }[];
   /** Lines inside a layer, like sensor-bindings. */
   inside: { layerId: number; text: string }[];
+  /**
+   * Keys of the file that this firmware was built without, such as lights or
+   * Bluetooth. The keyboard has nothing there, the file keeps them.
+   */
+  absent?: { layerId: number; key: number; text: string }[];
+  /** Room for more layers, wanted for the next firmware. */
+  spare?: number;
+  /** The firmware that was there when the files went out, see useNewFirmware. */
+  seen?: string;
+  /** The files went out and nothing has come back yet. */
+  isSent?: boolean;
 }
 
 export const NOTHING: OwnCode = { head: "", conf: "", later: [], inside: [] };
@@ -29,6 +47,26 @@ const slot = (serial: string | undefined) => `wafer.code.${serial ?? "none"}`;
 interface Kept {
   now: OwnCode;
   before: OwnCode[];
+  /** What the firmware had in it when it was taken over from there. */
+  from?: { crc32: number; head: string; conf: string };
+}
+
+/**
+ * What stands around the keymap in the file that the keyboard itself carries.
+ * Undefined when somebody has written on here since: that is newer.
+ */
+export function takenOver(
+  { before, from, now }: Kept,
+  crc32: number,
+  next: Pick<OwnCode, "head" | "conf" | "inside" | "absent">,
+): Kept | undefined {
+  if (from?.crc32 === crc32) return undefined;
+  const { conf, head } = next;
+  const isTouched = from
+    ? now.head !== from.head || now.conf !== from.conf
+    : Boolean(now.head || now.conf);
+  if (isTouched && (now.head !== head || now.conf !== conf)) return undefined;
+  return { before, from: { conf, crc32, head }, now: { ...now, ...next } };
 }
 
 export function readOwn(serial: string | undefined): Kept {
@@ -49,6 +87,33 @@ export function storeOwn(serial: string | undefined, kept: Kept) {
     );
   } catch {
     // It lasts as long as the page.
+  }
+}
+
+/**
+ * What the file calls a behavior, by the name that the keyboard says:
+ * `email: my_macro { display-name = "My mail"; }` is &email.
+ */
+export function refsIn(roots: readonly Node[]): Map<string, string> {
+  const refs = new Map<string, string>();
+  for (const node of roots.flatMap(everyNode)) {
+    const [label] = node.labels;
+    const isBehavior = [...node.props.keys()].some((prop) =>
+      /^#(sensor-)?binding-cells$/.test(prop),
+    );
+    if (label && isBehavior) {
+      refs.set(textOf(node, "display-name") ?? node.name, label);
+    }
+  }
+  return refs;
+}
+
+export function refsOf(head: string): Map<string, string> {
+  try {
+    return refsIn([parseTree(preprocess(head).text)]);
+  } catch {
+    // Not readable. Then the names are guessed as before.
+    return new Map();
   }
 }
 
@@ -79,7 +144,7 @@ function closing(masked: string, open: number): number {
 export interface Parts {
   /** Without the keymap, without what Studio writes by itself. */
   head: string;
-  /** The part from the Build tab, as it stands there. */
+  /** The part from the Firmware tab, as it stands there. */
   built?: string;
 }
 

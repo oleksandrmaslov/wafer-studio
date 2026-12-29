@@ -47,11 +47,18 @@ import {
   type Intent,
 } from "./model/intent";
 import { writeFiles, type Files } from "./code/files";
+import { NOT_YET } from "./assistant/proposal";
+import { findIn } from "./firmware/found";
+import { useFirmware } from "./firmware/useFirmware";
+import { useNewFirmware } from "./firmware/useNewFirmware";
 import {
   NOTHING,
   readOwn,
   splitSource,
+  refsIn,
+  refsOf,
   storeOwn,
+  takenOver,
   type OwnCode,
 } from "./code/own";
 import { viewLater } from "./code/later";
@@ -64,6 +71,7 @@ import {
   type Finding,
   type Place,
 } from "./model/reach";
+import { withEmptyLayer } from "./model/purposes";
 import { readySets, type Ready } from "./model/ready";
 import {
   layerName,
@@ -76,6 +84,7 @@ import type {
   Change,
   Command,
   Found,
+  LayerRoom,
   Listening,
   Preview,
   Room,
@@ -140,7 +149,7 @@ const layoutSlot = (serial: string) => `wafer.layout.${serial}`;
 export function useStudio() {
   const connection = useConnection();
   const editor = useEditor(connection);
-  const { keymap, catalog, layout, isReady } = editor;
+  const { keymap, layout, isReady } = editor;
   const [computer, setComputer] = useComputer();
   const [profiles, renameProfile] = useProfiles(connection.device?.serial);
   const [light, setLight] = useRoom();
@@ -167,6 +176,9 @@ export function useStudio() {
     useState<ReadonlyMap<number, ReadonlySet<number>>>();
   const [said, setSaid] = useState<string>();
   const [renaming, setRenaming] = useState(false);
+  /** Somebody wants one more layer. The id says for what, "" is not yet. */
+  const [adding, setAdding] = useState<string>();
+  const [room, setRoom] = useState<LayerRoom>("layer");
   const [about, setAbout] = useState(false);
   const [notices, setNotices] = useState(false);
   const [carried, setCarried] = useState<{
@@ -207,6 +219,41 @@ export function useStudio() {
   const [kept, setKept] = useState(() => readOwn(undefined));
   useEffect(() => setKept(readOwn(serial)), [serial]);
   const own = kept.now;
+
+  /** What the keyboard tells about itself, if it is one that does. */
+  const firmware = useFirmware(connection, isReady && !connection.locked);
+
+  const catalog = useMemo(() => {
+    const refs = new Map([
+      ...(firmware.tree ? refsIn([firmware.tree.root]) : []),
+      ...refsOf(own.head),
+    ]);
+    return { ...editor.catalog, refs };
+  }, [editor.catalog, firmware.tree, own.head]);
+
+  const patchOwn = useCallback(
+    (part: Partial<OwnCode>) =>
+      setKept((before) => {
+        const after = { ...before, now: { ...before.now, ...part } };
+        storeOwn(serial, after);
+        return after;
+      }),
+    [serial],
+  );
+  const onUsed = useCallback(
+    () =>
+      setSaid(
+        "The keymap of the firmware counts now. What was saved before is under Changes.",
+      ),
+    [],
+  );
+  const newFirmware = useNewFirmware({
+    editor,
+    firmware,
+    own,
+    onUsed,
+    patch: patchOwn,
+  });
   const setOwn = useCallback(
     (next: OwnCode) =>
       setKept((before) => {
@@ -248,9 +295,13 @@ export function useStudio() {
 
   const shown = useMemo(() => {
     if (!keymap || !preview) return keymap;
+    const all =
+      preview.newLayer === undefined
+        ? keymap.layers
+        : withEmptyLayer(keymap, NOT_YET, preview.newLayer).layers;
     return {
       ...keymap,
-      layers: keymap.layers.map((entry) => {
+      layers: all.map((entry) => {
         const changes = preview.changes.get(entry.id);
         return changes
           ? {
@@ -311,10 +362,48 @@ export function useStudio() {
     [shape.keys, shown, shownContext, shownReading, own, preview?.own],
   );
 
+  /** Layers that open when others are on together, which no key says. */
+  const togetherOf = useCallback(
+    (index: number): number[] | undefined =>
+      firmware.tree?.conditions.find(({ opens }) => opens === layers[index]?.id)
+        ?.all,
+    [firmware.tree, layers],
+  );
+  const found = useMemo(
+    () =>
+      firmware.tree && keymap ? findIn(firmware.tree, keymap, context) : [],
+    [context, firmware.tree, keymap],
+  );
+
+  // Hold a layer on the keyboard and the board turns to it. Let go, and it goes
+  // back to where you were.
+  const resting = useRef<number>();
+  const looking = useRef(layerIndex);
+  looking.current = layerIndex;
+  const { live } = firmware;
+  useEffect(() => {
+    if (!live) return;
+    const index = layers.findIndex(({ id }) => id === live.top);
+    if (index > 0) {
+      resting.current ??= looking.current;
+      setLayerIndex(index);
+    } else if (resting.current !== undefined) {
+      setLayerIndex(resting.current);
+      resting.current = undefined;
+    }
+    // Only when something happens on the keyboard.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live]);
+
   const reachOf = useCallback(
     (index: number, short = false): string => {
       const path = reading.paths[index];
       if (index === 0) return "Always on";
+      const together = path ? undefined : togetherOf(index);
+      if (together) {
+        const names = together.map((id) => layerName(layers, id));
+        return `${names.join(" and ")} together`;
+      }
       if (!path) return short ? "no key" : "No key opens this layer";
       const names = path.map((step) => {
         // Named by what it is on the first layer. That is what a finger knows.
@@ -340,7 +429,7 @@ export function useStudio() {
         .map((name, step) => (step === 0 ? name : lowerFirst(name)))
         .join(", then ");
     },
-    [computer, context, layers, reading],
+    [computer, context, layers, reading, togetherOf],
   );
 
   const placed = useMemo(() => {
@@ -397,6 +486,7 @@ export function useStudio() {
     setReadyChoice(undefined);
     setPeekId(undefined);
     setVersionId(undefined);
+    setAdding(undefined);
   }, []);
 
   const goTo = useCallback(
@@ -778,17 +868,53 @@ export function useStudio() {
   const [isCodeOpen, setCodeOpen] = useState(false);
 
   const { device } = connection;
+  const names = useMemo(
+    () => ({
+      conf: firmware.files.conf?.name,
+      keymap: firmware.files.keymap?.name,
+    }),
+    [firmware.files],
+  );
   const filesOf = useCallback(
     (which: Keymap, code: OwnCode): Files =>
-      writeFiles({ device, context, layout, order }, which, code),
-    [context, device, layout, order],
+      writeFiles({ device, context, layout, names, order }, which, code),
+    [context, device, layout, names, order],
   );
 
+  // The file in the firmware has the macros, combos and comments that the
+  // keyboard itself never tells. The keys are taken from the keyboard: they may
+  // have changed since.
+  const { conf: confFile, keymap: keymapFile } = firmware.files;
+  useEffect(() => {
+    if (!keymapFile || !keymap) return;
+    const plain = filesOf(keymap, NOTHING);
+    const { built, head } = splitSource(
+      keymapFile.text,
+      new Set(includesIn(plain.keymap.text)),
+    );
+    const beside = readBeside(keymapFile.text, keymap, catalog);
+    setKept((before) => {
+      const after = takenOver(before, keymapFile.crc32, {
+        // Built in another browser: here it is code like all the rest.
+        head: built && !plain.built ? `${head}\n\n${built}`.trim() : head,
+        conf: (confFile?.text ?? "").trim(),
+        ...beside,
+      });
+      if (!after) return before;
+      storeOwn(serial, after);
+      return after;
+    });
+    // Once for each firmware, whatever changes on the board later.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [confFile, keymapFile, Boolean(keymap), serial]);
+
+  const { markSent } = newFirmware;
   const downloadKeymap = useCallback(() => {
     if (!keymap) return;
     const { conf, guessed, keymap: file } = filesOf(keymap, own);
     download(file.name, file.text);
     if (conf.text) download(conf.name, conf.text);
+    markSent();
     setSaid(
       guessed.length > 0
         ? `Saved. Check these names against your config: ${guessed.map((ref) => `&${ref}`).join(", ")}`
@@ -796,7 +922,7 @@ export function useStudio() {
           ? `Saved, with a .conf file. Its lines go into yours.`
           : "Saved. It has all layers, with the changes on the board.",
     );
-  }, [filesOf, keymap, own]);
+  }, [filesOf, keymap, markSent, own]);
 
   const openKeymap = useCallback(
     async (file: File) => {
@@ -811,13 +937,14 @@ export function useStudio() {
         );
         const next = new Map<number, Map<number, BehaviorBinding>>();
         result.layers.forEach((entry, index) => {
-          const own = keymap.layers[index];
-          if (!own) return;
+          const there = keymap.layers[index];
+          if (!there) return;
           const keys = new Map<number, BehaviorBinding>();
           entry.bindings.forEach((binding, position) => {
-            if (binding && own.bindings[position]) keys.set(position, binding);
+            if (binding && there.bindings[position])
+              keys.set(position, binding);
           });
-          next.set(own.id, keys);
+          next.set(there.id, keys);
         });
         editor.write(`opening ${file.name}`, next);
         // Macros, combos and defines stay with it, for the next build.
@@ -844,7 +971,7 @@ export function useStudio() {
             : [],
         );
         if (head || later.length > 0 || inside.length > 0) {
-          setOwn({ head, conf: own.conf, later, inside });
+          setOwn({ ...own, head, later, inside });
         }
         const left = [
           result.layers.length > keymap.layers.length
@@ -872,7 +999,7 @@ export function useStudio() {
       keymap,
       layout?.keys.length,
       leaveTools,
-      own.conf,
+      own,
       setOwn,
     ],
   );
@@ -994,11 +1121,10 @@ export function useStudio() {
         id: "add",
         label: "Add a layer",
         words: "new",
-        disabled: keymap?.availableLayers === 0,
-        run: () =>
-          void editor
-            .addLayer()
-            .then((index) => index !== undefined && setLayerIndex(index)),
+        run: () => {
+          goTo("ready");
+          setAdding("");
+        },
       },
       {
         id: "duplicate",
@@ -1338,8 +1464,10 @@ export function useStudio() {
   const testing = place === "test" && isReady;
   const boardLayer = testing
     ? test.state.layerIndex
-    : foundPlace?.layerIndex ?? pointing?.layerIndex ?? at;
-  const boardLayerId = layers[boardLayer]?.id;
+    : foundPlace?.layerIndex ??
+      pointing?.layerIndex ??
+      (preview?.newLayer === undefined ? at : layers.length);
+  const boardLayerId = shown?.layers[boardLayer]?.id;
   const boardChanged =
     boardLayerId === undefined
       ? NONE
@@ -1390,6 +1518,8 @@ export function useStudio() {
               live:
                 listening && primary !== undefined ? new Set([primary]) : NONE,
               changed: boardChanged,
+              via:
+                preview?.via === undefined ? undefined : new Set([preview.via]),
               drying:
                 boardLayerId === undefined
                   ? undefined
@@ -1430,6 +1560,8 @@ export function useStudio() {
   const isPrinting = place === "print" && isReady;
 
   return {
+    adding,
+    setAdding,
     about,
     boardId: connection.device?.isDemo ? boardId : undefined,
     active,
@@ -1454,7 +1586,9 @@ export function useStudio() {
     editor,
     findInput,
     findings,
+    firmware,
     fix,
+    found,
     goTo,
     hit,
     intentAt,
@@ -1515,6 +1649,13 @@ export function useStudio() {
     setPreview,
     own,
     setOwn,
+    newFirmware,
+    /** Lines that are not in the firmware yet. Unknown when it does not tell. */
+    hasOwnCode:
+      kept.from !== undefined &&
+      (own.head !== kept.from.head || own.conf !== kept.from.conf),
+    room,
+    setRoom,
     undoOwn,
     canUndoOwn: kept.before.length > 0,
     filesOf,
@@ -1538,6 +1679,7 @@ export function useStudio() {
     target,
     test,
     testing,
+    togetherOf,
     tryOut,
     unlockAt,
     versionId,
@@ -1595,6 +1737,29 @@ function withShift(
     }
   }
   return via;
+}
+
+/** What stands in the layers of a file and the keyboard does not tell. */
+function readBeside(
+  source: string,
+  keymap: Keymap,
+  catalog: ViewContext["catalog"],
+): Pick<OwnCode, "inside" | "absent"> {
+  const inside: OwnCode["inside"] = [];
+  const absent: OwnCode["later"] = [];
+  try {
+    readKeymapFile(source, keymap, catalog).layers.forEach((layer, index) => {
+      const layerId = keymap.layers[index]?.id;
+      if (layerId === undefined) return;
+      if (layer.inside) inside.push({ layerId, text: layer.inside });
+      layer.bindings.forEach((binding, key) => {
+        if (!binding) absent.push({ layerId, key, text: layer.texts[key] });
+      });
+    });
+  } catch {
+    // Written for a different number of keys. Then the file has to be opened.
+  }
+  return { absent, inside };
 }
 
 const includesIn = (text: string) =>

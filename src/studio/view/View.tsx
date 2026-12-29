@@ -21,12 +21,7 @@ import { Hello, type TransportFactory } from "./Hello";
 import { Menu, Tips } from "./kit";
 import { keyActions, layerActions } from "./actions";
 import { KeyPanel } from "./KeyPanel";
-import {
-  FindPanel,
-  LayerPanel,
-  SettingsPanel,
-  type LayerRoom,
-} from "./LayerPanel";
+import { FindPanel, LayerPanel, SettingsPanel } from "./LayerPanel";
 import { Layers } from "./Layers";
 import { Cap } from "./parts";
 import { Locked } from "./Locked";
@@ -86,6 +81,8 @@ export default function View({
     placing,
     primary,
     reading,
+    room,
+    setRoom,
     setSaid,
     setTarget,
     swap,
@@ -99,7 +96,6 @@ export default function View({
     x: number;
     y: number;
   }>();
-  const [room, setRoom] = useState<LayerRoom>("layer");
   /** A combo is chosen on the keyboard itself. */
   const [picking, setPicking] = useState<KeyRequest>();
 
@@ -256,7 +252,7 @@ export default function View({
             links={links}
             onBuilt={() => {
               goTo("ready");
-              setRoom("build");
+              setRoom("firmware");
             }}
           />
         ) : bench === "keyboard" ? (

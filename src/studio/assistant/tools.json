@@ -141,7 +141,7 @@
           },
           "keymap": {
             "type": "string",
-            "description": "The whole .keymap instead of edits. Keep all layers and the block between the two comments of the Build tab"
+            "description": "The whole .keymap instead of edits. Keep all layers and the block between the two comments of the Firmware tab"
           },
           "conf": {
             "type": "string",
@@ -155,7 +155,7 @@
     {
       "name": "build_recipe",
       "title": "Build what needs new firmware",
-      "description": "Combos, macros, tap dances, mod-morphs, own hold timing, home row holds, sticky keys with their own time, knobs, and two layers that open a third cannot be changed on a running keyboard. This puts one into the Build tab of Wafer Studio and returns the code for the person's .keymap file, with the binding that puts it on a key. They have to build the firmware once, so use propose_keys whenever that is enough. Plain &mt and &lt already hold and tap. home-row is the better answer when holds on letters get in the way of typing: it only counts keys of the other hand and waits for a pause. For more than one of them, or for code that belongs together, use write_code.",
+      "description": "Combos, macros, tap dances, mod-morphs, own hold timing, home row holds, sticky keys with their own time, knobs, and two layers that open a third cannot be changed on a running keyboard. This puts one into the Firmware tab of Wafer Studio and returns the code for the person's .keymap file, with the binding that puts it on a key. They have to build the firmware once, so use propose_keys whenever that is enough. Plain &mt and &lt already hold and tap. home-row is the better answer when holds on letters get in the way of typing: it only counts keys of the other hand and waits for a pause. For more than one of them, or for code that belongs together, use write_code.",
       "readOnly": false,
       "board": false,
       "input": {
@@ -189,7 +189,7 @@
           },
           "does": {
             "type": "string",
-            "description": "combo: the binding, &kp ESC. Something that is already in Build works too: &email_address"
+            "description": "combo: the binding, &kp ESC. Something that is already in the Firmware tab works too: &email_address"
           },
           "layers": {
             "type": "array",
