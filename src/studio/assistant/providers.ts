@@ -1,12 +1,15 @@
 // Copyright 2026 Oleksandr Maslov
 // SPDX-License-Identifier: Apache-2.0
 
+import { askPlan, type OutputItem } from "./chatgpt";
 import type { RunTool } from "./contract";
+import { ProviderError } from "./problem";
 import contract from "./tools.json";
 
 /**
  * Who answers in the panel. Studio has no server and no account: a question goes
- * straight from this browser to the one the person chose, with their own key.
+ * straight from this computer to the one the person chose, with their own key or
+ * the plan they already have.
  */
 
 export interface Message {
@@ -24,6 +27,7 @@ export interface Question {
 
 /** Whose account answers. It is always the person's own, Studio has none. */
 export type AccountId =
+  | "chatgpt"
   | "openrouter"
   | "claude"
   | "openai"
@@ -41,6 +45,7 @@ export interface Account {
 }
 
 export const ACCOUNTS: readonly Account[] = [
+  { id: "chatgpt", name: "ChatGPT" },
   {
     id: "openrouter",
     name: "OpenRouter",
@@ -74,6 +79,8 @@ export interface Choice {
   base?: string;
   model: string;
   models: string[];
+  /** For people, where the models have better names than these. */
+  names?: Record<string, string>;
   /** Also after the window is closed. */
   isKept: boolean;
 }
@@ -88,7 +95,7 @@ const TOOLS = contract.tools;
 /** Reading, proposing, correcting and explaining fit well into this. */
 const MOST_ROUNDS = 8;
 
-export class ProviderError extends Error {}
+export { ProviderError };
 
 const parsed = (text: string): unknown => {
   try {
@@ -273,15 +280,7 @@ export function claudeWithKey(key: string, model: string): Provider {
   };
 }
 
-// ---- OpenAI, with an own key -------------------------------------------------------
-
-interface OpenAiItem {
-  type: string;
-  call_id?: string;
-  name?: string;
-  arguments?: string;
-  content?: { type: string; text?: string }[];
-}
+// ---- OpenAI, with an own key or with the plan of ChatGPT -----------------------------
 
 const OPENAI = "https://api.openai.com/v1";
 const openAiHeaders = (key: string) => ({
@@ -289,49 +288,46 @@ const openAiHeaders = (key: string) => ({
   authorization: `Bearer ${key}`,
 });
 
-export function openAiWithKey(key: string, model: string): Provider {
+/** Both talk the same way. Only who carries it there is different. */
+function responses(
+  name: string,
+  model: string,
+  send: (body: object, signal: AbortSignal) => Promise<OutputItem[]>,
+): Provider {
   return {
-    name: "OpenAI",
+    name,
     ask: async ({ system, messages, run, onText, signal }) => {
       const talk: unknown[] = messages.map(({ role, text }) => ({
         role,
         content: text,
       }));
       for (let round = 0; round < MOST_ROUNDS; round++) {
-        const answer = await fetchJson<{ output: OpenAiItem[] }>(
-          `${OPENAI}/responses`,
+        const output = await send(
           {
-            method: "POST",
-            headers: openAiHeaders(key),
-            signal,
-            body: JSON.stringify({
-              model,
-              instructions: system,
-              input: talk,
-              // Nothing of this has to stay on their side.
-              store: false,
-              include: ["reasoning.encrypted_content"],
-              tools: TOOLS.map(({ name, description, input }) => ({
-                type: "function",
-                name,
-                description,
-                parameters: input,
-                strict: false,
-              })),
-            }),
+            model,
+            instructions: system,
+            input: talk,
+            // Nothing of this has to stay on their side.
+            store: false,
+            include: ["reasoning.encrypted_content"],
+            tools: TOOLS.map(({ name: tool, description, input }) => ({
+              type: "function",
+              name: tool,
+              description,
+              parameters: input,
+              strict: false,
+            })),
           },
-          "OpenAI",
+          signal,
         );
-        const text = answer.output
+        const text = output
           .flatMap(({ content }) => content ?? [])
           .flatMap((part) => (part.type === "output_text" ? [part.text] : []))
           .join("\n");
         if (text) onText?.(text);
-        const calls = answer.output.filter(
-          ({ type }) => type === "function_call",
-        );
+        const calls = output.filter(({ type }) => type === "function_call");
         if (calls.length === 0) return text;
-        talk.push(...answer.output);
+        talk.push(...output);
         for (const call of calls) {
           const result = await run(
             call.name ?? "",
@@ -345,10 +341,28 @@ export function openAiWithKey(key: string, model: string): Provider {
           });
         }
       }
-      throw new ProviderError("OpenAI did not come to an end. Ask again.");
+      throw new ProviderError(`${name} did not come to an end. Ask again.`);
     },
   };
 }
+
+export const openAiWithKey = (key: string, model: string): Provider =>
+  responses("OpenAI", model, async (body, signal) => {
+    const { output } = await fetchJson<{ output: OutputItem[] }>(
+      `${OPENAI}/responses`,
+      {
+        method: "POST",
+        headers: openAiHeaders(key),
+        signal,
+        body: JSON.stringify(body),
+      },
+      "OpenAI",
+    );
+    return output;
+  });
+
+export const chatGptPlan = (model: string): Provider =>
+  responses("ChatGPT", model, askPlan);
 
 // ---- Everybody who talks the way OpenAI's older interface does ---------------------------------
 
@@ -431,6 +445,7 @@ export function providerFor(
 ): Provider | undefined {
   if (choice.id === "page") return page;
   if (choice.id === "claude") return claudeWithKey(choice.key, choice.model);
+  if (choice.id === "chatgpt") return chatGptPlan(choice.model);
   if (choice.id === "openai") return openAiWithKey(choice.key, choice.model);
   return compatible(choice);
 }

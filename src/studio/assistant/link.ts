@@ -57,7 +57,7 @@ interface Incoming {
   port?: unknown;
 }
 
-const PORTS = [47310, 47311, 47312, 47313, 47314];
+export const PORTS = [47310, 47311, 47312, 47313, 47314];
 /** A server gives a sign of life every 15 seconds. */
 const SILENT_MS = 50_000;
 const PING_MS = 30_000;

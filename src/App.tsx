@@ -12,6 +12,7 @@ import {
   connect as tauriSerialConnect,
   list_devices as serialListDevices,
 } from "./tauri/serial";
+import { openLinksOutside } from "./tauri/links";
 import type { TransportFactory } from "./studio/view/Hello";
 import View from "./studio/view/View";
 
@@ -22,6 +23,7 @@ declare global {
 }
 
 const isDesktopApp = Boolean(window.__TAURI_INTERNALS__);
+if (isDesktopApp) openLinksOutside();
 
 // Browsers only offer Web Bluetooth for this on Linux. The desktop app has both
 // everywhere and lists the keyboards itself.

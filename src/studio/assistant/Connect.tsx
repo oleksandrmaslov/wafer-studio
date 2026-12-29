@@ -1,9 +1,11 @@
 // Copyright 2026 Oleksandr Maslov
 // SPDX-License-Identifier: Apache-2.0
 
-import { useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Check, ChevronRight, Copy, Download } from "lucide-react";
+import { useRef, useState } from "react";
+import { ChevronRight, Download } from "lucide-react";
 import { Button } from "../view/kit";
+import { ChatGpt } from "./ChatGpt";
+import { findDoor } from "./chatgpt";
 import apps from "./apps.json";
 import { canSignIn, signIn } from "./openrouter";
 import { findProposal } from "./proposal";
@@ -14,12 +16,15 @@ import {
   type Account,
   type AccountId,
 } from "./providers";
+import { Code, Page } from "./setup";
 import type { Assistant } from "./useAssistant";
 import type { Links } from "./useLinks";
 
 interface Props {
   assistant: Assistant;
   links: Links;
+  /** Which one is open at first. */
+  first?: AccountId;
   onDone: () => void;
 }
 
@@ -33,8 +38,9 @@ const FIRST = 3;
  * they use anyway, an account they have, or a model on their computer. Studio
  * has no account and no server of its own.
  */
-export function Connect({ assistant, links, onDone }: Props) {
-  const [open, setOpen] = useState<string>();
+export function Connect({ assistant, links, first, onDone }: Props) {
+  const [open, setOpen] = useState<string | undefined>(first);
+  const [notice, setNotice] = useState<string>();
   const [isLong, setLong] = useState(false);
   const { choice, page, setChoice } = assistant;
   const app = APPS.find(({ id }) => id === open);
@@ -46,6 +52,16 @@ export function Connect({ assistant, links, onDone }: Props) {
       <OneApp
         app={app}
         links={links}
+        isPreview={Boolean(page)}
+        onBack={back}
+        onDone={onDone}
+      />
+    );
+  }
+  if (open === "chatgpt") {
+    return (
+      <ChatGpt
+        assistant={assistant}
         isPreview={Boolean(page)}
         onBack={back}
         onDone={onDone}
@@ -67,8 +83,26 @@ export function Connect({ assistant, links, onDone }: Props) {
   const isPreview = Boolean(page);
   const usable = APPS.filter(({ kind }) => kind !== "address" || links.canWeb);
   const shown = isLong ? usable : usable.slice(0, FIRST);
+
+  const disconnect = async () => {
+    setChoice(undefined);
+    if (choice?.id !== "chatgpt") return;
+    const door = await findDoor();
+    const isSure =
+      door && door !== "refused" && (await door.signOut().catch(() => false));
+    setNotice(
+      isSure
+        ? "Signed out of ChatGPT."
+        : "Studio does not use ChatGPT any more, but could not tell it so. Remove Wafer Studio there under Settings, Security and login.",
+    );
+  };
   return (
     <div className="scroll setup">
+      {notice && !choice && (
+        <p className="setup-note" role="status">
+          {notice}
+        </p>
+      )}
       {choice && (
         <section className="setup-way">
           <h3>{choice.name} answers here</h3>
@@ -82,7 +116,9 @@ export function Connect({ assistant, links, onDone }: Props) {
                 }
               >
                 {choice.models.map((model) => (
-                  <option key={model}>{model}</option>
+                  <option key={model} value={model}>
+                    {choice.names?.[model] ?? model}
+                  </option>
                 ))}
               </select>
             </label>
@@ -91,7 +127,7 @@ export function Connect({ assistant, links, onDone }: Props) {
             <Button kind="fill" size="m" onClick={onDone}>
               Ask
             </Button>
-            <Button onClick={() => setChoice(undefined)}>Disconnect</Button>
+            <Button onClick={() => void disconnect()}>Disconnect</Button>
           </div>
         </section>
       )}
@@ -126,7 +162,7 @@ export function Connect({ assistant, links, onDone }: Props) {
       <section className="setup-way">
         <h3>Your account, right here</h3>
         <p>
-          You ask in this panel. Questions and your keymap go from this browser
+          You ask in this panel. Questions and your keymap go from this computer
           straight to who you choose.
         </p>
         <ul className="setup-list">
@@ -164,6 +200,7 @@ export function Connect({ assistant, links, onDone }: Props) {
 }
 
 const NOTES: Record<AccountId, string> = {
+  chatgpt: "Sign in and use the plan you have",
   openrouter: "Sign in, then GPT, Claude, Gemini and more",
   claude: "With your API key",
   openai: "With your API key",
@@ -193,67 +230,6 @@ function Row({
     </li>
   );
 }
-
-function Page({
-  title,
-  onBack,
-  children,
-}: {
-  title: string;
-  onBack: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <div className="scroll setup">
-      <section className="setup-way">
-        <div className="setup-title">
-          <Button
-            square
-            aria-label="All chatbots"
-            title="Back"
-            onClick={onBack}
-          >
-            <ArrowLeft size={18} aria-hidden="true" />
-          </Button>
-          <h3>{title}</h3>
-        </div>
-        {children}
-      </section>
-    </div>
-  );
-}
-
-function CopyButton({ text, label }: { text: string; label: string }) {
-  const [isCopied, setCopied] = useState(false);
-  return (
-    <Button
-      square
-      aria-label={label}
-      title={isCopied ? "Copied" : "Copy"}
-      onClick={() =>
-        void navigator.clipboard?.writeText(text).then(() => {
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 1800);
-        })
-      }
-    >
-      {isCopied ? (
-        <Check size={18} aria-hidden="true" />
-      ) : (
-        <Copy size={18} aria-hidden="true" />
-      )}
-    </Button>
-  );
-}
-
-const Code = ({ children }: { children: string }) => (
-  <div className="setup-code">
-    <pre>
-      <code>{children}</code>
-    </pre>
-    <CopyButton text={children} label="Copy it" />
-  </div>
-);
 
 function Status({ links }: { links: Links }) {
   const { isLocalOn, local, web, webAddress } = links;
@@ -534,7 +510,17 @@ function OneAccount({
             <a href={account.key.from} target="_blank" rel="noreferrer">
               Get a key
             </a>
-            . The subscription of the chat app does not include one.
+            .{" "}
+            {id === "claude"
+              ? "Some Claude plans, such as Max, include credit for it every month."
+              : "The subscription of the chat app does not include one."}
+          </p>
+        )}
+        {id === "claude" && (
+          <p>
+            Anthropic does not let other apps use a Claude plan. To ask with
+            yours, connect Claude Desktop or Claude Code instead: they are in
+            the list of apps, and Claude then works on this keyboard from there.
           </p>
         )}
       </form>

@@ -71,10 +71,10 @@
     "windows": [
       {
         "fullscreen": false,
-        "height": 600,
+        "height": 760,
         "resizable": true,
         "title": "Wafer Studio",
-        "width": 800
+        "width": 1200
       }
     ]
   }

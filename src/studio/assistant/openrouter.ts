@@ -1,7 +1,7 @@
 // Copyright 2026 Oleksandr Maslov
 // SPDX-License-Identifier: Apache-2.0
 
-import { ProviderError } from "./providers";
+import { ProviderError } from "./problem";
 
 /*
  * "Sign in with OpenRouter": one account for the models of many makers. It is

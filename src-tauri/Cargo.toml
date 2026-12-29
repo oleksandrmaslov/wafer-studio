@@ -20,12 +20,19 @@ serde = { version = "1.0", features = ["derive"] }
 tauri = { version = "2.0.0", features = [] }
 bluest = { version = "0.7.0", features = ["serde"] }
 async-std = "1.12.0"
-uuid = "1.6.1"
+uuid = { version = "1.6.1", features = ["v4"] }
 futures = "0.3.30"
 blocking = "1.6.0"
 tokio-serial = { version ="5.4.1", features = ["libudev"] }
 serialport = "4.5.0"
-tokio = { version = "1.37.0", features = ["io-util"] }
+tokio = { version = "1.37.0", features = ["io-util", "macros", "net", "sync", "time"] }
+# Continue with ChatGPT, see src/plan.rs
+base64 = "0.22"
+jsonwebtoken = "9"
+open = "5"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+sha2 = "0.10"
 
 [features]
 # this feature is used for production builds or when `devPath` points to the filesystem and the built-in dev server is disabled.

@@ -41,8 +41,8 @@ finished keyboard.
 - **Say what you want, to your own chatbot.** Ask for "arrows where my right hand
   rests" or "a macro with my address". Keys light up on the board, code writes itself
   into the `.keymap` under it, and only you can take and save it. It works with the
-  chat app you already use, with your own account, or with a model on your computer:
-  see [`assistants/`](./assistants/).
+  chat app you already use, with the ChatGPT plan you have, with another account of
+  yours, or with a model on your computer: see [`assistants/`](./assistants/).
 - **See the code.** The `.keymap` stands under the board and follows every change.
   Point at a key in one and it lights up in the other. Your own macros and combos stay
   in it.

@@ -17,7 +17,7 @@ export const PORTS = [47310, 47311, 47312, 47313, 47314];
 const BEAT_MS = 15_000;
 
 /** Listens on the first of the ports that is free. */
-export async function openDoor({ pages, version, ports = PORTS }) {
+export async function openDoor({ pages, plan, version, ports = PORTS }) {
   const streams = new Map();
   const server = createServer((request, response) => {
     receive(request, response).catch(() => response.destroy());
@@ -37,8 +37,12 @@ export async function openDoor({ pages, version, ports = PORTS }) {
     }
     if (!origin || !isAtHome(origin)) return end(response, 403);
     const headers = cors(origin);
-    if (path !== "/page") return end(response, 404, headers);
     if (request.method === "OPTIONS") return end(response, 204, headers);
+    if (path.startsWith("/chatgpt/") && plan) {
+      if (request.method !== "POST") return end(response, 405, headers);
+      return usePlan(path.slice(9), request, response, headers);
+    }
+    if (path !== "/page") return end(response, 404, headers);
     if (request.method === "GET") return open(request, response, headers);
     if (request.method !== "POST") return end(response, 405, headers);
 
@@ -54,6 +58,65 @@ export async function openDoor({ pages, version, ports = PORTS }) {
     }
     pages.heard(page, message);
     end(response, 204, headers);
+  }
+
+  /** "Continue with ChatGPT", see plan.mjs. `x-key` is the name of a browser. */
+  async function usePlan(what, request, response, headers) {
+    const key = request.headers["x-key"];
+    const gone = new AbortController();
+    response.on("close", () => gone.abort());
+    const json = { ...headers, "content-type": "application/json" };
+    const sorry = ({ code = "failed", message, status = 500 }) => ({
+      problem: { code, message, status },
+    });
+    try {
+      if (what === "status" || what === "sign-out") {
+        const answer = await (what === "status"
+          ? plan.status(key)
+          : plan.signOut(key));
+        return response.writeHead(200, json).end(JSON.stringify(answer));
+      }
+      if (what === "sign-in") {
+        // Two lines: where to send the person, and how it went.
+        response.writeHead(200, {
+          ...headers,
+          "content-type": "application/x-ndjson",
+          "cache-control": "no-store",
+        });
+        const line = (message) =>
+          response.write(`${JSON.stringify(message)}\n`);
+        try {
+          line({
+            done: await plan.signIn(key, {
+              onAddress: (address) => line({ address }),
+              signal: gone.signal,
+            }),
+          });
+        } catch (error) {
+          line(sorry(error));
+        }
+        return response.end();
+      }
+      let answer;
+      if (what === "models") answer = await plan.models(key);
+      else if (what === "respond") {
+        const body = await readBody(request);
+        if (body === undefined) return end(response, 413, headers);
+        answer = await plan.respond(key, JSON.parse(body), gone.signal);
+      } else return end(response, 404, headers);
+      response.writeHead(answer.status, {
+        ...headers,
+        "content-type": answer.headers.get("content-type") ?? "text/plain",
+        "cache-control": "no-store",
+      });
+      for await (const part of answer.body ?? []) response.write(part);
+      response.end();
+    } catch (error) {
+      if (gone.signal.aborted) return;
+      if (response.headersSent) return response.destroy();
+      const { problem } = sorry(error);
+      response.writeHead(problem.status, json).end(JSON.stringify({ problem }));
+    }
   }
 
   function open(request, response, headers) {

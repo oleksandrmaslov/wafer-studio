@@ -5,7 +5,14 @@ use std::env;
 
 use futures::lock::Mutex;
 
+mod chatgpt;
+mod links;
+mod plan;
 mod transport;
+use chatgpt::{
+    chatgpt_models, chatgpt_respond, chatgpt_sign_in, chatgpt_sign_out, chatgpt_status,
+    chatgpt_stop,
+};
 use transport::commands::{transport_close, transport_send_data, ActiveConnection};
 
 use transport::gatt::{gatt_connect, gatt_list_devices};
@@ -24,7 +31,15 @@ fn main() {
             gatt_connect,
             serial_list_devices,
             serial_connect,
+            links::open_link,
+            chatgpt_status,
+            chatgpt_sign_in,
+            chatgpt_stop,
+            chatgpt_sign_out,
+            chatgpt_models,
+            chatgpt_respond,
         ])
+        .setup(|app| Ok(chatgpt::setup(app.handle())?))
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

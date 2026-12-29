@@ -69,6 +69,8 @@ dialogs, their stories) was removed. What it did is done by `src/studio/`:
   checks, the difference between two versions, and the Code view.
 - `src/studio/assistant/` — the assistant: its tools, the panel, the providers and
   the connection to chats outside.
+- `src-tauri/src/plan.rs`, `chatgpt.rs` — Continue with ChatGPT in the desktop app.
+- `src-tauri/src/links.rs`, `src/tauri/links.ts` — links open in the browser.
 - `signin.html` — where OpenRouter sends people back to after they signed in.
 - `src/studio/useStudio.ts`, `useEditor.ts`, `useConnection.ts`, `useHistory.ts`,
   `useTest.ts` — state, editing, connection, undo, test.
@@ -76,6 +78,8 @@ dialogs, their stories) was removed. What it did is done by `src/studio/`:
 ### Adapted from upstream
 
 - `src/App.tsx`, `src/main.tsx` — start the new view with the same transports.
+- `src-tauri/src/transport/gatt.rs`, `src-tauri/Cargo.toml` — bluest 0.7, because the
+  one before does not compile with current Rust on Linux. A larger first window.
 - `src/behaviors/parameters.ts`, `src/rpc/logging.ts`, `vite.config.ts`,
   `scripts/generate-release-data.js` — adjusted for the above.
 - `.github/workflows/release.yml` — also adds the files for Claude and ChatGPT to

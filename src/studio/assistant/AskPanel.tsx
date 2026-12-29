@@ -10,7 +10,9 @@ import { Cap } from "../view/parts";
 import { viewLater } from "../code/later";
 import { Film } from "../light/Film";
 import { readProposal, withNewLayers, type Proposal } from "./proposal";
+import { ManageUsage } from "./ChatGpt";
 import { Connect } from "./Connect";
+import type { AccountId } from "./providers";
 import type { Assistant } from "./useAssistant";
 import type { Links } from "./useLinks";
 import "./ask.css";
@@ -32,6 +34,7 @@ interface Props {
 export function AskPanel({ studio, assistant, links, onBuilt }: Props) {
   const { choice, clear, provider, talk } = assistant;
   const [isChoosing, setChoosing] = useState(!provider);
+  const [first, setFirst] = useState<AccountId>();
   // What a chat elsewhere sends comes to the front.
   const news =
     `${assistant.proposal?.id ?? ""} ${studio.pointing?.say ?? ""}`.trim();
@@ -53,7 +56,12 @@ export function AskPanel({ studio, assistant, links, onBuilt }: Props) {
             {isSetup
               ? "It proposes, you decide, you save"
               : provider
-                ? `${provider.name}${choice ? `, ${choice.model}` : ""}`
+                ? [
+                    provider.name,
+                    choice?.names?.[choice.model] ?? choice?.model,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")
                 : hasLink
                   ? "In your chat, next to Studio"
                   : "From your chat"}
@@ -68,7 +76,10 @@ export function AskPanel({ studio, assistant, links, onBuilt }: Props) {
             aria-label={isSetup ? "Back" : "Your chatbot"}
             title={isSetup ? "Back" : "Your chatbot"}
             aria-expanded={isSetup}
-            onClick={() => setChoosing(!isSetup)}
+            onClick={() => {
+              setFirst(undefined);
+              setChoosing(!isSetup);
+            }}
           >
             {isSetup ? (
               <X size={18} aria-hidden="true" />
@@ -82,10 +93,19 @@ export function AskPanel({ studio, assistant, links, onBuilt }: Props) {
         <Connect
           assistant={assistant}
           links={links}
+          first={first}
           onDone={() => setChoosing(false)}
         />
       ) : (
-        <Talk studio={studio} assistant={assistant} onBuilt={onBuilt} />
+        <Talk
+          studio={studio}
+          assistant={assistant}
+          onBuilt={onBuilt}
+          onSignIn={() => {
+            setFirst("chatgpt");
+            setChoosing(true);
+          }}
+        />
       )}
     </>
   );
@@ -109,7 +129,10 @@ function Talk({
   studio,
   assistant,
   onBuilt,
-}: Pick<Props, "studio" | "assistant" | "onBuilt">) {
+  onSignIn,
+}: Pick<Props, "studio" | "assistant" | "onBuilt"> & {
+  onSignIn: () => void;
+}) {
   const { ask, doing, isBusy, proposal, provider, stop, talk } = assistant;
   const { pointing } = studio;
   const [text, setText] = useState("");
@@ -159,6 +182,12 @@ function Talk({
             data-problem={said.isProblem ? "" : undefined}
           >
             {said.text && <p>{said.text}</p>}
+            {said.next === "usage" && <ManageUsage />}
+            {said.next === "sign-in" && (
+              <Button kind="tinted" onClick={onSignIn}>
+                See how
+              </Button>
+            )}
             {said.proposal && (
               <Offer
                 studio={studio}
@@ -234,6 +263,12 @@ function Talk({
             )}
           </button>
         </form>
+      )}
+      {provider && assistant.choice?.id === "chatgpt" && (
+        <p className="ask-plan">
+          Using ChatGPT plan
+          <ManageUsage />
+        </p>
       )}
     </>
   );

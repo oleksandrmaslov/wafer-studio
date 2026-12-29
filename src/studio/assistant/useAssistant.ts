@@ -18,6 +18,7 @@ import {
   type Edit,
 } from "../code/read";
 import { bindingEquals } from "../../keyboard/keymapDraft";
+import type { NextStep } from "./problem";
 import {
   isNotYet,
   NOT_YET,
@@ -44,6 +45,8 @@ export interface Said extends Message {
   /** The name of what was put into Build. */
   built?: string;
   isProblem?: boolean;
+  /** What can be done about it. */
+  next?: NextStep;
 }
 
 const withRealLayers = (
@@ -599,6 +602,7 @@ export function useAssistant(studio: StudioModel) {
                 cause instanceof ProviderError
                   ? cause.message
                   : "That did not work. Ask again.",
+              next: cause instanceof ProviderError ? cause.next : undefined,
               ...latest.current,
             },
           ]);

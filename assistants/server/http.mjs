@@ -167,7 +167,7 @@ export const cors = (origin) => ({
   vary: "Origin",
   "access-control-allow-methods": "GET, POST, OPTIONS",
   "access-control-allow-headers":
-    "content-type, accept, authorization, mcp-protocol-version, mcp-session-id, mcp-method, mcp-name, last-event-id, x-page",
+    "content-type, accept, authorization, mcp-protocol-version, mcp-session-id, mcp-method, mcp-name, last-event-id, x-page, x-key",
   "access-control-expose-headers": "mcp-session-id",
   "access-control-max-age": "600",
   // Older versions of Chrome ask for this before they let a page in.

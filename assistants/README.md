@@ -8,8 +8,9 @@ and only you can take it and save it.
 the chat  <->  a small server on your computer  <->  the page of Wafer Studio  <->  the keyboard
 ```
 
-The server listens on 127.0.0.1 only, sends nothing anywhere and stores nothing. What it
-reads from your keyboard goes to the chat that asked, as everything else you write there.
+The server listens on 127.0.0.1 only, sends nothing anywhere and stores nothing, unless
+you sign in with ChatGPT (below). What it reads from your keyboard goes to the chat that
+asked, as everything else you write there.
 
 ## On this computer
 
@@ -68,6 +69,35 @@ The last five want it as JSON. The word at the end of their line replaces `mcpSe
 ```
 
 VS Code and Grok Build also get `"type": "stdio"` in front of `"command"`.
+
+## Continue with ChatGPT
+
+In Studio, under **Your account, right here**, you can also sign in with ChatGPT and ask
+in the panel with the plan you already have. OpenAI allows that to open source programs
+on your own computer, not to websites
+([guide](https://developers.openai.com/siwc/token-sharing-open-source)). So there are two
+places for it:
+
+- **The desktop app of Studio.** Nothing else is needed.
+- **Studio in the browser, with this add-on.** If one of the apps above has started it,
+  that is enough. Without one, start it yourself in the unpacked folder and leave the
+  terminal open:
+
+  ```sh
+  node server/index.mjs --studio
+  ```
+
+What OpenAI gives out stays in `chatgpt.json`, a file that only you can read, in
+`~/.config/wafer-studio`, `~/Library/Application Support/wafer-studio` or
+`%APPDATA%\wafer-studio`. The page never sees it, and another browser on the same computer
+has to sign in itself. Questions go to OpenAI with `store: false`. **Disconnect** in Studio
+deletes the sign-in here and takes it back at OpenAI. ChatGPT also lists the app under
+Settings > Security and login, and a limit for it under Settings > Usage.
+
+There is no such button for Claude. Anthropic does
+[not permit](https://code.claude.com/docs/en/legal-and-compliance) other programs to offer
+the login of Claude or to use the plan of a person. Claude Desktop and Claude Code with
+this add-on do use it, and in the panel there is the API key.
 
 ## With the skill
 
@@ -174,11 +204,14 @@ Tested, in December 2026:
 
 Not tested, because it needs accounts or other computers:
 
+- Continue with ChatGPT with a real account. `test/openai.mjs` stands in for OpenAI and
+  refuses what their guide says it refuses.
 - A conversation in any of these chats, and how the board looks in them.
 - The steps for all other apps. They come from the guides in the tables.
 - Installing the bundle in Claude Desktop.
 - The relay on Cloudflare itself, and OpenAI's tunnel.
-- The desktop app of Wafer Studio, macOS and Windows.
+- The desktop app of Wafer Studio on macOS and Windows. On Linux it was built, opened and
+  signed in with the stand-in.
 - The newer shape of WebMCP (`window.toolManager`). No browser has it yet, so only
   our own tests have seen it.
 
@@ -186,11 +219,13 @@ Not tested, because it needs accounts or other computers:
 
 ```text
 server/    the MCP server: core (protocol), pages (windows of Studio), local (the door
-           on this computer), http (MCP over HTTP), board.html (the board in the chat)
+           on this computer), plan (Continue with ChatGPT), http (MCP over HTTP),
+           board.html (the board in the chat)
 relay/     the same core as a Cloudflare Worker
 plugin/    manifests and the skill
 test/      node --test "assistants/test/*.test.mjs"
 ```
 
 The tools are in `src/studio/assistant/tools.json`, once for everything. The page's side
-is `src/studio/assistant/link.ts` and `webmcp.ts`.
+is `src/studio/assistant/link.ts` and `webmcp.ts`. `plan.mjs` has a twin for the desktop
+app, `src-tauri/src/plan.rs`: a change in one belongs in the other as well.

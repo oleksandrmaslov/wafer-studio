@@ -49,6 +49,9 @@ tab), writes the code, and picks them up again once they are on the keyboard.
 
 - **It is the person's own.** The app they chat in, an account they have, or a model
   on their computer. Studio has no account, no server and nothing chosen before.
+- **Nobody pays twice.** With ChatGPT people sign in and use the plan they have. It
+  works where OpenAI allows it: in the desktop app, and in a browser next to the add-on.
+  Whose usage it is stays in sight below the line, and a limit says where to look.
 - **It proposes, you take, you save.** Three steps, and only the first is not yours.
   No tool can take or save. The board inside a chat has the two buttons, and they
   work only for a person who presses them.

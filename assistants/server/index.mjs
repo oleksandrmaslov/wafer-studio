@@ -15,12 +15,15 @@ import { createCore, MOST_BYTES, refusal } from "./core.mjs";
 import { createEndpoint } from "./http.mjs";
 import { isThisComputer, listen, openDoor, PORTS, readBody } from "./local.mjs";
 import { createPages } from "./pages.mjs";
+import { createPlan } from "./plan.mjs";
 
 const HELP = `wafer-studio-mcp: your chatbot for the keyboard in Wafer Studio
 
   wafer-studio-mcp                     for a chat that starts it (stdio)
   wafer-studio-mcp --http [port]       for a tunnel: http://127.0.0.1:47320/mcp
   wafer-studio-mcp --allow-host name   with --http: a tunnel that sends its own name
+  wafer-studio-mcp --studio            without a chat: Studio can sign in with
+                                       ChatGPT through it, as long as it runs
   wafer-studio-mcp --version
 
 Then open Wafer Studio, connect the keyboard, open Ask, pick your app under
@@ -45,6 +48,8 @@ function read(args) {
     if (args[i] === "--version") return { print: version };
     if (args[i] === "--http") {
       options.port = /^\d+$/.test(next) ? Number(args[++i]) : 47320;
+    } else if (args[i] === "--studio") {
+      options.isAlone = true;
     } else if (args[i] === "--allow-host" && next) {
       options.hosts.push(args[++i]);
     } else {
@@ -54,7 +59,7 @@ function read(args) {
   return options;
 }
 
-async function start({ port, hosts }) {
+async function start({ port, hosts, isAlone }) {
   const pages = createPages({ grace: 4000 });
   // Only for the tests, so that they do not meet a Studio that is open.
   const ports = process.env.WAFER_STUDIO_PORTS?.split(",").map(Number);
@@ -62,7 +67,7 @@ async function start({ port, hosts }) {
   let opening;
   /** All ports can be taken by other chats, so try again with each question. */
   const open = () =>
-    (opening ??= openDoor({ pages, version, ports })
+    (opening ??= openDoor({ pages, plan: createPlan(), version, ports })
       .then((opened) => {
         door = opened;
         if (door) say(`waiting for Wafer Studio on port ${door.port}`);
@@ -87,7 +92,12 @@ async function start({ port, hosts }) {
   });
   await open();
 
-  if (port === undefined) {
+  if (isAlone) {
+    if (door) say("Go to Wafer Studio and press Continue with ChatGPT.");
+    else say("All ports are taken. Close a chat that uses the keyboard.");
+    // Until somebody stops it.
+    if (door) await new Promise(() => {});
+  } else if (port === undefined) {
     await serveStdio(core, pages);
   } else {
     await serveHttp(core, pages, port, hosts);
