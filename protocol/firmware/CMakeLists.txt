@@ -1,13 +1,17 @@
 # Copyright 2026 Oleksandr Maslov
 # SPDX-License-Identifier: MIT
 
-if(CONFIG_ZMK_WAFER_PROTOCOL)
+set(messages ${ZEPHYR_ZMK_STUDIO_MESSAGES_MODULE_DIR}/proto/zmk/custom.proto)
 
-  if(NOT EXISTS ${ZEPHYR_ZMK_STUDIO_MESSAGES_MODULE_DIR}/proto/zmk/custom.proto)
-    message(FATAL_ERROR
-      "zmk-wafer-protocol needs zmk-studio-messages with custom subsystems. "
-      "Put it into config/west.yml, protocol/README.md says how.")
-  endif()
+if(CONFIG_ZMK_WAFER_PROTOCOL AND NOT EXISTS ${messages})
+  message(FATAL_ERROR
+    "zmk-wafer-protocol needs zmk-studio-messages with custom subsystems. "
+    "Put it into config/west.yml, protocol/README.md says how.")
+endif()
+
+# Also when the protocol itself is off: studio.proto includes custom.proto, so ZMK
+# does not compile without it.
+if(CONFIG_ZMK_STUDIO_RPC AND EXISTS ${messages})
 
   list(APPEND CMAKE_MODULE_PATH ${ZEPHYR_BASE}/modules/nanopb)
   include(nanopb)
@@ -16,27 +20,41 @@ if(CONFIG_ZMK_WAFER_PROTOCOL)
   # does nothing, so ZMK would miss what the first time has set only for us.
   set(NANOPB_GENERATE_CPP_APPEND_PATH TRUE CACHE INTERNAL "Look for imports next to a file")
 
-  # The app target cannot take generated files from here, a library can.
-  zephyr_library()
+  # A fork of ZMK that has custom subsystems brings its own.
+  if(EXISTS ${APPLICATION_SOURCE_DIR}/include/zmk/studio/custom.h)
+    set(is_ours FALSE)
+  else()
+    set(is_ours TRUE)
+  endif()
 
-  # ZMK itself has no custom subsystems yet. A fork that has them brings its own.
-  if(NOT EXISTS ${APPLICATION_SOURCE_DIR}/include/zmk/studio/custom.h)
-    zephyr_include_directories(include)
-    zephyr_linker_sources(SECTIONS linker/custom-subsystems.ld)
+  if(is_ours OR CONFIG_ZMK_WAFER_PROTOCOL)
+    # The app target cannot take generated files from here, a library can.
+    zephyr_library()
+    zephyr_library_include_directories(${CMAKE_CURRENT_BINARY_DIR})
+    add_dependencies(app ${ZEPHYR_CURRENT_LIBRARY})
+  endif()
+
+  if(is_ours)
     nanopb_generate_cpp(custom_srcs custom_hdrs
-      RELPATH ${ZEPHYR_ZMK_STUDIO_MESSAGES_MODULE_DIR}
-      ${ZEPHYR_ZMK_STUDIO_MESSAGES_MODULE_DIR}/proto/zmk/custom.proto)
+      RELPATH ${ZEPHYR_ZMK_STUDIO_MESSAGES_MODULE_DIR} ${messages})
     zephyr_library_sources(${custom_srcs} ${custom_hdrs})
-    target_sources(app PRIVATE src/custom_subsystem.c)
     # studio.pb.h looks for it next to itself.
     target_include_directories(app PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/proto/zmk)
+  endif()
+endif()
+
+if(CONFIG_ZMK_WAFER_PROTOCOL)
+
+  if(is_ours)
+    zephyr_include_directories(include)
+    zephyr_linker_sources(SECTIONS linker/custom-subsystems.ld)
+    target_sources(app PRIVATE src/custom_subsystem.c)
   endif()
 
   nanopb_generate_cpp(wafer_srcs wafer_hdrs
     RELPATH ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/proto/wafer/dts.proto)
   zephyr_library_sources(${wafer_srcs} ${wafer_hdrs})
-  zephyr_library_include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
   # What the firmware tells about itself.
   set(documents ${CMAKE_CURRENT_BINARY_DIR}/wafer_documents.h)
@@ -55,5 +73,4 @@ if(CONFIG_ZMK_WAFER_PROTOCOL)
 
   target_sources(app PRIVATE src/dts_subsystem.c)
   target_include_directories(app PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
-  add_dependencies(app ${ZEPHYR_CURRENT_LIBRARY})
 endif()

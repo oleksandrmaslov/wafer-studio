@@ -5,7 +5,8 @@ where it ends, and an addition that lets a keyboard tell everything that stands 
 its devicetree. The addition is small, optional, and works next to the official one.
 
 Everything here about ZMK is read from its source (zmk `603bc3c`, messages `6cb4c28`)
-and tried on that firmware in simulation. **It has not been on a physical keyboard yet.**
+and tried on that firmware in simulation. It compiles for a Corne with a nice!nano.
+**It has not run on a physical keyboard yet.**
 
 ## What the official protocol can do
 
@@ -57,7 +58,7 @@ An app reads them after the keyboard was unlocked, and knows every combo, macro,
 and behavior, also those from other modules that it has never heard of. It can also ask
 to be told which layers are on.
 
-For the 42-key test board that is 4 KB of flash. A checksum says when nothing is new, so
+On a Corne with a nice!nano all of it takes 5.6 KB of flash and 250 bytes of RAM. A checksum says when nothing is new, so
 an app reads them once for each firmware.
 
 **It reads. It does not change the devicetree of a running keyboard yet**, see
@@ -135,7 +136,7 @@ manifest:
 
 The keyboard needs [ZMK Studio](https://zmk.dev/docs/features/studio) switched on. There
 is nothing else to do: the module is on by itself, and says in the build log what it
-packed. To go back, remove the two projects.
+packed. To go back, remove the two projects, or set `CONFIG_ZMK_WAFER_PROTOCOL=n`.
 
 ## What comes next
 
