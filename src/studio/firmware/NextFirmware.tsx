@@ -4,6 +4,7 @@
 import { Download } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { StudioModel } from "../useStudio";
+import { BuildState, SaveToGitHub } from "../github/GitHub";
 import { Button } from "../view/kit";
 
 /**
@@ -15,6 +16,7 @@ export function NextFirmware({
   studio,
   waiting,
   onSent,
+  onGitHub,
   onOpenFile,
   children,
 }: {
@@ -22,11 +24,14 @@ export function NextFirmware({
   /** What the next firmware brings, in words. Empty when nothing waits. */
   waiting: string[];
   onSent: () => void;
+  onGitHub: () => void;
   onOpenFile: () => void;
   /** Only the new lines, for who wants to copy them. */
   children?: ReactNode;
 }) {
-  const { downloadKeymap, editor, firmware, newFirmware, own } = studio;
+  const { downloadKeymap, editor, firmware, github, newFirmware, own } = studio;
+  const { build, commit, linked, other, pending } = github;
+  const isOnGitHub = Boolean(linked?.repo.canWrite && !linked.blocked);
   const [isSure, setSure] = useState(false);
   const { isThere, isSent, keepSaved, use } = newFirmware;
 
@@ -54,7 +59,8 @@ export function NextFirmware({
     );
   }
   if (waiting.length === 0) return null;
-  const isBlind = firmware.state === "silent" && !own.head;
+  const isBlind =
+    firmware.state === "silent" && !own.head && (!linked || linked.blocked);
   return (
     <section className="w-build" aria-label="Your next firmware">
       <h4>For your next firmware</h4>
@@ -62,8 +68,22 @@ export function NextFirmware({
       <ol>
         <li>
           <span>
-            Download the files. Your keys as they are now are in them as well.
+            {isOnGitHub
+              ? commit && pending.length === 0
+                ? "Saved to GitHub."
+                : "Save it to GitHub. Your keys as they are now go with it."
+              : "Download the files. Your keys as they are now are in them as well."}
           </span>
+          {isOnGitHub &&
+            (other ? (
+              <Button kind="fill" size="m" onClick={onGitHub}>
+                Compare with GitHub first
+              </Button>
+            ) : (
+              (pending.length > 0 || !commit) && (
+                <SaveToGitHub github={github} />
+              )
+            ))}
           {isBlind && (
             <div className="w-care">
               <span>
@@ -76,7 +96,7 @@ export function NextFirmware({
             </div>
           )}
           <Button
-            kind={isSent ? "tinted" : "fill"}
+            kind={isSent || isOnGitHub ? "tinted" : "fill"}
             size="m"
             onClick={() => {
               downloadKeymap();
@@ -89,10 +109,23 @@ export function NextFirmware({
           {children}
         </li>
         <li>
-          <span>
-            Put them into the <code>config</code> folder of your zmk-config on
-            GitHub. It builds the firmware, and you flash it as always.
-          </span>
+          {isOnGitHub ? (
+            commit && pending.length === 0 ? (
+              <BuildState build={build} />
+            ) : (
+              <span>
+                GitHub builds the firmware, and you flash it as always.
+              </span>
+            )
+          ) : (
+            <span>
+              Put them into the <code>config</code> folder of your zmk-config on
+              GitHub. It builds the firmware, and you flash it as always.{" "}
+              <button type="button" className="link" onClick={onGitHub}>
+                Studio can do this for you
+              </button>
+            </span>
+          )}
         </li>
         <li>
           <span>

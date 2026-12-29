@@ -93,6 +93,42 @@ A firmware also refuses some values. F13 to F24 need two lines in your `.conf`,
 and mouse movement, scrolling and external power can only be set in the keymap
 file. Studio says so when it happens.
 
+## Your config on GitHub
+
+Most ZMK firmware is built on GitHub from a `zmk-config`. Studio can do the round trip:
+Firmware, Your config on GitHub, paste the link.
+
+- **It reads** your combos, macros and timing, so they stay when it writes your keys. A
+  public repository needs no account.
+- **It saves** as one commit with your words, and shows how many lines change before you
+  press. Only the keys that changed are touched, your notes and drawings stay: tried on
+  952 real keymaps, 916 changed by exactly that one key. For the others Studio says that it
+  writes the layers anew.
+- **It never overwrites.** When a file was changed on GitHub in the meantime it stops.
+- **It waits for the build,** gives you the firmware, or says at which step it stopped.
+
+There is no server in between. To save, GitHub has a page for a key where everything is
+filled in: write to the contents of this one repository, look at its builds, 90 days.
+
+<details>
+<summary>“Continue with GitHub”, for who builds Studio</summary>
+
+GitHub lets a program sign people in with a short code and without a secret, but it does
+not answer web pages. So this works in the desktop app, and in a browser next to the
+add-on (`assistants/server/github.mjs`). It needs a GitHub App, once:
+
+1. [New GitHub App](https://github.com/settings/apps/new). Name and homepage as you like.
+2. Switch on **Enable Device Flow**, switch off **Webhook: Active**.
+3. Repository permissions: **Contents** read and write, **Actions** read-only.
+4. **Any account**, so that others can use it.
+5. Build with `VITE_GITHUB_CLIENT_ID` (its client ID, no secret) and `VITE_GITHUB_APP`
+   (its name in the address). For the workflows here: the repository variables
+   `WAFER_GITHUB_CLIENT_ID` and `WAFER_GITHUB_APP`.
+
+Without them there is only the way with a key.
+
+</details>
+
 ## Development
 
 ```sh

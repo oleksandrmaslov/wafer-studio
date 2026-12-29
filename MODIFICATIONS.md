@@ -66,6 +66,10 @@ dialogs, their stories) was removed. What it did is done by `src/studio/`:
   timing, conditional layers, knobs and sticky keys, written as devicetree.
 - `src/studio/firmware/` — what a keyboard tells about its devicetree, what is in its
   firmware, and what Save and a new firmware can each do.
+- `src/studio/github/`, `src/studio/code/patch.ts` — the config on GitHub: reading,
+  changing only what changed, one commit, waiting for the build.
+- `src-tauri/src/github.rs`, `assistants/server/github.mjs` — two questions to GitHub that
+  a web page may not ask itself.
 - `src/studio/light/` — the film, the split on the first screen and the springs.
 - `src/studio/code/` — the files of a keyboard: what stands around the keymap, the
   checks, the difference between two versions, and the Code view.

@@ -37,6 +37,23 @@ firmware now, and what waits for the next one. Things that wait never look saved
   Studio reads the `.keymap` from the keyboard itself, and knows its combos, macros and
   timing without a file. Without it everything works as with ZMK Studio.
 
+## From the board to GitHub and back
+
+The firmware is where most people get stuck: a file has to go into a repository, a build
+has to run, an archive has to be found. With a link to the config Studio does the way in
+between, and the steps in the Firmware tab stay the same three.
+
+- **Look first.** A public config opens without an account. Signing in comes when somebody
+  wants to save, not before.
+- **It is somebody's repository.** Studio changes the keys that changed and nothing else.
+  What it does not understand it leaves as it is. If it has to write the layers anew it
+  says so before the button is pressed.
+- **It finds the right keymap** by the name of the keyboard and the number of its keys, and
+  says why another one does not fit.
+- **Two versions are a question,** never a guess: on GitHub, or in Studio.
+- **The build is in the same place.** It says when it is running, where it stopped, and
+  gives the firmware.
+
 ## Layers
 
 A layer is a second keyboard under the first one, and nobody wants a layer. They want
@@ -71,31 +88,32 @@ Then Studio offers a layer that is there, or makes room for four with the next f
 
 ## Scenarios
 
-| Somebody wants to                   | On the screen                                                           |
-| ----------------------------------- | ----------------------------------------------------------------------- |
-| Change one key                      | Click it, press the new key on the keyboard, or pick it. Three seconds. |
-| Find where `{` is                   | `/`, type it. The board shows the key and which ones to hold.           |
-| Have Shift on a letter              | Tap and hold. Both halves of the key stand next to each other.          |
-| Fill a whole layer                  | Type it: the board goes from key to key while you type.                 |
-| Get arrows without thinking         | Layers, Arrows. It comes with its name and the key that opens it.       |
-| Know what Save can do, and what not | Firmware, See what goes where.                                          |
-| See what is in the firmware         | Firmware. Combos, macros and timing, if the keyboard tells them.        |
-| Get a new firmware to count         | Connect it. Studio notices it and asks whose keys count.                |
-| Use a second computer               | Connect, or the set Switch computers. Computers have names.             |
-| Type `ß` or `й` and see it          | The language of the computer. Every legend follows.                     |
-| Move from another keyboard          | Open its `.keymap` file. What does not fit is named.                    |
-| Press two keys for Esc              | Firmware, Two keys together, click them on the board.                   |
-| Write an address with one key       | Firmware, A row of keys in one go.                                      |
-| Home row holds that do not misfire  | Firmware, then try the timing with your own fingers.                    |
-| Know what changed before saving     | Changed keys have a film edge. Changes lists before and after.          |
-| Try it without keeping it           | Try. The keyboard forgets it when it is unplugged.                      |
-| Go back to last week                | Changes, Go back to. Pointing at a version shows it on the board.       |
-| Check a freshly built board         | Test. Every key that arrives joins the film.                            |
-| Learn the new layout                | Short words, made of the keys that were changed.                        |
-| Keep it next to the monitor         | Print, save as a picture, or keep it above other windows.               |
-| Have a macro without writing one    | Say it to a chatbot. The code writes itself in, the key lights up.      |
-| Read or change the `.keymap`        | Code. Every key in it is the key on the board.                          |
-| Look around without a keyboard      | Fifteen real keyboards on the first screen.                             |
+| Somebody wants to                    | On the screen                                                           |
+| ------------------------------------ | ----------------------------------------------------------------------- |
+| Change one key                       | Click it, press the new key on the keyboard, or pick it. Three seconds. |
+| Find where `{` is                    | `/`, type it. The board shows the key and which ones to hold.           |
+| Have Shift on a letter               | Tap and hold. Both halves of the key stand next to each other.          |
+| Fill a whole layer                   | Type it: the board goes from key to key while you type.                 |
+| Get arrows without thinking          | Layers, Arrows. It comes with its name and the key that opens it.       |
+| Get a firmware without copying files | Firmware, Your config on GitHub. One button, then the firmware.         |
+| Know what Save can do, and what not  | Firmware, See what goes where.                                          |
+| See what is in the firmware          | Firmware. Combos, macros and timing, if the keyboard tells them.        |
+| Get a new firmware to count          | Connect it. Studio notices it and asks whose keys count.                |
+| Use a second computer                | Connect, or the set Switch computers. Computers have names.             |
+| Type `ß` or `й` and see it           | The language of the computer. Every legend follows.                     |
+| Move from another keyboard           | Open its `.keymap` file. What does not fit is named.                    |
+| Press two keys for Esc               | Firmware, Two keys together, click them on the board.                   |
+| Write an address with one key        | Firmware, A row of keys in one go.                                      |
+| Home row holds that do not misfire   | Firmware, then try the timing with your own fingers.                    |
+| Know what changed before saving      | Changed keys have a film edge. Changes lists before and after.          |
+| Try it without keeping it            | Try. The keyboard forgets it when it is unplugged.                      |
+| Go back to last week                 | Changes, Go back to. Pointing at a version shows it on the board.       |
+| Check a freshly built board          | Test. Every key that arrives joins the film.                            |
+| Learn the new layout                 | Short words, made of the keys that were changed.                        |
+| Keep it next to the monitor          | Print, save as a picture, or keep it above other windows.               |
+| Have a macro without writing one     | Say it to a chatbot. The code writes itself in, the key lights up.      |
+| Read or change the `.keymap`         | Code. Every key in it is the key on the board.                          |
+| Look around without a keyboard       | Fifteen real keyboards on the first screen.                             |
 
 ## Asking a chatbot
 

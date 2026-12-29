@@ -102,7 +102,7 @@ export function InTheFirmware({
   studio: StudioModel;
   onOpenFile: () => void;
 }) {
-  const { firmware, found, newFirmware, own, setCodeOpen } = studio;
+  const { github, firmware, found, newFirmware, own, setCodeOpen } = studio;
   if (firmware.state === "telling") {
     const { differs } = newFirmware;
     return (
@@ -136,7 +136,9 @@ export function InTheFirmware({
       </section>
     );
   }
-  if (firmware.state === "asking" || own.head) return null;
+  // With the config from GitHub there is nothing left to ask for.
+  const isKnown = github.linked && !github.linked.blocked;
+  if (firmware.state === "asking" || own.head || isKnown) return null;
   return (
     <section className="in-firmware">
       <h3>In this firmware</h3>

@@ -772,6 +772,15 @@ export function readRecipes(serial: string | undefined): Recipe[] {
   }
 }
 
+/** Whoever shows the files wants to know when something is built. */
+const listeners = new Set<() => void>();
+let changes = 0;
+export const countRecipeChanges = () => changes;
+export function onRecipeChange(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
 export function storeRecipes(serial: string | undefined, recipes: Recipe[]) {
   try {
     if (recipes.length === 0) localStorage.removeItem(slot(serial));
@@ -784,4 +793,6 @@ export function storeRecipes(serial: string | undefined, recipes: Recipe[]) {
   } catch {
     // Private window. It lives until the tab is closed.
   }
+  changes += 1;
+  listeners.forEach((listener) => listener());
 }

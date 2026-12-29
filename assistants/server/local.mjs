@@ -10,6 +10,7 @@
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { MOST_BYTES } from "./core.mjs";
+import { askGitHub, isQuestion } from "./github.mjs";
 import { cors, isAtHome } from "./http.mjs";
 
 /** Each chat starts its own server. The page knocks at all of these. */
@@ -41,6 +42,10 @@ export async function openDoor({ pages, plan, version, ports = PORTS }) {
     if (path.startsWith("/chatgpt/") && plan) {
       if (request.method !== "POST") return end(response, 405, headers);
       return usePlan(path.slice(9), request, response, headers);
+    }
+    if (path.startsWith("/github/")) {
+      if (request.method !== "POST") return end(response, 405, headers);
+      return useGitHub(path.slice(8), request, response, headers);
     }
     if (path !== "/page") return end(response, 404, headers);
     if (request.method === "GET") return open(request, response, headers);
@@ -117,6 +122,25 @@ export async function openDoor({ pages, plan, version, ports = PORTS }) {
       const { problem } = sorry(error);
       response.writeHead(problem.status, json).end(JSON.stringify({ problem }));
     }
+  }
+
+  /** "Continue with GitHub", see github.mjs. */
+  async function useGitHub(what, request, response, headers) {
+    if (what === "there") return end(response, 204, headers);
+    if (!isQuestion(what)) return end(response, 404, headers);
+    let answer;
+    try {
+      answer = await askGitHub(what, JSON.parse(await readBody(request)));
+    } catch {
+      return end(response, 502, headers);
+    }
+    response
+      .writeHead(200, {
+        ...headers,
+        "content-type": "application/json",
+        "cache-control": "no-store",
+      })
+      .end(JSON.stringify(answer));
   }
 
   function open(request, response, headers) {

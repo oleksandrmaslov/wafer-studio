@@ -25,6 +25,8 @@ export interface Files {
   guessed: string[];
   /** The part of the Firmware tab, on its own. */
   built: string;
+  /** What that part needs. */
+  includes: readonly string[];
 }
 
 export interface Desk {
@@ -80,6 +82,7 @@ export function writeFiles(
   return {
     guessed: file.guessed,
     built: built.nodes,
+    includes: built.includes,
     keymap: {
       name: names?.keymap ?? `${fileName(name)}.keymap`,
       text: file.text,

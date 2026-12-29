@@ -31,7 +31,11 @@ export function workshopFor(serial: string | undefined) {
     recipes,
     write(context: ViewContext, options?: WriteOptions): Devicetree {
       const words = makeWords(context, recipes);
-      const named = withNodes(recipes, words);
+      // The Firmware tab has named them after your keys. A second name for the
+      // same thing would be a change that nobody has made.
+      const named = recipes.every(({ node }) => node)
+        ? recipes
+        : withNodes(recipes, words);
       return writeDevicetree(named, { ...words, recipes: named }, options);
     },
   };

@@ -35,6 +35,8 @@ export interface OwnCode {
   spare?: number;
   /** The firmware that was there when the files went out, see useNewFirmware. */
   seen?: string;
+  /** What the files are called on GitHub. */
+  names?: { keymap: string; conf: string };
   /** The files went out and nothing has come back yet. */
   isSent?: boolean;
 }
@@ -118,7 +120,7 @@ export function refsOf(head: string): Map<string, string> {
 }
 
 /** Comments and strings become blanks, so that places stay the same. */
-function mask(text: string): string {
+export function mask(text: string): string {
   return text.replace(
     /"(?:[^"\\\n]|\\.)*"|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
     (found) => found.replace(/[^\n]/g, " "),
@@ -126,7 +128,7 @@ function mask(text: string): string {
 }
 
 /** The place behind the bracket that closes this one. */
-function closing(masked: string, open: number): number {
+export function closing(masked: string, open: number): number {
   let depth = 0;
   for (let index = open; index < masked.length; index += 1) {
     if (masked[index] === "{") depth += 1;

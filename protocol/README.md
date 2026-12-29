@@ -42,6 +42,8 @@ Things that are easy to get wrong:
   the new `.keymap` until `reset_settings`. Studio notices that and asks.
 - **It has no version and no list of what it can do.** A question it does not know is
   answered with "not found" and the number 0 instead of the number of the question.
+- **A keyboard with reserved layers says at its first start** that something is not saved,
+  although nobody has changed anything. One Save settles it.
 - **A key without anything on it** falls through to the layer below, as it should. Only the
   debug log of ZMK `603bc3c` stumbles over its empty name (`keymap.c`, line 715), and the
   simulator stops there when such a key is pressed.

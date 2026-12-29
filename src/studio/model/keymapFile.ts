@@ -292,6 +292,12 @@ const HEADERS: Readonly<Record<string, string>> = {
   msc: "pointing",
 };
 
+/** What a file has to include for the names in this binding. */
+export function headerFor(text: string): string | undefined {
+  const name = HEADERS[/^&(\w+)/.exec(text)?.[1] ?? ""];
+  return name && `#include <dt-bindings/zmk/${name}.h>`;
+}
+
 // ---- Mouse values: two numbers of 16 bit in one, sideways and up or down ------
 
 const pair = (sideways: number, down: number) =>

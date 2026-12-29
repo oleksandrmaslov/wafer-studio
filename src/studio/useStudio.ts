@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
+  useSyncExternalStore,
 } from "react";
 import { mirrorPosition, mirrorUsage } from "../keyboard/mirror";
 import {
@@ -61,7 +62,11 @@ import {
   takenOver,
   type OwnCode,
 } from "./code/own";
+import { aroundConfig, includesIn, readBeside } from "./code/beside";
+import { patchConf, patchKeymap } from "./code/patch";
+import { countRecipeChanges, onRecipeChange } from "./workshop/model";
 import { viewLater } from "./code/later";
+import { useGitHub } from "./github/useGitHub";
 import { readKeymapFile } from "./model/keymapFile";
 import {
   check,
@@ -878,10 +883,10 @@ export function useStudio() {
   const { device } = connection;
   const names = useMemo(
     () => ({
-      conf: firmware.files.conf?.name,
-      keymap: firmware.files.keymap?.name,
+      conf: own.names?.conf ?? firmware.files.conf?.name,
+      keymap: own.names?.keymap ?? firmware.files.keymap?.name,
     }),
-    [firmware.files],
+    [firmware.files, own.names],
   );
   const filesOf = useCallback(
     (which: Keymap, code: OwnCode): Files =>
@@ -931,6 +936,75 @@ export function useStudio() {
           : "Saved. It has all layers, with the changes on the board.",
     );
   }, [filesOf, keymap, markSent, own]);
+
+  const fit = useCallback(
+    (source: string, conf: string) => {
+      if (!keymap) throw new Error("There is no keyboard yet.");
+      const plain = filesOf(keymap, NOTHING);
+      return aroundConfig(
+        source,
+        conf,
+        keymap,
+        catalog,
+        { built: plain.built, text: plain.keymap.text },
+        layout?.keys.length,
+      );
+    },
+    [catalog, filesOf, keymap, layout?.keys.length],
+  );
+  // What is built in the Firmware tab is part of the files, and kept there.
+  const built = useSyncExternalStore(onRecipeChange, countRecipeChanges);
+  const written = useMemo(
+    () => (keymap ? filesOf(keymap, own) : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [built, filesOf, keymap, own],
+  );
+  const compose = useCallback(
+    (source: string, conf: string) => {
+      if (!keymap || !written) return undefined;
+      const around = fit(source, conf);
+      // What somebody wrote around the keys in Studio needs the whole file.
+      const isAsBefore = around.head === own.head;
+      const patched = isAsBefore
+        ? patchKeymap({
+            catalog,
+            keyCount: layout?.keys.length,
+            keymap,
+            later: own.later,
+            room: own.spare,
+            source,
+            written,
+          })
+        : undefined;
+      return {
+        conf:
+          own.conf.trim() === around.conf
+            ? patchConf(conf, written.conf.text.split("\n"))
+            : written.conf.text,
+        isRewritten: patched === undefined,
+        keymap: patched ?? written.keymap.text,
+      };
+    },
+    [
+      catalog,
+      fit,
+      keymap,
+      layout?.keys.length,
+      own.conf,
+      own.head,
+      own.later,
+      written,
+    ],
+  );
+  const github = useGitHub({
+    compose,
+    fit,
+    name: device?.name,
+    onSaved: markSent,
+    own,
+    patch: patchOwn,
+    serial: keymap && serial,
+  });
 
   const openKeymap = useCallback(
     async (file: File) => {
@@ -1594,6 +1668,7 @@ export function useStudio() {
     editor,
     findInput,
     findings,
+    github,
     firmware,
     fix,
     found,
@@ -1746,32 +1821,6 @@ function withShift(
   }
   return via;
 }
-
-/** What stands in the layers of a file and the keyboard does not tell. */
-function readBeside(
-  source: string,
-  keymap: Keymap,
-  catalog: ViewContext["catalog"],
-): Pick<OwnCode, "inside" | "absent"> {
-  const inside: OwnCode["inside"] = [];
-  const absent: OwnCode["later"] = [];
-  try {
-    readKeymapFile(source, keymap, catalog).layers.forEach((layer, index) => {
-      const layerId = keymap.layers[index]?.id;
-      if (layerId === undefined) return;
-      if (layer.inside) inside.push({ layerId, text: layer.inside });
-      layer.bindings.forEach((binding, key) => {
-        if (!binding) absent.push({ layerId, key, text: layer.texts[key] });
-      });
-    });
-  } catch {
-    // Written for a different number of keys. Then the file has to be opened.
-  }
-  return { absent, inside };
-}
-
-const includesIn = (text: string) =>
-  text.split("\n").filter((line) => line.startsWith("#include"));
 
 /** The keys of a layer that a proposal gives something for later. */
 export const newLater = (

@@ -25,6 +25,7 @@ import {
   type Words,
 } from "./model";
 import { NextFirmware } from "../firmware/NextFirmware";
+import { GitHubCard, GitHubPage } from "../github/GitHub";
 import { InTheFirmware, TwoWays, WhatGoesWhere } from "../firmware/Ways";
 import { layerName } from "../model/view";
 import { namesInStudio, stateOf, useWorkshop, type RecipeState } from "./store";
@@ -46,6 +47,7 @@ export function Workshop({
   const [open, setOpen] = useState<{ id: string; isNew: boolean }>();
   const [gone, setGone] = useState<{ recipe: Recipe; at: number }>();
   const [isMore, setMore] = useState(false);
+  const [isOnGitHub, setOnGitHub] = useState(false);
   const recipe = recipes.find(({ id }) => id === open?.id);
 
   const start = (id: StartId) => {
@@ -80,7 +82,9 @@ export function Workshop({
         if (recipe) leave();
       }}
     >
-      {isMore ? (
+      {isOnGitHub ? (
+        <GitHubPage studio={studio} onBack={() => setOnGitHub(false)} />
+      ) : isMore ? (
         <WhatGoesWhere studio={studio} onBack={() => setMore(false)} />
       ) : recipe ? (
         <Editor
@@ -101,6 +105,7 @@ export function Workshop({
         />
       ) : (
         <Home
+          onGitHub={() => setOnGitHub(true)}
           onMore={() => setMore(true)}
           studio={studio}
           recipes={recipes}
@@ -155,6 +160,7 @@ function Home({
   onOpen,
   onBack,
   onSent,
+  onGitHub,
   onMore,
 }: {
   studio: StudioModel;
@@ -165,6 +171,7 @@ function Home({
   onOpen: (id: string) => void;
   onBack: () => void;
   onSent: (ids: string[]) => void;
+  onGitHub: () => void;
   onMore: () => void;
 }) {
   const file = useRef<HTMLInputElement>(null);
@@ -186,7 +193,16 @@ function Home({
       (state === "copied" && (isBehavior(recipe) || !isSeen))
     );
   });
-  const { own } = studio;
+  const { github, own } = studio;
+  // What is on GitHub is on its way, whichever button has brought it there.
+  const isThere =
+    Boolean(github.commit) && github.pending.length === 0 && !github.isBusy;
+  const ids = code.ids.join(" ");
+  useEffect(() => {
+    if (isThere && ids) onSent(ids.split(" "));
+    // Once for each save, not for each of the parent's functions.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids, isThere]);
   const count = own.later.length;
   const waiting = [
     ...open.map((recipe) => nameOf(recipe, words)),
@@ -213,6 +229,7 @@ function Home({
       )}
       <NextFirmware
         studio={studio}
+        onGitHub={onGitHub}
         waiting={waiting}
         onSent={() => onSent(code.ids)}
         onOpenFile={onOpenFile}
@@ -228,6 +245,7 @@ function Home({
           />
         )}
       </NextFirmware>
+      <GitHubCard github={studio.github} onOpen={onGitHub} />
       <InTheFirmware studio={studio} onOpenFile={onOpenFile} />
       {recipes.length > 0 ? (
         <>

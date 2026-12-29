@@ -6,6 +6,7 @@ use std::env;
 use futures::lock::Mutex;
 
 mod chatgpt;
+mod github;
 mod links;
 mod plan;
 mod transport;
@@ -38,6 +39,7 @@ fn main() {
             chatgpt_sign_out,
             chatgpt_models,
             chatgpt_respond,
+            github::github_ask,
         ])
         .setup(|app| Ok(chatgpt::setup(app.handle())?))
         .run(tauri::generate_context!())
