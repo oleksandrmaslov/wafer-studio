@@ -98,6 +98,33 @@
   user-select: text;
 }
 
+/* ---- Not found: 4, 0 and 4 can be pressed ---------------------------------------- */
+.v-lab .hello > .split:last-child {
+  min-height: calc(100dvh - var(--bar, 64px) - 24px);
+}
+.v-lab .hello-404 {
+  display: flex;
+  padding-bottom: 32px;
+  gap: 6px;
+}
+.v-lab .hello-404 > span {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.56);
+  cursor: default;
+  font-size: 24px;
+  place-items: center;
+  transition: background 200ms;
+  user-select: none;
+}
+.v-lab .hello-404 > [data-down] {
+  background: #fff;
+  color: #000;
+  transition-duration: 0s;
+}
+
 /* ---- The ways in ----------------------------------------------------------------- */
 .v-lab .hello-ways {
   display: flex;

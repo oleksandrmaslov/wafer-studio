@@ -104,7 +104,7 @@ export function DoingField({
       ref={field}
       type="button"
       className="w-doing"
-      aria-label={`${label}: ${sayDoing(value, words) || "nothing chosen"}`}
+      aria-label={`${label}: ${sayDoing(value, words) || placeholder}`}
       data-empty={value ? undefined : ""}
       onClick={() => setOpen(true)}
     >

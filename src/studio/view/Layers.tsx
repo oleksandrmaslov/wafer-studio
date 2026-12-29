@@ -85,6 +85,7 @@ export function Layers({
     <nav className="layers" aria-label="Layers">
       <ol ref={list}>
         <Pill
+          as="li"
           chosen=".layer[data-open]"
           now={`${boardLayer} ${renaming} ${layers.map(({ id, name }) => `${id}${name}`).join()} ${[...changed.keys()].join()} ${preview?.newLayer ?? ""}`}
           accent

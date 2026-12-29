@@ -32,6 +32,7 @@ import type { StudioModel } from "../useStudio";
 import type { LayerRoom } from "../desk";
 import { layerActions } from "./actions";
 import { withArrows } from "./arrows";
+import { usePeek } from "./usePeek";
 import { Choice } from "./Choice";
 import { Button, Kbd } from "./kit";
 import { NewLayer, Purposes } from "./NewLayer";
@@ -121,7 +122,7 @@ export function LayerPanel({
           {studio.at === 0 ? (
             <FirstLayer studio={studio} onPeek={onPeek} />
           ) : (
-            <div className="scroll" onPointerLeave={() => onPeek(undefined)}>
+            <div className="scroll">
               <section>
                 <h3>Put on this layer</h3>
                 <Sets
@@ -153,7 +154,7 @@ function FirstLayer({ studio, onPeek }: { studio: StudioModel; onPeek: Peek }) {
         <h3>Add a layer</h3>
         <Purposes studio={studio} />
       </section>
-      <section onPointerLeave={() => onPeek(undefined)}>
+      <section>
         <h3>Change the letters</h3>
         <Sets
           studio={studio}
@@ -210,6 +211,7 @@ function Sets({
   onPeek: Peek;
 }) {
   const { chooseSet, context, leaveTools, readyId, sets: all } = studio;
+  const peek = usePeek<string>(onPeek);
   const sets = useMemo(
     () => all.filter(({ id }) => only(id)),
     // It is the same question on one layer.
@@ -221,7 +223,7 @@ function Sets({
     [context, sets],
   );
   return (
-    <ol className="sets">
+    <ol className="sets" onPointerLeave={peek.leave}>
       {sets.map((set, index) => {
         const isOpen = set.id === readyId;
         return (
@@ -237,9 +239,7 @@ function Sets({
               className="set"
               aria-expanded={isOpen}
               onClick={() => (isOpen ? leaveTools() : chooseSet(set.id))}
-              onPointerEnter={(event) =>
-                event.pointerType === "mouse" && onPeek(set.id)
-              }
+              onPointerMove={peek.at(set.id, () => set.id)}
             >
               <span className="caps" aria-hidden="true">
                 {pictures[index].map((text) => (

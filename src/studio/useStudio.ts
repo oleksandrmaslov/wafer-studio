@@ -810,34 +810,37 @@ export function useStudio() {
   }, [bench, layer, peekId, readyChoice, readyId, sets]);
 
   /** Some sets would cover the letters. They go where most keys are free. */
-  const chooseSet = (id: string, choice?: string) => {
-    setReadyId(id);
-    setReadyChoice(choice);
-    setPeekId(undefined);
-    if (choice || !keymap || !layout) return;
-    if (!sets.find((set) => set.id === id)?.needsLayer) return;
-    let best: { index: number; covers: number } | undefined;
-    keymap.layers.forEach((_, index) => {
-      const set = readySets({
-        keymap,
-        reading,
-        catalog,
-        computer,
-        profiles,
-        layout,
-        layerIndex: index,
-      }).find((entry) => entry.id === id);
-      if (!set || set.blocked) return;
-      const covers = [...set.build(set.choices[0]?.id ?? "").keys()].filter(
-        (position) =>
-          !["through", "none"].includes(
-            reading.intents[index]?.[position]?.kind ?? "none",
-          ),
-      ).length;
-      if (!best || covers < best.covers) best = { index, covers };
-    });
-    if (best) setLayerIndex(best.index);
-  };
+  const chooseSet = useCallback(
+    (id: string, choice?: string) => {
+      setReadyId(id);
+      setReadyChoice(choice);
+      setPeekId(undefined);
+      if (choice || !keymap || !layout) return;
+      if (!sets.find((set) => set.id === id)?.needsLayer) return;
+      let best: { index: number; covers: number } | undefined;
+      keymap.layers.forEach((_, index) => {
+        const set = readySets({
+          keymap,
+          reading,
+          catalog,
+          computer,
+          profiles,
+          layout,
+          layerIndex: index,
+        }).find((entry) => entry.id === id);
+        if (!set || set.blocked) return;
+        const covers = [...set.build(set.choices[0]?.id ?? "").keys()].filter(
+          (position) =>
+            !["through", "none"].includes(
+              reading.intents[index]?.[position]?.kind ?? "none",
+            ),
+        ).length;
+        if (!best || covers < best.covers) best = { index, covers };
+      });
+      if (best) setLayerIndex(best.index);
+    },
+    [catalog, computer, keymap, layout, profiles, reading, sets],
+  );
 
   const takeSet = (set: Ready, choice: string) => {
     if (!layer) return;
@@ -993,6 +996,7 @@ export function useStudio() {
       own.conf,
       own.head,
       own.later,
+      own.spare,
       written,
     ],
   );
@@ -1270,6 +1274,7 @@ export function useStudio() {
     ];
   }, [
     at,
+    chooseSet,
     computer.system,
     connection.disconnect,
     downloadKeymap,
@@ -1425,10 +1430,13 @@ export function useStudio() {
       }[key];
       if (step && !command) {
         return act(() => {
-          const from = primary ?? order[0];
+          // From the key that is chosen, or the one that has the focus.
+          const focused = element?.closest<HTMLElement>("[data-key]");
+          const from =
+            primary ?? (focused ? Number(focused.dataset.key) : undefined);
           const next =
-            primary === undefined
-              ? from
+            from === undefined
+              ? order[0]
               : neighbour(shape, from, step[0], step[1]);
           if (next === undefined) return;
           if (event.shiftKey) pick([...selected, next], next);

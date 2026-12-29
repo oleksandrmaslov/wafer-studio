@@ -16,12 +16,14 @@ import { CompleteSet, SetCard } from "./CompleteSet";
 import type { OwnCode } from "../code/own";
 import { Button } from "./kit";
 import { SET, useOpenerContext, usePurposes } from "./layerPages";
+import { usePeek } from "./usePeek";
 import { upperFirst } from "./words";
 
 /** What a layer can be for. The picture shows the keys that it would use. */
 export function Purposes({ studio }: { studio: StudioModel }) {
   const { editor, setAdding, setPreview } = studio;
   const purposes = usePurposes(studio);
+  const peek = usePeek(setPreview);
   const pictures = useMemo(
     () =>
       new Map(
@@ -46,7 +48,7 @@ export function Purposes({ studio }: { studio: StudioModel }) {
   );
   const offered = purposes.filter(({ blocked }) => fits || !blocked);
   return (
-    <div onPointerLeave={() => setPreview(undefined)}>
+    <div onPointerLeave={peek.leave}>
       {fits ? (
         <SetCard studio={studio} purposes={purposes} />
       ) : (
@@ -60,14 +62,15 @@ export function Purposes({ studio }: { studio: StudioModel }) {
             title={blocked ?? why}
             disabled={Boolean(blocked)}
             onClick={() => setAdding(id)}
-            onPointerEnter={(event) => {
-              if (event.pointerType !== "mouse" || blocked) return;
-              setPreview({
-                label: title,
-                newLayer: name || title,
-                changes: new Map([[NOT_YET, build(choices[0]?.id ?? "")]]),
-              });
-            }}
+            onPointerMove={
+              blocked
+                ? undefined
+                : peek.at(id, () => ({
+                    label: title,
+                    newLayer: name || title,
+                    changes: new Map([[NOT_YET, build(choices[0]?.id ?? "")]]),
+                  }))
+            }
           >
             <BoardPicture keys={keys} marks={pictures.get(id)} />
             <span>{title}</span>

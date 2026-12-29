@@ -359,10 +359,10 @@
 .v-lab [data-preview] .key[data-changed] .sub {
   color: var(--on-film-2);
 }
-.v-lab [data-preview] .key:not([data-changed]) .cap-body {
+.v-lab [data-preview] .key:not([data-changed], [data-via]) .cap-body {
   opacity: 0.32;
 }
-.v-lab [data-preview] .key:not([data-changed]) .face {
+.v-lab [data-preview] .key:not([data-changed], [data-via]) .face {
   opacity: 0.4;
 }
 
@@ -1373,6 +1373,10 @@
   }
   .v-lab .stage {
     margin-inline: 16px;
+  }
+  .v-lab .rail button {
+    padding: 0 3px;
+    font-size: 12px;
   }
 }
 @media (max-width: 859px), (max-width: 1079px) and (orientation: portrait) {

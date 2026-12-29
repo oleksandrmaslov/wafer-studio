@@ -1,7 +1,7 @@
 // Copyright 2026 Oleksandr Maslov
 // SPDX-License-Identifier: Apache-2.0
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type Ref } from "react";
 import { Film } from "../light/Film";
 import { EASE, isStill } from "../light/motion";
 
@@ -23,6 +23,7 @@ export function Pill({
   chosen,
   now,
   accent,
+  as: Tag = "span",
 }: {
   /** Selector of the chosen child. */
   chosen: string;
@@ -30,8 +31,10 @@ export function Pill({
   now: unknown;
   /** Wears the film. Otherwise it is a plain raised piece. */
   accent?: boolean;
+  /** A list may only have items in it. */
+  as?: "span" | "li";
 }) {
-  const pill = useRef<HTMLSpanElement>(null);
+  const pill = useRef<HTMLElement>(null);
   const last = useRef<Box>();
 
   useLayoutEffect(() => {
@@ -102,7 +105,12 @@ export function Pill({
   }, [chosen, now]);
 
   return (
-    <span ref={pill} className="pill" data-accent={accent ? "" : undefined}>
+    <Tag
+      ref={pill as Ref<never>}
+      className="pill"
+      data-accent={accent ? "" : undefined}
+      aria-hidden="true"
+    >
       {accent && (
         <Film
           words={() =>
@@ -110,6 +118,6 @@ export function Pill({
           }
         />
       )}
-    </span>
+    </Tag>
   );
 }
