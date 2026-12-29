@@ -1,6 +1,9 @@
 // Copyright 2026 Oleksandr Maslov
 // SPDX-License-Identifier: Apache-2.0
 
+// Lists of actions with an icon each, no components.
+/* eslint-disable react-refresh/only-export-components */
+
 import {
   Ban,
   BoxSelect,

@@ -9,5 +9,5 @@ import "./index.css";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <DesignSystemPage />
-  </React.StrictMode>
+  </React.StrictMode>,
 );

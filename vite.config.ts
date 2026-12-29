@@ -12,7 +12,7 @@ import react from "@vitejs/plugin-react-swc";
 // dialog should quote. Read rather than imported: a JSON import here would need
 // import attributes, which vary by Node version, for no benefit.
 const appVersion: string = JSON.parse(
-  readFileSync(new URL("./package.json", import.meta.url), "utf8")
+  readFileSync(new URL("./package.json", import.meta.url), "utf8"),
 ).version;
 
 // Project pages live under /<repo>/, so the base is supplied by CI rather than
@@ -27,7 +27,7 @@ const base = process.env.VITE_BASE_PATH ?? "/";
 const PRODUCTION_ORIGIN = "https://oleksandrmaslov.github.io";
 const siteOrigin = (process.env.VITE_SITE_ORIGIN ?? PRODUCTION_ORIGIN).replace(
   /\/$/,
-  ""
+  "",
 );
 const siteUrl = `${siteOrigin}${base}`;
 
@@ -53,7 +53,7 @@ function seoFiles(): Plugin {
       const urls = indexablePages
         .map(
           (page) =>
-            `  <url>\n    <loc>${siteUrl}${page}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`
+            `  <url>\n    <loc>${siteUrl}${page}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`,
         )
         .join("\n");
 
@@ -115,7 +115,7 @@ function chatAddOns(): Plugin {
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const file = files.find((name) =>
-          request.url?.endsWith(`/assistants/${name}`)
+          request.url?.endsWith(`/assistants/${name}`),
         );
         if (!file) return next();
         pack();

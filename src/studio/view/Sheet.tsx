@@ -304,6 +304,8 @@ async function svgText(svg: SVGSVGElement): Promise<string> {
   return new XMLSerializer().serializeToString(copy);
 }
 
+// It belongs to the two components below and nobody else uses it.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useSheet() {
   const svg = useRef<SVGSVGElement>(null);
   const [paper, setPaper] = useState<Paper>("bright");
