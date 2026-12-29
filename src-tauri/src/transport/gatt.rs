@@ -19,7 +19,7 @@ pub async fn gatt_connect(
     app_handle: AppHandle,
     state: State<'_, super::commands::ActiveConnection<'_>>,
 ) -> Result<bool, String> {
-    let adapter = Adapter::default().await.ok_or("Failed to access the BT adapter".to_string())?;
+    let adapter = Adapter::default().await.map_err(|e| format!("Failed to access the BT adapter: {}", e.message()))?;
 
     adapter.wait_available().await.map_err(|e| format!("Failed to wait for the BT adapter access: {}", e.message()))?;
 
@@ -121,7 +121,7 @@ const ADAPTER_TIMEOUT: Duration = Duration::from_secs(2);
 #[command]
 pub async fn gatt_list_devices() -> Result<Vec<super::commands::AvailableDevice>, ()> {
     let adapter = Adapter::default()
-        .map(|a| a.ok_or(()))
+        .map(|a| a.map_err(|_| ()))
         .and_then(|a| async {
             timeout(ADAPTER_TIMEOUT, a.wait_available())
                 .await
