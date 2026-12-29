@@ -175,3 +175,11 @@ export function visibleResults({ results }: StudioModel) {
         !(ELSEWHERE.has(found.command.id) || found.command.disabled),
     );
 }
+
+/** "arrows, numbers and symbols" */
+export function sayList(items: readonly string[]): string {
+  const last = items.at(-1) ?? "";
+  return items.length > 1
+    ? `${items.slice(0, -1).join(", ")} and ${last}`
+    : last;
+}

@@ -88,10 +88,16 @@ export interface Editor {
 
   addLayer: (copyFrom?: number) => Promise<number | undefined>;
   /** A layer with its name, its keys and the key that opens it, in one step. */
-  addReadyLayer: (
+  /**
+   * Layers with everything on them, as one step in undo. `make` gets the ids that
+   * the keyboard gave them. Answers with the place of the first one.
+   */
+  addReadyLayers: (
     label: string,
-    name: string,
-    make: (layerId: number) => LayerChanges,
+    names: readonly string[],
+    make: (layerIds: readonly number[]) => LayerChanges,
+    /** Where a single one goes. Without it they go to the end. */
+    at?: number,
   ) => Promise<number | undefined>;
   removeLayer: (index: number) => Promise<void>;
   moveLayer: (from: number, to: number) => Promise<void>;
@@ -714,47 +720,92 @@ export function useEditor(connection: Connection): Editor {
     [ask, guard, insertAt, keymap, removeAt, run, write],
   );
 
-  const addReadyLayer = useCallback<Editor["addReadyLayer"]>(
-    async (label, name, make) => {
-      let id: number | undefined;
+  const moveTo = useCallback(
+    async (startIndex: number, destIndex: number) => {
+      const response = await ask({
+        keymap: { moveLayer: { startIndex, destIndex } },
+      });
+      if (!response.keymap?.moveLayer?.ok) {
+        throw new Error("The keyboard could not move this layer.");
+      }
+      place((layers) => {
+        const next = [...layers];
+        const [layer] = next.splice(startIndex, 1);
+        next.splice(destIndex, 0, layer);
+        return next;
+      }, 0);
+    },
+    [ask, place],
+  );
+
+  const addReadyLayers = useCallback<Editor["addReadyLayers"]>(
+    async (label, names, make, at) => {
+      let added: number[] = [];
       let before: DraftBindingOverrides = {};
-      const where = () =>
+      const whereIs = (id: number | undefined) =>
         deviceRef.current?.layers.findIndex((layer) => layer.id === id) ?? -1;
+      const takeBack = async () => {
+        for (const id of [...added].reverse()) {
+          const at = whereIs(id);
+          if (at >= 0) await removeAt(at);
+        }
+        setDraft(before);
+      };
+      const addOne = async (name: string) => {
+        const response = await ask({ keymap: { addLayer: {} } });
+        const layer = response.keymap?.addLayer?.ok?.layer;
+        if (!layer) {
+          throw new Error("The keyboard has no room for another layer.");
+        }
+        added.push(layer.id);
+        const isNamed =
+          (
+            await ask({
+              keymap: { setLayerProps: { layerId: layer.id, name } },
+            })
+          ).keymap?.setLayerProps ===
+          SetLayerPropsResponse.SET_LAYER_PROPS_RESP_OK;
+        insertAt(
+          isNamed ? { ...layer, name } : layer,
+          deviceRef.current?.layers.length ?? 0,
+        );
+        return layer;
+      };
       await guard(() =>
         run({
           label,
           redo: async () => {
             before = draftRef.current;
-            const response = await ask({ keymap: { addLayer: {} } });
-            const layer = response.keymap?.addLayer?.ok?.layer;
-            if (!layer) {
-              throw new Error("The keyboard has no room for another layer.");
+            added = [];
+            const layers: Keymap["layers"] = [];
+            try {
+              for (const name of names) layers.push(await addOne(name));
+              const last = (deviceRef.current?.layers.length ?? 1) - 1;
+              if (at !== undefined && at < last) await moveTo(last, at);
+            } catch (error) {
+              // All of them or none, half of a set would open nothing.
+              await takeBack();
+              throw error;
             }
-            id = layer.id;
-            const isNamed =
-              (
-                await ask({
-                  keymap: { setLayerProps: { layerId: layer.id, name } },
-                })
-              ).keymap?.setLayerProps ===
-              SetLayerPropsResponse.SET_LAYER_PROPS_RESP_OK;
-            insertAt(
-              isNamed ? { ...layer, name } : layer,
-              deviceRef.current?.layers.length ?? 0,
-            );
             const base = deviceRef.current;
             if (!base) return;
             let next = draftRef.current;
-            const wanted = new Map(make(layer.id));
-            // The room of a removed layer still has its old keys in it.
-            const own = new Map(wanted.get(layer.id));
+            const wanted = new Map(make(added));
             const { through } = catalog;
-            layer.bindings.forEach(({ behaviorId }, position) => {
-              if (through === undefined || own.has(position)) return;
-              if (behaviorId === 0 || behaviorId === through) return;
-              own.set(position, { behaviorId: through, param1: 0, param2: 0 });
-            });
-            wanted.set(layer.id, own);
+            for (const layer of layers) {
+              // The room of a removed layer still has its old keys in it.
+              const own = new Map(wanted.get(layer.id));
+              layer.bindings.forEach(({ behaviorId }, position) => {
+                if (through === undefined || own.has(position)) return;
+                if (behaviorId === 0 || behaviorId === through) return;
+                own.set(position, {
+                  behaviorId: through,
+                  param1: 0,
+                  param2: 0,
+                });
+              });
+              wanted.set(layer.id, own);
+            }
             wanted.forEach((keys, layerId) =>
               keys.forEach((binding, keyPosition) => {
                 if (reasonFor(binding)) return;
@@ -768,17 +819,13 @@ export function useEditor(connection: Connection): Editor {
             );
             setDraft(next);
           },
-          undo: async () => {
-            const at = where();
-            if (at >= 0) await removeAt(at);
-            setDraft(before);
-          },
+          undo: takeBack,
         }),
       );
-      const at = where();
-      return at < 0 ? undefined : at;
+      const first = whereIs(added[0]);
+      return first < 0 ? undefined : first;
     },
-    [ask, catalog, guard, insertAt, reasonFor, removeAt, run, setDraft],
+    [ask, catalog, guard, insertAt, moveTo, reasonFor, removeAt, run, setDraft],
   );
 
   const removeLayer = useCallback<Editor["removeLayer"]>(
@@ -807,29 +854,15 @@ export function useEditor(connection: Connection): Editor {
   const moveLayer = useCallback<Editor["moveLayer"]>(
     async (from, to) => {
       if (from === to) return;
-      const move = async (startIndex: number, destIndex: number) => {
-        const response = await ask({
-          keymap: { moveLayer: { startIndex, destIndex } },
-        });
-        if (!response.keymap?.moveLayer?.ok) {
-          throw new Error("The keyboard could not move this layer.");
-        }
-        place((layers) => {
-          const next = [...layers];
-          const [layer] = next.splice(startIndex, 1);
-          next.splice(destIndex, 0, layer);
-          return next;
-        }, 0);
-      };
       await guard(() =>
         run({
           label: "moving the layer",
-          redo: () => move(from, to),
-          undo: () => move(to, from),
+          redo: () => moveTo(from, to),
+          undo: () => moveTo(to, from),
         }),
       );
     },
-    [ask, guard, place, run],
+    [guard, moveTo, run],
   );
 
   const renameLayer = useCallback<Editor["renameLayer"]>(
@@ -943,7 +976,7 @@ export function useEditor(connection: Connection): Editor {
     discardAll,
     resetKeyboard,
     addLayer,
-    addReadyLayer,
+    addReadyLayers,
     removeLayer,
     moveLayer,
     renameLayer,

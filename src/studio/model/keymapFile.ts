@@ -465,9 +465,14 @@ export function writeKeymapFile(
     const node = nodes.has(wanted) ? `${wanted}_${index}` : wanted;
     nodes.add(node);
     const own = around?.later.get(layer.id);
-    const cells = layer.bindings.map(
-      (binding, key) => own?.get(key) ?? write(binding),
-    );
+    const cells = layer.bindings.map((binding, key) => {
+      const text = own?.get(key);
+      if (!text) return write(binding);
+      // Keys that wait for the next firmware need their names explained as well.
+      const header = HEADERS[/^&(\w+)/.exec(text)?.[1] ?? ""];
+      if (header) headers.add(header);
+      return text;
+    });
     const inside = [
       built?.sensors.get(layer.id) ?? around?.inside.get(layer.id),
     ].filter(Boolean);

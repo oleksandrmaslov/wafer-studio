@@ -33,8 +33,10 @@ finished keyboard.
   computers, lights, the keyboard itself, and whatever you wrote for your own
   firmware. Each way of pressing has a picture. A hold wraps the key and keeps the
   letter that is on it.
-- **Layers by what they are for.** Numbers, symbols, arrows, F keys, media, computers
-  or gaming. A layer comes with its keys, its name and the key that opens it.
+- **Layers the way experienced people build them.** A complete set in one step: arrows,
+  numbers, symbols and F keys, each on a thumb key that keeps its tap. Or one at a time,
+  also for windows and tabs, the mouse, a second alphabet and games. Where the keys sit
+  comes from [519 published keymaps](./LAYOUTS.md).
 - **Ready-made sets.** Home row holds, brackets, Colemak, Dvorak and Workman. Pointing
   at one shows it on the board.
 - **Build combos, macros and tap dances.** Also mod-morphs, your own hold timing,

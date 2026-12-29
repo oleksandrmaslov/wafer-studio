@@ -16,6 +16,8 @@ export function Choice<T extends string>({
     label: string;
     title?: string;
     disabled?: boolean;
+    /** Too long for half of the line. */
+    isWide?: boolean;
   }[];
   value: T | undefined;
   onChange: (id: T) => void;
@@ -30,7 +32,7 @@ export function Choice<T extends string>({
       aria-label={label}
       onKeyDown={withArrows}
     >
-      {options.map(({ id, label: name, title, disabled }) => (
+      {options.map(({ id, isWide, label: name, title, disabled }) => (
         <button
           key={id}
           type="button"
@@ -38,6 +40,7 @@ export function Choice<T extends string>({
           aria-checked={id === value}
           tabIndex={id === active ? 0 : -1}
           title={title}
+          data-wide={isWide ? "" : undefined}
           disabled={disabled}
           onClick={() => onChange(id)}
         >

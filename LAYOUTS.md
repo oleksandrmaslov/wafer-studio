@@ -1,10 +1,81 @@
 # Layout systems and configurator prior art
 
-Research for the starter-layout work in `UX.md` §6b. Two questions: what do
-people actually build on small ZMK/QMK boards, and what have other configurators
-already learned.
+Three questions: what do people with experience build (section 0, counted), which
+systems are there, and what have other configurators already learned.
 
 One finding reframes the feature, so it goes first.
+
+---
+
+## 0. What people with experience really do
+
+Counted in December 2026 from public `.keymap` files on GitHub, to replace what we
+believed. **519 people**, one keymap each, after 157 factory keymaps and copies were
+left out.
+
+**How.** Repositories with a ZMK config that at least two others starred (three for a
+fork), at most two for each person. Every `.keymap` went through the C preprocessor with ZMK's own
+headers, so macros and own behaviors were followed to what they do. A layer counts for
+arrows with all four of them, for numbers from 9 digits, for symbols from 9 signs, for F
+keys from 9. A random sample was compared by hand.
+
+**What it is not.** People who publish and get stars know what they do and like small
+keyboards: 323 of the 519 have 44 keys or fewer. It says what works for them, not what everybody needs.
+
+### Which layers
+
+| On a layer of its own or with others | All  | 44 keys or fewer | 45 keys or more |
+| ------------------------------------ | ---- | ---------------- | --------------- |
+| Arrows                               | 90 % | 96 %             | 81 %            |
+| Numbers                              | 88 % | 97 %             | 75 %            |
+| Bluetooth                            | 83 % | 81 %             | 87 %            |
+| F keys                               | 80 % | 79 %             | 84 %            |
+| Symbols                              | 74 % | 86 %             | 56 %            |
+| Media                                | 60 % | 65 %             | 52 %            |
+| Shortcuts for windows, tabs, editing | 26 % | 31 %             | 18 %            |
+| Mouse                                | 26 % | 28 %             | 22 %            |
+| A second set of letters              | 25 % | 27 %             | 24 %            |
+
+Half of them use five layers or more, the first one included. 30 % have numbers and
+arrows on one layer, 27 % numbers and symbols.
+
+### How they get there
+
+- **On a thumb.** 83 % of the layer keys on the first layer are thumb keys.
+- **A key keeps its tap.** 59 % of the people have a key that does something else when it
+  is tapped, most often Space, Enter, Backspace and Tab.
+- **From one layer to the next.** 55 % open a third layer from one that is held. 19 % do
+  it with conditional layers, the others with a layer key on the second layer. That
+  needs no new firmware.
+- **What stays on** (a second alphabet, games) is switched with `&to` or `&tog`, in 124 of
+  136 cases from another layer. A bit more than half put it below all the layers that are
+  held. It has to be there, or its letters cover the arrows: tried on real firmware.
+- Combos open a layer for 20 %, a sticky layer for 6 %, and layers that switch themselves
+  off are at 3 %, although a lot is written about them.
+
+### Where the keys are
+
+- **Arrows** under the right hand for 77 %, on the home row. In a line for a bit more than half, nearly always `← ↓ ↑ →`, as an inverted T for a
+  third.
+- **Numbers** as a number pad for half, as a row for a third. The pad is under the right
+  hand for 63 %. If a thumb opens it, the pad is under the other hand for 69 %.
+- **F keys** follow the number pad, F10 to F12 beside it.
+- **Modifiers** are on the layer itself for about half of the people.
+
+### Home row mods
+
+46 % have them: 74 % on 36 keys or fewer, 18 % on more than 60. 83 % of those wrote a
+hold-tap of their own for it. That is the finding of section 1 again, from the other side.
+
+### What Studio makes of it
+
+- **A complete set** adds what is missing: arrows, numbers, symbols, F keys, computers.
+  Each gets a thumb key that keeps its tap, its keys lie under the other hand, and
+  computers open with two layer keys together.
+- **Single layers** say on how many published keymaps they are. New since the study:
+  numbers and arrows together, windows and tabs, mouse, a second alphabet.
+- **Not built:** layers that switch themselves off, layers for accents (4 %) and for one
+  hand (3 %).
 
 ---
 
@@ -16,12 +87,12 @@ Every one of these layouts is built on home row mods — modifiers on the home r
 that only appear when a key is held. Whether that feels like magic or like a
 broken keyboard is decided almost entirely by hold-tap tuning:
 
-| Setting | What it does |
-| --- | --- |
-| `tapping-term-ms` | How long a hold must last |
-| `require-prior-idle-ms` | Resolves to a tap when you are typing fast, removing input lag |
-| `flavor` (`balanced`, `tap-preferred`, `hold-preferred`) | How ambiguity is broken |
-| positional hold-tap | Forces a tap when the next key is on the *same hand* |
+| Setting                                                  | What it does                                                   |
+| -------------------------------------------------------- | -------------------------------------------------------------- |
+| `tapping-term-ms`                                        | How long a hold must last                                      |
+| `require-prior-idle-ms`                                  | Resolves to a tap when you are typing fast, removing input lag |
+| `flavor` (`balanced`, `tap-preferred`, `hold-preferred`) | How ambiguity is broken                                        |
+| positional hold-tap                                      | Forces a tap when the next key is on the _same hand_           |
 
 None of these are in the Studio RPC. They are devicetree properties set when the
 firmware is compiled.
@@ -54,21 +125,21 @@ do instead.
 **Six layers, one purpose each**, per
 [the reference](https://deepwiki.com/manna-harbour/miryoku):
 
-| Layer | Contents |
-| --- | --- |
-| Base | Colemak Mod-DH alphas + punctuation |
-| Nav | Cursor keys at home position, clipboard, page controls |
-| Mouse | Mouse movement mirroring the Nav arrangement |
-| Media | Volume and playback |
-| Num | Numerals in numpad arrangement |
-| Sym | Shifted symbols matching the Num positions |
+| Layer | Contents                                               |
+| ----- | ------------------------------------------------------ |
+| Base  | Colemak Mod-DH alphas + punctuation                    |
+| Nav   | Cursor keys at home position, clipboard, page controls |
+| Mouse | Mouse movement mirroring the Nav arrangement           |
+| Media | Volume and playback                                    |
+| Num   | Numerals in numpad arrangement                         |
+| Sym   | Shifted symbols matching the Num positions             |
 
 **Home row mods in GACS order**, mirrored on both hands: GUI on pinky, Alt on
 ring, Control on middle, Shift on index.
 
 **Layers come off thumb holds.** Tap for the primary function, hold for a layer —
 Esc/Media, Space/Nav, Tab/Mouse, Enter/Sym, Backspace/Num, Delete/Fun. Each
-layer is reached with the *opposite* hand's thumb from the keys it serves.
+layer is reached with the _opposite_ hand's thumb from the keys it serves.
 
 Two structural ideas are worth naming because they generalise:
 
@@ -102,22 +173,23 @@ otherwise. What is common across all of them:
 
 The other axis, and much simpler — it is a permutation of the alpha block:
 
-| Layout | Character |
-| --- | --- |
+| Layout         | Character                                                                                             |
+| -------------- | ----------------------------------------------------------------------------------------------------- |
 | **Colemak-DH** | Widely held as the best all-round English layout; fixes Colemak's lateral stretch. Miryoku's default. |
-| **Colemak** | The realistic switch if you must keep shipping work during it |
-| **Graphite** | Strong when punctuation ergonomics matter |
-| **Canary** | Colemak evolution accounting for row stagger |
-| **Gallium** | Balanced across all main metrics |
-| **Workman** | A deliberate QWERTY alternative without a heavily changed symbol layer |
-| **Dvorak** | Historical, still in use |
+| **Colemak**    | The realistic switch if you must keep shipping work during it                                         |
+| **Graphite**   | Strong when punctuation ergonomics matter                                                             |
+| **Canary**     | Colemak evolution accounting for row stagger                                                          |
+| **Gallium**    | Balanced across all main metrics                                                                      |
+| **Workman**    | A deliberate QWERTY alternative without a heavily changed symbol layer                                |
+| **Dvorak**     | Historical, still in use                                                                              |
 
 Comparisons at [cyanophage](https://cyanophage.github.io/) and
 [getreuer's guide](https://getreuer.info/posts/keyboards/alt-layouts/index.html).
 
 ## 5. What this means for Wafer Studio
 
-**Do not ship "apply Miryoku".** It would write mod-taps whose feel depends on
+**Do not ship "apply Miryoku".** (A complete set, see section 0, is the part of it that
+needs no timing: layers on thumb keys.) It would write mod-taps whose feel depends on
 timing settings Studio cannot set, and the user would blame us for a keyboard
 that misfires. Anything that writes home row mods must say plainly that tuning
 lives in the firmware.
@@ -137,7 +209,7 @@ and if the board does not currently read as a known layout, the feature declines
 rather than guesses.
 
 **Structural helpers beat whole layouts.** The parts of Miryoku that transfer
-without firmware coupling are the *moves*, and we have most of them: mirror
+without firmware coupling are the _moves_, and we have most of them: mirror
 (mirrored thumbs, GACS symmetry), bulk apply that wraps (home row mods in one
 pass), copy layer (Sym over Num positional correspondence). A "mirror this
 layer's thumb row" or "make Sym match Num" is closer to how these layouts are
@@ -147,16 +219,16 @@ actually built than a one-shot template.
 
 ## 6. Configurator prior art
 
-| Tool | Model | Notable |
-| --- | --- | --- |
-| **VIA** | Live over HID, no reflash | Closed source; ~4 layer default cap; no encoder keycodes |
-| **Vial** | Live, GUI-first | Open source; keymap definition stored *in the firmware* and read at runtime, so no PR to a central repo |
-| **Oryx** (ZSA) | Cloud, compiles firmware | Full QMK feature access precisely *because* it compiles |
-| **keymap-editor** | Edits devicetree via GitHub | Combos, macros, conditional layers, encoders — searchable behaviors, auto-formatting |
-| **keymap-drawer** | Renders SVG from a keymap | Decouples physical layout from keymap; visualises hold-taps and combos |
+| Tool              | Model                       | Notable                                                                                                 |
+| ----------------- | --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **VIA**           | Live over HID, no reflash   | Closed source; ~4 layer default cap; no encoder keycodes                                                |
+| **Vial**          | Live, GUI-first             | Open source; keymap definition stored _in the firmware_ and read at runtime, so no PR to a central repo |
+| **Oryx** (ZSA)    | Cloud, compiles firmware    | Full QMK feature access precisely _because_ it compiles                                                 |
+| **keymap-editor** | Edits devicetree via GitHub | Combos, macros, conditional layers, encoders — searchable behaviors, auto-formatting                    |
+| **keymap-drawer** | Renders SVG from a keymap   | Decouples physical layout from keymap; visualises hold-taps and combos                                  |
 
 **The pattern is unmissable.** The configurators that can edit macros, combos
-and conditional layers are the ones that manipulate *source* and compile —
+and conditional layers are the ones that manipulate _source_ and compile —
 [keymap-editor](https://github.com/nickcoutsos/keymap-editor) edits devicetree
 through GitHub; Oryx builds firmware in the cloud. The ones that talk to a
 running keyboard over a protocol — VIA, Vial, and ZMK Studio — are all bounded

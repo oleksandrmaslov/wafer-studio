@@ -218,7 +218,15 @@ export function useStudio() {
   /** What stands in the file and not on the keyboard. */
   const [kept, setKept] = useState(() => readOwn(undefined));
   useEffect(() => setKept(readOwn(serial)), [serial]);
-  const own = kept.now;
+  const own = useMemo(() => {
+    // Undo takes a layer away, and what was planned for it waits for nothing.
+    const { now } = kept;
+    const here = new Set(editor.keymap?.layers.map(({ id }) => id));
+    return here.size === 0 ||
+      now.later.every(({ layerId }) => here.has(layerId))
+      ? now
+      : { ...now, later: now.later.filter(({ layerId }) => here.has(layerId)) };
+  }, [editor.keymap?.layers, kept]);
 
   /** What the keyboard tells about itself, if it is one that does. */
   const firmware = useFirmware(connection, isReady && !connection.locked);
@@ -1519,7 +1527,7 @@ export function useStudio() {
                 listening && primary !== undefined ? new Set([primary]) : NONE,
               changed: boardChanged,
               via:
-                preview?.via === undefined ? undefined : new Set([preview.via]),
+                preview?.via === undefined ? undefined : new Set(preview.via),
               drying:
                 boardLayerId === undefined
                   ? undefined

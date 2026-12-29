@@ -40,16 +40,31 @@ firmware now, and what waits for the next one. Things that wait never look saved
 ## Layers
 
 A layer is a second keyboard under the first one, and nobody wants a layer. They want
-numbers without the number row. So "Add a layer" begins there:
+numbers without the number row. So "Add a layer" begins there, in three groups: keys
+that are far away, your computer, another way to type. What is offered and where its
+keys sit comes from 519 published keymaps, see `LAYOUTS.md`.
 
-1. **What for?** Numbers, Symbols, Arrows, F keys, Music and screen, Computers, Gaming,
-   or empty.
-2. **Where does it go?** Into a new layer, or onto one that is there. The board shows it
+**A complete set** is how people with experience do it, in one step: a layer for each
+job, on a thumb key that keeps its tap, with the keys under the other hand. Studio looks
+at what is there and offers only what is missing.
+
+**One layer** has three questions:
+
+1. **Where does it go?** Into a new layer, or onto one that is there. The board shows it
    before anything is taken.
-3. **Which key opens it?** One is suggested, and it stays what it was when it is tapped.
+2. **Which key opens it?** One that is tapped and never held, or two layer keys
+   together. The second needs no key at all, and no new firmware.
+3. **Under which hand?** The free one, until somebody says otherwise.
 
 Name, keys and the key that opens it are one step in undo. Somebody who wants another
 key for it is asked to click it on the board right after.
+
+- What stays on, like a second alphabet, goes right above the first layer. Everything
+  that is held still works on top of it.
+- Two layer keys are not offered when a full layer has no key. The firmware most likely
+  opens that one with them.
+- Moving the mouse is something ZMK lets no app put on a key. Studio adds the layer with
+  its clicks, writes the rest into the `.keymap`, and says so.
 
 A firmware has room for new layers only if somebody planned for it, and most have none.
 Then Studio offers a layer that is there, or makes room for four with the next firmware.

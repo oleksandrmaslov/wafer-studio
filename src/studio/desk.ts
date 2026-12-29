@@ -30,8 +30,8 @@ export interface Preview {
   changes: LayerChanges;
   /** A layer that is not there yet. Its keys are filed under NOT_YET. */
   newLayer?: string;
-  /** The key on the first layer that would open it. */
-  via?: number;
+  /** The keys on the first layer that would open it. */
+  via?: readonly number[];
   /** With the layers that would come with it, for their names. */
   layers?: Keymap["layers"];
   /** With the code that would come with it. */
