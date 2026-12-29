@@ -259,7 +259,7 @@ export default function View({
           <SettingsPanel studio={studio}>
             {studio.boardId && (
               <section>
-                <h3>Other keyboards to try</h3>
+                <h3>Demo keyboards</h3>
                 <Boards current={studio.boardId} onChoose={openDemo} />
               </section>
             )}

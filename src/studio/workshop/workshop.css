@@ -50,6 +50,7 @@
   }
 }
 .v-lab .w-shop > .w-home {
+  padding-top: 12px;
   animation-name: w-back;
 }
 @keyframes w-back {
@@ -60,9 +61,6 @@
 }
 
 /* ---- The list ---------------------------------------------------------------- */
-.v-lab .w-home {
-  padding-top: 8px;
-}
 .v-lab .w-intro {
   padding: 12px 4px 16px;
 }
@@ -85,7 +83,7 @@
 .v-lab .w-list button {
   display: grid;
   width: calc(100% + 16px);
-  min-height: 56px;
+  min-height: 48px;
   align-items: center;
   gap: 16px;
   grid-template-columns: 40px minmax(0, 1fr) auto;
@@ -114,15 +112,11 @@
   padding-left: 12px;
 }
 .v-lab .w-starts .gesture {
-  grid-row: span 2;
   margin-right: 8px;
 }
-.v-lab .w-starts small:nth-of-type(1) {
+.v-lab .w-starts small {
   color: var(--label-3);
   font-size: 12px;
-}
-.v-lab .w-starts small:nth-of-type(2) {
-  grid-column: 2 / -1;
 }
 .v-lab .w-state {
   display: flex;
@@ -847,9 +841,9 @@
 }
 .v-lab .w-flavors > button {
   display: grid;
-  min-height: 56px;
+  min-height: 44px;
   align-items: center;
-  padding: 8px 14px;
+  padding: 6px 14px;
   border-radius: var(--r-m);
   background: none;
   text-align: left;

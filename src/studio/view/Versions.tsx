@@ -31,9 +31,9 @@ function when(at: number): string {
 }
 
 const KINDS = {
-  found: "As it was when Studio first saw it",
+  found: "First seen",
   saved: "Saved",
-  kept: "Kept by you",
+  kept: "Kept",
   file: "From a file",
 } as const;
 
@@ -61,10 +61,8 @@ export function Versions({ studio }: { studio: StudioModel }) {
   );
   return (
     <section data-list="" className="versions">
-      <h3>Go back to</h3>
-      {rows.length === 0 && (
-        <p className="none">Studio keeps a version each time you save.</p>
-      )}
+      <h3>Versions</h3>
+      {rows.length === 0 && <p className="none">Every save is kept here.</p>}
       <ol>
         {rows.map(({ version, changes, missing, count }) => {
           const show = () => {
@@ -121,10 +119,10 @@ export function Versions({ studio }: { studio: StudioModel }) {
         kind="tinted"
         size="m"
         className="all"
-        title="Versions stay in this browser. A file keeps them anywhere else."
+        title="Versions stay in this browser"
         onClick={() => keepVersion()}
       >
-        Keep how it is now
+        Keep this version
       </Button>
     </section>
   );
@@ -143,7 +141,7 @@ export function Advice({ studio }: { studio: StudioModel }) {
             <i className="look" aria-hidden="true" />
             <div>
               <b>{finding.title}</b>
-              <p>{finding.detail}</p>
+              {finding.detail && <p>{finding.detail}</p>}
               {finding.fix && (
                 <Button kind="tinted" onClick={() => fix(finding)}>
                   {finding.fix.kind === "show" ? "Show me" : "Choose a key"}

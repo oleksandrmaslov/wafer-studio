@@ -36,19 +36,19 @@ export function GitHubCard({
         <b>
           {known ? `${known.owner}/${known.name}` : "Your config on GitHub"}
         </b>
-        <small>
-          {!known
-            ? "Studio opens it, saves to it and waits for your firmware."
-            : problem
+        {known && (
+          <small>
+            {problem
               ? problem.message
               : isBusy || !linked
-                ? "Reading it…"
+                ? "Reading…"
                 : !canSave
-                  ? `${nameOf(known.path)}. Studio can only read it`
+                  ? `${nameOf(known.path)}, read only`
                   : pending.length === 0
-                    ? `${nameOf(known.path)} is up to date`
-                    : `${nameOf(known.path)}. ${lines} ${lines === 1 ? "line differs" : "lines differ"}`}
-        </small>
+                    ? `${nameOf(known.path)}, up to date`
+                    : `${nameOf(known.path)}, ${lines} ${lines === 1 ? "line differs" : "lines differ"}`}
+          </small>
+        )}
       </span>
       <ChevronRight size={16} aria-hidden="true" />
     </button>
@@ -77,7 +77,7 @@ export function SaveToGitHub({ github }: { github: GitHubModel }) {
   const [message, setMessage] = useState("");
   if (!linked) return null;
   if (pending.length === 0) {
-    return <p className="gh-note">GitHub has everything that is here.</p>;
+    return <p className="gh-note">GitHub is up to date.</p>;
   }
   return (
     <form
@@ -90,12 +90,11 @@ export function SaveToGitHub({ github }: { github: GitHubModel }) {
       <Files pending={pending} />
       {isRewritten && (
         <p className="gh-note">
-          Studio writes all layers anew this time. Notes and drawings between
-          them go, everything around the keymap stays.
+          This rewrites all layers. Notes and drawings between them are lost.
         </p>
       )}
       <label>
-        What changed?
+        Commit message
         <input
           className="setup-field"
           value={message}
@@ -121,17 +120,14 @@ export function BuildState({ build }: { build: Build | "none" | undefined }) {
   if (build === "none") {
     return (
       <p className="gh-note">
-        Nothing on GitHub builds this. Look at “Actions” of your repository,
-        they may be switched off.
+        Nothing on GitHub builds this. Check that Actions are switched on.
       </p>
     );
   }
   if (build?.state === "done") {
     return (
       <div className="gh-note" role="status">
-        <p>
-          Your firmware is ready. GitHub gives it to you when you are signed in.
-        </p>
+        <p>Your firmware is ready. The download needs a GitHub sign-in.</p>
         {build.firmware.map(({ address, name }) => (
           <a
             key={address}
@@ -235,9 +231,8 @@ function SignIn({ github }: { github: GitHubModel }) {
           {keep}
           {installPage() && (
             <p className="gh-note">
-              You choose which repositories Studio may see.{" "}
               <a href={installPage()} target="_blank" rel="noreferrer">
-                Choose them
+                Choose what Studio may see
               </a>
             </p>
           )}
@@ -266,7 +261,7 @@ function SignIn({ github }: { github: GitHubModel }) {
             . Everything is filled in, only choose “Only select repositories”
             and {place ? place.name : "yours"}.
           </li>
-          <li>Paste it here. It works for this repository only.</li>
+          <li>Paste it here.</li>
         </ol>
         <label>
           Key
@@ -331,9 +326,11 @@ export function GitHubPage({
         </Button>
         <div>
           <b>{known ? known.name : "Your config on GitHub"}</b>
-          <span>
-            {known ? `${known.owner}, ${known.branch}` : "zmk-config"}
-          </span>
+          {known && (
+            <span>
+              {known.owner}, {known.branch}
+            </span>
+          )}
         </div>
       </header>
       <div className="scroll gh">
@@ -345,13 +342,8 @@ export function GitHubPage({
               void connect(link);
             }}
           >
-            <p className="gh-note">
-              The repository that builds your firmware. Studio takes your
-              combos, macros and timing from it, so they stay when it writes
-              your keys.
-            </p>
             <label>
-              Link to it
+              Link
               <input
                 className="setup-field"
                 value={link}
@@ -414,16 +406,12 @@ export function GitHubPage({
         )}
         {other && (
           <section className="gh-form">
-            <h3>Two versions of your code</h3>
-            <p className="gh-note">
-              Around the keys Studio has something else than this file. Which
-              one is right?
-            </p>
+            <h3>Which code around the keys is right?</h3>
             <Button kind="fill" size="m" onClick={() => take()}>
-              The one on GitHub
+              From GitHub
             </Button>
             <Button kind="tinted" size="m" onClick={keepOwn}>
-              The one in Studio
+              From Studio
             </Button>
           </section>
         )}

@@ -7,7 +7,7 @@ import { BoardPicture } from "../../boards/BoardPicture";
 import { NOT_YET } from "../assistant/proposal";
 import { writeIntent } from "../model/intent";
 import { handsOf, holdFor, openersFor } from "../model/openers";
-import { sayLayer, type Hand, type Purpose } from "../model/purposes";
+import type { Hand, Purpose } from "../model/purposes";
 import { resolve } from "../model/reach";
 import { layerName } from "../model/view";
 import type { StudioModel } from "../useStudio";
@@ -16,12 +16,7 @@ import { CompleteSet, SetCard } from "./CompleteSet";
 import type { OwnCode } from "../code/own";
 import { Button } from "./kit";
 import { SET, useOpenerContext, usePurposes } from "./layerPages";
-
-const GROUPS: readonly { id: Purpose["group"]; title: string }[] = [
-  { id: "keys", title: "Keys that are far away" },
-  { id: "computer", title: "Your computer" },
-  { id: "typing", title: "Another way to type" },
-];
+import { upperFirst } from "./words";
 
 /** What a layer can be for. The picture shows the keys that it would use. */
 export function Purposes({ studio }: { studio: StudioModel }) {
@@ -50,60 +45,37 @@ export function Purposes({ studio }: { studio: StudioModel }) {
     ({ blocked, group }) => group === "keys" && !blocked,
   );
   const offered = purposes.filter(({ blocked }) => fits || !blocked);
-  const groups = GROUPS.filter(({ id }) =>
-    offered.some(({ group }) => group === id),
-  );
   return (
     <div onPointerLeave={() => setPreview(undefined)}>
       {fits ? (
         <SetCard studio={studio} purposes={purposes} />
       ) : (
-        <p>
-          Studio can’t tell which keys are under your fingers on this keyboard,
-          so ready-made layers do not fit.
-        </p>
+        <p>No ready-made layers fit this shape.</p>
       )}
-      {groups.map((group) => (
-        <div key={group.id} role="group" aria-label={group.title}>
-          <h4 className="of">{group.title}</h4>
-          <div className="purposes">
-            {offered
-              .filter((purpose) => purpose.group === group.id)
-              .map(({ blocked, build, choices, id, name, title }) => (
-                <button
-                  key={id}
-                  type="button"
-                  title={blocked}
-                  disabled={Boolean(blocked)}
-                  onClick={() => setAdding(id)}
-                  onPointerEnter={(event) => {
-                    if (event.pointerType !== "mouse" || blocked) return;
-                    setPreview({
-                      label: title,
-                      newLayer: name || title,
-                      changes: new Map([
-                        [NOT_YET, build(choices[0]?.id ?? "")],
-                      ]),
-                    });
-                  }}
-                >
-                  <BoardPicture keys={keys} marks={pictures.get(id)} />
-                  <span>{title}</span>
-                </button>
-              ))}
-          </div>
-        </div>
-      ))}
+      <div className="purposes">
+        {offered.map(({ blocked, build, choices, id, name, title, why }) => (
+          <button
+            key={id}
+            type="button"
+            title={blocked ?? why}
+            disabled={Boolean(blocked)}
+            onClick={() => setAdding(id)}
+            onPointerEnter={(event) => {
+              if (event.pointerType !== "mouse" || blocked) return;
+              setPreview({
+                label: title,
+                newLayer: name || title,
+                changes: new Map([[NOT_YET, build(choices[0]?.id ?? "")]]),
+              });
+            }}
+          >
+            <BoardPicture keys={keys} marks={pictures.get(id)} />
+            <span>{title}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
-}
-
-/** "9 of 10": round, because more would only look exact. */
-function sayShare(share: number): string {
-  if (share >= 72 && share <= 78) return "3 of 4";
-  if (share >= 23 && share <= 27) return "1 of 4";
-  if (share >= 30 && share <= 36) return "1 of 3";
-  return share < 20 ? "1 of 6" : `${Math.round(share / 10)} of 10`;
 }
 
 const NEW = "new";
@@ -130,13 +102,6 @@ export function NewLayer({ studio }: { studio: StudioModel }) {
           <b>
             {isSet ? "A complete set" : purpose ? purpose.title : "New layer"}
           </b>
-          <span>
-            {isSet
-              ? "Several new layers"
-              : purpose
-                ? "New layer"
-                : "What do you need it for?"}
-          </span>
         </div>
       </header>
       <div className="scroll">
@@ -279,10 +244,6 @@ function Details({
   const place = (layerId: number) =>
     setPlacing({
       label: purpose.name || title,
-      note:
-        opens === "toggle"
-          ? "Press it to switch the layer on, and again to switch it off."
-          : "Hold it and the layer opens. A tap stays what it is.",
       once: true,
       make: (intent) =>
         opens === "toggle"
@@ -324,8 +285,8 @@ function Details({
       chooseLayer(index);
       setSaid(
         soon.length > 0
-          ? `${name} is there. Moving and scrolling come with your next firmware.`
-          : `${name} is there. ${opens === "toggle" ? "It goes on and off with" : "Hold"} ${chosen.name}${opens === "toggle" ? "." : " to open it."}`,
+          ? `${name} is there. Moving and scrolling work after your next firmware build.`
+          : `${opens === "toggle" ? "Press" : "Hold"} ${chosen.name} for ${name}.`,
       );
     } else {
       chooseLayer(0);
@@ -344,17 +305,11 @@ function Details({
     setOwn({ ...own, spare: 4 });
     setAdding(undefined);
     studio.setRoom("firmware");
-    setSaid("Room for four more layers comes with your next firmware.");
+    setSaid("You get four more layers with your next firmware build.");
   };
 
   return (
     <div className="new-layer">
-      <p>
-        {purpose.why}
-        {purpose.share && (
-          <small>On {sayShare(purpose.share)} published keymaps.</small>
-        )}
-      </p>
       {choices.length > 0 && (
         <section>
           <h3>{purpose.question}</h3>
@@ -368,66 +323,49 @@ function Details({
       )}
       {canShare && others.length > 0 && (
         <section>
-          <h3>Where should it go?</h3>
-          <div className="places" role="radiogroup" aria-label="Where">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={isNew}
-              disabled={isFull}
-              onClick={() => setWhere(NEW)}
-            >
-              <span>A new layer</span>
-              <small>
-                {isFull
-                  ? "This firmware has no room for one"
-                  : "Nothing changes on the others"}
-              </small>
-            </button>
-            {others.map(({ index, name }) => (
-              <button
-                key={index}
-                type="button"
-                role="radio"
-                aria-checked={where === String(index)}
-                onClick={() => setWhere(String(index))}
-              >
-                <span>{name}</span>
-                <small>
-                  {sayLayer(reading.intents[index] ?? [], catalog)}.{" "}
-                  {reachOf(index)}
-                </small>
-              </button>
-            ))}
-          </div>
+          <h3>Add to</h3>
+          <Choice
+            label="Add to"
+            options={[
+              {
+                id: NEW,
+                label: "New layer",
+                disabled: isFull,
+                title: isFull ? "This firmware has no room for one" : undefined,
+              },
+              ...others.map(({ index, name }) => ({
+                id: String(index),
+                label: name,
+                title: upperFirst(reachOf(index)),
+              })),
+            ]}
+            value={where}
+            onChange={setWhere}
+          />
         </section>
       )}
       {isFull && (
         <p className="room-note">
-          {canShare
-            ? "New layers need room that this firmware does not have."
-            : "This needs a layer of its own, and this firmware has no room for one."}{" "}
+          This firmware has no room for another layer.{" "}
           <button type="button" className="link" onClick={makeRoom}>
-            Make room with the next firmware
+            Make room with the next build
           </button>
         </p>
       )}
       {isNew && !isFull && (
         <section>
-          <h3>
-            {opens === "toggle"
-              ? "Which key switches it on and off?"
-              : "Which key opens it, while you hold it?"}
-          </h3>
+          <h3>{opens === "toggle" ? "Press to switch" : "Hold to open"}</h3>
           <Choice
             label="The key that opens it"
+            // Two keys together need the whole line, so they come last.
             options={[
-              ...openers.map(({ id, keys: { length }, name }) => ({
-                id,
-                label: name,
-                isWide: length > 1,
-              })),
+              ...openers
+                .filter(({ keys: { length } }) => length === 1)
+                .map(({ id, name }) => ({ id, label: name })),
               { id: OTHER, label: "Another key" },
+              ...openers
+                .filter(({ keys: { length } }) => length > 1)
+                .map(({ id, name }) => ({ id, label: name, isWide: true })),
             ]}
             value={opener}
             onChange={setOpener}
@@ -436,12 +374,12 @@ function Details({
       )}
       {purpose.hands && (
         <section>
-          <h3>Under which hand?</h3>
+          <h3>Hand</h3>
           <Choice
-            label="Under which hand"
+            label="Hand"
             options={[
-              { id: "left", label: "Left hand" },
-              { id: "right", label: "Right hand" },
+              { id: "left", label: "Left" },
+              { id: "right", label: "Right" },
             ]}
             value={hand}
             onChange={setPicked}
@@ -450,8 +388,7 @@ function Details({
       )}
       {soon.length > 0 && (
         <p className="room-note">
-          ZMK does not let an app put moving and scrolling on a key. Studio
-          writes them into your .keymap, so they come with your next firmware.
+          Moving and scrolling work after your next firmware build.
         </p>
       )}
       {(isNew ? !isFull : true) && (

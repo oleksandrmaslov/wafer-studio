@@ -47,8 +47,6 @@ export interface Purpose {
   choices: Choice[];
   /** It fits under either hand. The one whose thumb is free is the better one. */
   hands?: boolean;
-  /** How many of 100 published keymaps have such a layer. */
-  share?: number;
   /** Why this keyboard cannot have it. */
   blocked?: string;
   build: (choice: string, hand?: Hand) => Changes;
@@ -202,10 +200,9 @@ export function layerPurposes(
       title: "Arrows",
       name: "Arrows",
       group: "keys",
-      share: 90,
       why: "Move through text, select, copy and paste without leaving the home row.",
       opens: "hold",
-      question: "How should they sit?",
+      question: "Shape",
       choices: sets.get("arrows")?.choices ?? [],
       blocked: noGrid,
       build: (choice) =>
@@ -225,10 +222,9 @@ export function layerPurposes(
       title: "Numbers",
       name: "Numbers",
       group: "keys",
-      share: 88,
       why: "A number pad under one hand. Good for sums, dates and tables.",
       opens: "hold",
-      question: "What should it send?",
+      question: "Sends",
       choices: sets.get("numbers")?.choices ?? [],
       hands: true,
       blocked: noGrid,
@@ -250,10 +246,9 @@ export function layerPurposes(
       title: "Symbols",
       name: "Symbols",
       group: "keys",
-      share: 74,
       why: "Brackets in pairs and every sign that code needs, right for your computer’s language.",
       opens: "hold",
-      question: "Where should they be?",
+      question: "Order",
       choices: [
         { id: "code", label: "Best for code" },
         { id: "known", label: "Where you know them" },
@@ -287,7 +282,6 @@ export function layerPurposes(
       title: "F keys",
       name: "F keys",
       group: "keys",
-      share: 80,
       why: "F1 to F12 where the number pad would be, with Shift and Ctrl beside them.",
       opens: "hold",
       choices: [],
@@ -309,7 +303,6 @@ export function layerPurposes(
       title: "Numbers and arrows",
       name: "Numbers",
       group: "keys",
-      share: 30,
       why: "One layer for both: the number row where you know it, arrows below. Good to start with.",
       opens: "hold",
       choices: [],
@@ -333,7 +326,6 @@ export function layerPurposes(
       title: "Windows and tabs",
       name: "Windows",
       group: "computer",
-      share: 26,
       why: "Tabs, windows and desktops, each on one key instead of three.",
       opens: "hold",
       choices: [],
@@ -402,10 +394,9 @@ export function layerPurposes(
       title: "Mouse",
       name: "Mouse",
       group: "computer",
-      share: 26,
       why: "Move the pointer, click and scroll from the home row.",
       opens: "hold",
-      question: "How should it move?",
+      question: "Movement",
       choices: [
         { id: "row", label: "In a row" },
         { id: "tee", label: "Like arrow keys" },
@@ -464,7 +455,6 @@ export function layerPurposes(
       title: "Music and screen",
       name: "Media",
       group: "computer",
-      share: 60,
       why: "Play, skip, volume, brightness and screenshots.",
       opens: "hold",
       choices: [],
@@ -488,7 +478,6 @@ export function layerPurposes(
         : "Computers",
       name: "Keyboard",
       group: "computer",
-      share: 83,
       why: "What the keyboard itself can do: which computer it types on, its lights, and the keys for a new firmware. You need it rarely, so it stays out of the way.",
       opens: "hold",
       choices: [],
@@ -531,10 +520,9 @@ export function layerPurposes(
       title: "Second alphabet",
       name: "Letters",
       group: "typing",
-      share: 25,
       why: "Learn Colemak and have a way back, or keep a QWERTY for games and for others who use your keyboard.",
       opens: "toggle",
-      question: "Which one?",
+      question: "Alphabet",
       choices: letters?.choices ?? [],
       blocked: letters?.blocked,
       build: (choice) =>
@@ -545,7 +533,6 @@ export function layerPurposes(
       title: "Gaming",
       name: "Gaming",
       group: "typing",
-      share: 16,
       why: "Your letters without any hold, so no key waits to see what you mean. Switch it on before you play.",
       opens: "toggle",
       choices: [],

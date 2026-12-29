@@ -197,17 +197,12 @@ export const AboutModal = ({ open, onClose }: AboutModalProps) => {
     >
       <div className="flex items-start justify-between gap-6 border-b border-line pb-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+          <h1 className="text-2xl font-semibold tracking-[-0.03em]">
             Wafer Studio
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em]">
-            A calmer way to shape your keyboard
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-base-content/65">
-            Wafer Studio is a Wafer-designed configurator compatible with ZMK
-            Studio-enabled keyboards. It uses the official ZMK Studio protocol
-            and TypeScript client, and is an independent product rather than an
-            official ZMK application.
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-base-content/65">
+            An independent editor for keyboards that run ZMK Studio, not an
+            official ZMK project.
           </p>
           <dl className="mt-4 grid max-w-xl grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
             <dt className="text-base-content/50">Made by</dt>
@@ -233,9 +228,9 @@ export const AboutModal = ({ open, onClose }: AboutModalProps) => {
       </div>
 
       <div className="py-5">
-        <h2 className="font-semibold">Open-source foundation</h2>
+        <h2 className="font-semibold">ZMK</h2>
         <p className="mt-2 text-sm leading-relaxed text-base-content/65">
-          The ZMK Project:{" "}
+          Wafer Studio is based on ZMK Studio. See the project’s{" "}
           <ExternalLink href="https://zmk.dev/">website</ExternalLink>,{" "}
           <ExternalLink href="https://github.com/zmkfirmware/zmk/issues/">
             GitHub issues
@@ -244,12 +239,11 @@ export const AboutModal = ({ open, onClose }: AboutModalProps) => {
           <ExternalLink href="https://zmk.dev/community/discord/invite">
             community Discord
           </ExternalLink>
-          . The official ZMK Studio interface is made possible by its
-          contributors and the following sponsors.
+          .
         </p>
-        <p className="mt-3 rounded-lg border border-line bg-base-100 px-3 py-2 text-xs leading-relaxed text-base-content/60">
-          These companies supported the upstream ZMK Studio project. They do not
-          sponsor or endorse Wafer Studio.
+        <p className="mt-3 text-sm leading-relaxed text-base-content/65">
+          These companies sponsor ZMK. They do not sponsor or endorse Wafer
+          Studio.
         </p>
       </div>
       <div className="grid auto-rows-auto grid-cols-[auto_minmax(min-content,1fr)] items-center justify-items-center gap-2 rounded-xl border border-line bg-base-100 p-4">
@@ -276,8 +270,13 @@ export const AboutModal = ({ open, onClose }: AboutModalProps) => {
                   };
 
                   return (
-                    <a key={v.name} href={v.url} target="_blank">
-                      <picture aria-label={v.name}>
+                    <a
+                      key={v.name}
+                      href={v.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <picture>
                         {v.darkModeImg && (
                           <source
                             className={maxSizeVariants[s.size]}
@@ -285,7 +284,11 @@ export const AboutModal = ({ open, onClose }: AboutModalProps) => {
                             media="(prefers-color-scheme: dark)"
                           />
                         )}
-                        <img className={maxSizeVariants[s.size]} src={v.img} />
+                        <img
+                          className={maxSizeVariants[s.size]}
+                          src={v.img}
+                          alt={v.name}
+                        />
                       </picture>
                     </a>
                   );
@@ -304,8 +307,8 @@ export const AboutModal = ({ open, onClose }: AboutModalProps) => {
             ZMK Studio
           </ExternalLink>
           , Copyright 2024 The ZMK Contributors, and is released under the same
-          Apache License, Version 2.0. Source files changed from upstream carry a
-          modification notice in their header, and{" "}
+          Apache License, Version 2.0. Source files changed from upstream carry
+          a modification notice in their header, and{" "}
           <ExternalLink href="https://github.com/oleksandrmaslov/wafer-studio/blob/main/MODIFICATIONS.md">
             MODIFICATIONS.md
           </ExternalLink>{" "}

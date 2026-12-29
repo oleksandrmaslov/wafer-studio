@@ -12,6 +12,9 @@
   background: var(--fill-4);
   text-align: left;
 }
+.v-lab .gh-card:has(+ .gh-card) {
+  margin-bottom: 6px;
+}
 .v-lab .gh-card:hover {
   background: var(--fill-3);
 }

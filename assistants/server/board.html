@@ -794,7 +794,7 @@
         ].filter(Boolean).join(" ");
       }
 
-      /* ---------- The film: oxide on silicon, as in Studio (light/oxide.ts) ---------- */
+      /* ---------- The wafer, as in Studio (light/oxide.ts) ---------- */
 
       const TURN = 0.465;
       const STEPS = 1023;
@@ -817,8 +817,8 @@
         });
       }
       const pack = ([r, g, b]) => {
-        const part = (c) => Math.round(min(max(c, 0), 1) ** (1 / 2.2) * 255);
-        return ((255 << 24) | (part(b) << 16) | (part(g) << 8) | part(r)) >>> 0;
+        const byte = (c) => Math.round(min(max(c, 0), 1) ** (1 / 2.2) * 255);
+        return ((255 << 24) | (byte(b) << 16) | (byte(g) << 8) | byte(r)) >>> 0;
       };
       // White words can lie on the deep one. The bright one is for the rest.
       const DEEP = row(
@@ -827,26 +827,71 @@
       const BRIGHT = row(
         ".465 050f28,.5 123f8f,.54 2f70d4,.58 639fe2,.62 a2cbe9,.66 d6e6e8,.7 f1e6c6,.75 f4b98a,.8 ee97a4,.84 e48fd8,.88 b684e2,.92 6469d8,.955 1f60bd,.985 0a2a60,1 050f28",
       ).map((light) => light.map((c) => c ** 1.15));
-      const DONE = Uint32Array.from(DEEP, pack);
+      /** The deep row, darker by what is built on the die. Ready to be put down. */
+      const TONES = 16;
+      const DONE = Array.from({ length: TONES + 1 }, (_, tone) =>
+        Uint32Array.from(DEEP, (light) => pack(light.map((c) => (c * tone) / TONES))),
+      );
 
       let time = 40 + Math.random() * 60;
       const tilt = { x: 0, y: 0, toX: 0, toY: 0 };
 
-      /** Slow and folded into itself, from -1 to 1. */
-      function flow(x, y) {
-        const a = sin(x * 1.1 + 1.3 * sin(y * 1.3 + 0.4 + time * 0.13) + time * 0.08);
-        const b = cos(y * 1.4 - 1.1 * sin(x * 1.2 + 2.1 - time * 0.1));
+      const mixed = (a, b, part) => a + (b - a) * part;
+      const part = (x) => x - Math.floor(x);
+      /** The oxide, bent again and again by itself. */
+      function filmAt(px, py) {
+        const turn = open === "code" ? picture.layers.length : open;
+        const slow = time * 0.04;
+        let x = px / 330 + turn * 0.9 + tilt.x * 0.2;
+        let y = py / 330 - turn * 0.4 + tilt.y * 0.2;
+        for (let i = 1; i < 6; i++) {
+          const was = x;
+          x += (0.78 / i) * sin(i * y * 1.25 + slow * (1.2 + i * 0.3) + i * 1.7);
+          y += (0.6 / i) * sin(i * was * 1.6 + 1.9 - slow + i * 1.7);
+        }
         return (
-          sin((x + a * 0.7) * 1.3 + (y + b * 0.6) * 1.1 + 0.7 + time * 0.11) * 0.6 +
-          cos((x - b * 0.5) * 0.8 - (y + a * 0.5) * 1.6 + 1.9 - time * 0.07) * 0.4
+          0.46 * sin(x * 1.35 + y * 0.7) + 0.3 * cos(y * 1.9 - x * 0.6) + px / 2600 +
+          time * 0.011 + turn * 0.37 + tilt.x * 0.16 + tilt.y * 0.22
         );
       }
-      /** How thick the film is at this place of the window. */
-      function filmAt(x, y) {
-        const sweep = hypot(x + innerWidth * 0.35, y + innerHeight * 1.1) / 680;
-        const bend = flow(x / 210 + tilt.x * 0.8, y / 210 + tilt.y * 0.8);
-        const turn = open === "code" ? picture.layers.length : open;
-        return sweep + 0.2 * bend + tilt.x * 0.22 + tilt.y * 0.3 + turn * 0.37 + time * 0.014;
+      function hash(x, y) {
+        const [a, b] = [part(x * 123.34), part(y * 456.21)];
+        const both = a * (a + 45.32) + b * (b + 45.32);
+        return part((a + both) * (b + both));
+      }
+      /** What is built on a die: cut in two, and again. All keys have the same. */
+      function planAt(x, y, w, h, cuts) {
+        let [x0, y0, x1, y1, seed] = [0, 0, w, h, 5.31];
+        for (let i = 0; i < cuts; i++) {
+          const more = hash(seed, 9.1);
+          if (i > cuts - 4 && more > 0.84) break;
+          const at = i > 3 && more > 0.2 ? 0.5 : mixed(0.32, 0.68, hash(seed, 2.7));
+          const isWide = x1 - x0 > (y1 - y0) * (0.85 + 0.4 * more);
+          const cut = isWide ? mixed(x0, x1, at) : mixed(y0, y1, at);
+          const isSecond = (isWide ? x : y) > cut;
+          if (isWide) isSecond ? (x0 = cut) : (x1 = cut);
+          else isSecond ? (y0 = cut) : (y1 = cut);
+          seed = part(seed * 1.618 + (isSecond ? 0.371 : 0.117)) * 9.7 + 1;
+        }
+        const [hw, hh] = [(x1 - x0) / 2, (y1 - y0) / 2];
+        const [ax, ay] = [x - x0 - hw, y - y0 - hh];
+        const inside = min(hw - Math.abs(ax), hh - Math.abs(ay));
+        return { own: hash(seed, 4.4), inside, ax, ay, isWide: hw > hh };
+      }
+      /** How bright a point of the plan is, and how much thicker the oxide on it. */
+      function builtAt(x, y, w, h) {
+        const small = min(w, h);
+        const { own, inside, ax, ay, isWide } = planAt(x, y, w, h, small > 34 ? 5 : 3);
+        let tone = own < 0.3 ? 0.66 : own > 0.9 ? 1.3 : 1.06;
+        if (own < 0.3) {
+          const dot = hash(Math.floor(ax / 1.5) + own, Math.floor(ay / 1.5) + own);
+          if (dot > 0.5) tone -= 0.2;
+        } else {
+          const [long, across] = isWide ? [ax, ay] : [ay, ax];
+          if (part(long / 2) > 0.5) tone -= 0.14;
+          tone -= 0.34 * smooth(0.9, 0.3, Math.abs(across));
+        }
+        return { tone: tone * mixed(0.5, 1, smooth(0.2, 0.9, inside)), rise: (own - 0.5) * 0.06 };
       }
       function lightAt(x, y) {
         const d =
@@ -884,13 +929,43 @@
         element.append(canvas);
         const image = context.createImageData(canvas.width, canvas.height);
         const pixels = new Uint32Array(image.data.buffer);
-        films.push({ element, context, image, pixels, w, h, radius, angle, words });
+
+        // None of this moves, so it is worked out once.
+        const { width, height } = canvas;
+        const reach = max(min(w, h) * 1.6, 90);
+        const lie = [hash(films.length + 3.1, w) - 0.5, hash(h, films.length + 17.7) - 0.5];
+        const free = new Float32Array(width * height);
+        const tone = new Float32Array(width * height);
+        const rise = new Float32Array(width * height);
+        for (let at = 0; at < free.length; at++) {
+          const x = (((at % width) + 0.5) / width) * w;
+          const y = ((Math.floor(at / width) + 0.5) / height) * h;
+          const built = builtAt(x, y, w, h);
+          free[at] = smooth(
+            0,
+            reach,
+            away(x - w / 2, y - h / 2, words.w + 2, words.h + 2, 4),
+          );
+          // White words need 4.5 to 1, so under them it is only ever darker.
+          tone[at] = mixed(
+            1,
+            min(built.tone, mixed(1, 2, free[at])),
+            mixed(0.34, 1, free[at]),
+          );
+          rise[at] =
+            built.rise + lie[0] * 0.1 + ((x / w - 0.5) * lie[0] + (y / h - 0.5) * lie[1]) * 0.2;
+        }
+        films.push({
+          element, context, image, pixels, w, h, radius, angle, lie, free, tone, rise,
+        });
         return canvas;
       }
 
       /** The film is smooth, so a few points of it are enough for one piece. */
       const GRID = 8;
-      function paint({ element, context, image, pixels, w, h, radius, angle, words }) {
+      function paint({
+        element, context, image, pixels, w, h, radius, angle, lie, free, tone, rise,
+      }) {
         const { width, height } = image;
         const box = element.getBoundingClientRect();
         const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -905,7 +980,7 @@
             thick.push(filmAt(middle.x + x * c - y * s, middle.y + x * s + y * c));
           }
         }
-        const reach = max(min(w, h) * 1.1, 72);
+        const leaning = (tilt.x * lie[0] + tilt.y * lie[1]) * 0.5;
         const rim = (x, y) => away(x, y, w / 2, h / 2, radius);
         for (let row = 0; row < height; row++) {
           const gy = (row / height) * GRID;
@@ -919,21 +994,20 @@
             const x = ((column + 0.5) / width - 0.5) * w;
             const i = top * (GRID + 1) + left;
             const j = i + GRID + 1;
+            const at = row * width + column;
             const t =
+              leaning + rise[at] +
               (thick[i] * (1 - u) + thick[i + 1] * u) * (1 - v) +
               (thick[j] * (1 - u) + thick[j + 1] * u) * v;
-            const part = (((t - TURN) / (1 - TURN)) % 1 + 1) % 1;
-            const step = Math.round(part * STEPS);
-            const free = smooth(0, reach, away(x, y, words.w + 2, words.h + 2, 4));
+            const step = Math.round(part((t - TURN) / (1 - TURN)) * STEPS);
             const inside = -rim(x, y);
-            const at = row * width + column;
             // Most of it is only the deep row.
-            if (inside > 1.6 && free < 0.12) {
-              pixels[at] = DONE[step];
+            if (inside > 1.6 && free[at] < 0.12) {
+              pixels[at] = DONE[Math.round(min(tone[at], 1) * TONES)][step];
               continue;
             }
             const [deep, bright] = [DEEP[step], BRIGHT[step]];
-            const open = free * free;
+            const open = free[at] * free[at];
             // A piece is flat and its side is thin. What faces the light catches it.
             const line = smooth(1.6, 0.7, inside);
             let lit = 0;
@@ -946,8 +1020,9 @@
             const side = line * lit * (0.34 + 0.3 * light);
             pixels[at] = pack(
               [1, 0.84, 0.62].map((warm, k) => {
-                const film = deep[k] * (1 - open) + bright[k] * (0.8 + light * 0.35) * open;
-                const flat = (film + warm * light * 0.03 * free) * (1 - line * 0.45 * (1 - lit));
+                const film =
+                  (deep[k] * (1 - open) + bright[k] * (0.84 + light * 0.4) * open) * tone[at];
+                const flat = (film + warm * light * 0.02 * free[at]) * (1 - line * 0.45 * (1 - lit));
                 return flat + ([1, 0.88, 0.72][k] - flat) * side;
               }),
             );

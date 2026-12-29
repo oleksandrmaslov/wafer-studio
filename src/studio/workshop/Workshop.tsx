@@ -26,7 +26,7 @@ import {
 } from "./model";
 import { NextFirmware } from "../firmware/NextFirmware";
 import { GitHubCard, GitHubPage } from "../github/GitHub";
-import { InTheFirmware, TwoWays, WhatGoesWhere } from "../firmware/Ways";
+import { InTheFirmware, WaysRow, WhatGoesWhere } from "../firmware/Ways";
 import { layerName } from "../model/view";
 import { namesInStudio, stateOf, useWorkshop, type RecipeState } from "./store";
 import "./workshop.css";
@@ -218,7 +218,6 @@ function Home({
 
   return (
     <div className="scroll w-home">
-      <TwoWays onMore={onMore} />
       {gone && (
         <p className="w-hint" role="status">
           <span>{nameOf(gone, words)} is gone.</span>
@@ -246,10 +245,11 @@ function Home({
         )}
       </NextFirmware>
       <GitHubCard github={studio.github} onOpen={onGitHub} />
+      <WaysRow onOpen={onMore} />
       <InTheFirmware studio={studio} onOpenFile={onOpenFile} />
       {recipes.length > 0 ? (
         <>
-          <h3>What you built</h3>
+          <h3>Yours</h3>
           <ol className="w-list">
             {recipes.map((recipe) => {
               const state = states.get(recipe.id) ?? "open";
@@ -280,15 +280,14 @@ function Home({
           <PutOnKey own={reported} words={words} studio={studio} />
         </>
       ) : null}
-      <h3>What do you want to build?</h3>
+      <h3>Build</h3>
       <ol className="w-list w-starts">
-        {STARTS.map(({ id, title, text, zmk, gesture }) => (
+        {STARTS.map(({ id, title, zmk, gesture }) => (
           <li key={id}>
             <button type="button" onClick={() => onStart(id)}>
               <Gesture kind={gesture} />
               <span>{title}</span>
               <small>{zmk}</small>
-              <small>{text}</small>
             </button>
           </li>
         ))}
@@ -343,10 +342,7 @@ function NewLines({
         <Line text={code.conf.join("\n")} where="Into your .conf file" />
       )}
       {code.guessed.length > 0 && (
-        <p>
-          Check {code.guessed.join(", ")}. The keyboard does not tell how it is
-          called in your file.
-        </p>
+        <p>Check {code.guessed.join(", ")}. Your file may use other names.</p>
       )}
       {code.notes.map((note) => (
         <p key={note}>{note}</p>
@@ -381,7 +377,7 @@ function placingFor(
     return {
       label: name,
       note: isKey
-        ? "Click Shift, Ctrl and the like. They stay what they are."
+        ? "Click Shift, Ctrl and other keys like them."
         : "Click the keys that open a layer.",
       once: false,
       make: (intent) =>
@@ -408,7 +404,7 @@ function placingFor(
   }
   return {
     label: name,
-    note: "Click the keys that have a hold. It stays, only the timing is new.",
+    note: "Click the keys that have a hold.",
     once: false,
     make: (intent) =>
       intent.kind === "hold-tap" &&

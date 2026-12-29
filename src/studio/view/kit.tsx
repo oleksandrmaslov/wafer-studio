@@ -191,11 +191,17 @@ export function Tips() {
       setTip(undefined);
     };
     const over = (event: PointerEvent) => {
-      if (event.pointerType === "touch") return;
+      if (event.pointerType !== "touch") look(event.target as Element);
+    };
+    // With the keyboard they come as well, or half of the people never see them.
+    const focus = (event: FocusEvent) => {
+      const target = event.target as Element;
+      if (target.matches?.(":focus-visible")) look(target);
+    };
+    const look = (target: Element) => {
       const next =
-        (event.target as Element).closest?.<HTMLElement>(
-          ".v-lab [title], .v-lab [data-tip]",
-        ) ?? undefined;
+        target.closest?.<HTMLElement>(".v-lab [title], .v-lab [data-tip]") ??
+        undefined;
       if (next === owner) return;
       leave();
       if (!next) return;
@@ -212,12 +218,16 @@ export function Tips() {
       else timer = window.setTimeout(show, WAIT);
     };
     document.addEventListener("pointerover", over);
+    document.addEventListener("focusin", focus);
+    document.addEventListener("focusout", leave);
     document.addEventListener("pointerdown", leave, true);
     document.addEventListener("keydown", leave, true);
     document.addEventListener("scroll", leave, true);
     return () => {
       leave();
       document.removeEventListener("pointerover", over);
+      document.removeEventListener("focusin", focus);
+      document.removeEventListener("focusout", leave);
       document.removeEventListener("pointerdown", leave, true);
       document.removeEventListener("keydown", leave, true);
       document.removeEventListener("scroll", leave, true);

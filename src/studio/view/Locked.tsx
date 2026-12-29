@@ -14,7 +14,7 @@ export function Locked({ studio }: { studio: StudioModel }) {
       <header className="head">
         <div>
           <b>{connection.device?.name ?? "Keyboard"}</b>
-          <span>Connected, but locked</span>
+          <span>Locked</span>
         </div>
         <Button kind="tinted" onClick={connection.disconnect}>
           Disconnect
@@ -26,17 +26,14 @@ export function Locked({ studio }: { studio: StudioModel }) {
         <p>
           {unlockAt
             ? unlockAt.via.size > 0
-              ? "It is the bright one. Hold the key with the ring first, that opens its layer."
-              : "It is the bright one, where it was last time."
-            : "Your firmware decides which key it is. Often it is on an upper layer, or two keys pressed together."}
-        </p>
-        <p>
-          The keyboard asks for this, so that no page can change it without you.
+              ? "It is the bright one. Hold the key with the ring first."
+              : "It is the bright one."
+            : "Often it is on an upper layer, or two keys together."}
         </p>
         <section className="need">
           <p>
-            No unlock key yet? Put this on any key in your keymap file and build
-            the firmware once.
+            No unlock key yet? Put this on a key in your .keymap and build the
+            firmware.
           </p>
           <CodeLines lines={["&studio_unlock"]} />
         </section>

@@ -704,29 +704,21 @@
   gap: 6px;
   white-space: nowrap;
 }
-.v-lab .ways[data-list] {
-  grid-template-columns: 1fr;
-  gap: 2px;
+/* The five ways to open a layer. All of them have two words. */
+.v-lab .ways[data-five] {
+  grid-template-columns: repeat(5, 1fr);
 }
-.v-lab .ways[data-list] .way {
-  height: 54px;
-  gap: 16px;
-  grid-template-columns: 40px 1fr;
-  justify-items: start;
-  padding: 0 12px;
-  font-size: 14px;
-  line-height: 20px;
-  text-align: left;
+.v-lab .ways[data-five] + .scroll {
+  margin-top: 8px;
 }
-.v-lab .way small {
-  display: block;
-  color: var(--label-2);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 18px;
+.v-lab .ways[data-five] .way {
+  height: 76px;
+  align-content: start;
+  padding-top: 14px;
 }
-.v-lab .way:disabled small {
-  color: inherit;
+.v-lab .ways[data-five] .way span {
+  max-width: 7ch;
+  text-align: center;
 }
 
 .v-lab .halves {
@@ -839,8 +831,14 @@
   margin-top: 8px;
   padding-top: 8px;
 }
+.v-lab .rooms + .scroll {
+  padding-top: 12px;
+}
 .v-lab .scroll section {
   padding-bottom: 8px;
+}
+.v-lab .scroll section + .stack:not(:has(> h3)) {
+  padding-top: 8px;
 }
 .v-lab .scroll h4 {
   height: 32px;
@@ -943,13 +941,6 @@
 }
 .v-lab .tile[aria-pressed="true"] > small {
   color: inherit;
-}
-.v-lab .tile[data-two] {
-  height: 60px;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
 }
 .v-lab input.tile {
   height: 40px;
@@ -1209,6 +1200,18 @@
 .v-lab .stack {
   display: grid;
   gap: var(--gap);
+}
+/* Four things to do with the keyboard, two and two. */
+.v-lab .pairs {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.v-lab .pairs > .button {
+  height: 40px;
+  padding: 0 8px;
+  border-radius: var(--r-m);
+  font-size: 14px;
 }
 .v-lab .stack > h3,
 .v-lab .stack > p {
@@ -1604,12 +1607,6 @@
 }
 
 /* ---- A new layer --------------------------------------------------------------------- */
-.v-lab .lead {
-  padding-bottom: 12px;
-  color: var(--label-2);
-  font-weight: 400;
-  text-wrap: pretty;
-}
 .v-lab .purposes {
   display: grid;
   gap: 6px;
@@ -1640,13 +1637,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.v-lab .of {
-  margin: 16px 0 8px;
-  color: var(--label-2);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 18px;
-}
 .v-lab .whole {
   display: flex;
   align-items: center;
@@ -1658,6 +1648,9 @@
   background: var(--label);
   color: var(--surface);
   text-align: left;
+}
+.v-lab .whole + .purposes {
+  margin-top: 6px;
 }
 .v-lab .whole > span,
 .v-lab .parts > button > span {
@@ -1734,12 +1727,6 @@
   font-weight: 400;
   text-wrap: pretty;
 }
-.v-lab .new-layer > p > small {
-  display: block;
-  margin-top: 4px;
-  font-size: 13px;
-  line-height: 18px;
-}
 .v-lab .new-layer .choice > button {
   grid-column: span 3;
 }
@@ -1748,39 +1735,6 @@
 }
 .v-lab .new-layer > .go {
   width: 100%;
-}
-.v-lab .places {
-  display: grid;
-  gap: 4px;
-}
-.v-lab .places > button {
-  display: grid;
-  padding: 10px 14px;
-  border-radius: var(--r-m);
-  background: var(--fill-4);
-  text-align: left;
-}
-.v-lab .places small {
-  overflow: hidden;
-  color: var(--label-2);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 18px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.v-lab .places > [aria-checked="true"] {
-  background: var(--label);
-  color: var(--surface);
-}
-.v-lab .places > [aria-checked="true"] small {
-  color: inherit;
-  opacity: 0.72;
-}
-.v-lab .places > :disabled {
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--label-2);
 }
 .v-lab .link {
   color: var(--label);

@@ -1,7 +1,7 @@
 // Copyright 2026 Oleksandr Maslov
 // SPDX-License-Identifier: Apache-2.0
 
-import { ArrowRight, Check } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { NOT_YET } from "../assistant/proposal";
 import { isMissing, planLayers } from "../model/complete";
@@ -10,7 +10,7 @@ import { layerName } from "../model/view";
 import type { StudioModel } from "../useStudio";
 import { Button } from "./kit";
 import { SET, useOpenerContext } from "./layerPages";
-import { sayList, upperFirst } from "./words";
+import { sayList } from "./words";
 
 /** The way to the set, with what this keyboard still misses. */
 export function SetCard({
@@ -36,7 +36,6 @@ export function SetCard({
         /^F/.test(title) ? title : title.toLowerCase(),
       ),
     );
-  const there = parts.filter(({ existing }) => existing !== undefined);
   return (
     <button
       type="button"
@@ -45,13 +44,9 @@ export function SetCard({
     >
       <span>
         <b>A complete set</b>
-        <small>
-          {there.length > 0
-            ? `Already there: ${say(there)}. Missing: ${say(missing)}.`
-            : `${upperFirst(say(missing))}: layers that work together, opened with your thumbs, the way experienced people build it.`}
-        </small>
+        <small>Adds {say(missing)}</small>
       </span>
-      <ArrowRight size={18} aria-hidden="true" />
+      <ChevronRight size={18} aria-hidden="true" />
     </button>
   );
 }
@@ -147,15 +142,19 @@ export function CompleteSet({
   const isTooMany = room > 0 && wanted.length > room;
   return (
     <div className="new-layer">
-      <p>
-        One layer for each job, opened with a thumb, its keys under the other
-        hand. Whatever you tap today stays as it is.
-      </p>
       <div className="parts" role="group" aria-label="The layers">
         {parts.map((part) => {
-          const { existing, hand, isFar, opener, purpose } = part;
+          const { existing, isFar, opener, purpose } = part;
           const isOn = isMissing(part);
           const isOut = without.has(purpose.id);
+          const state =
+            existing !== undefined
+              ? `On ${layerName(layers, layers[existing].id)}`
+              : isOut
+                ? isFar && "You have keys for them"
+                : opener
+                  ? `Hold ${opener.name}`
+                  : "No key is left to open it";
           return (
             <button
               key={purpose.id}
@@ -180,17 +179,7 @@ export function CompleteSet({
               </i>
               <span>
                 <b>{purpose.title}</b>
-                <small>
-                  {existing !== undefined
-                    ? `You have this on ${layerName(layers, layers[existing].id)}`
-                    : isOut
-                      ? isFar
-                        ? "You have keys for them"
-                        : "Left out"
-                      : opener
-                        ? `Hold ${opener.name}${hand ? `, keys on the ${hand}` : ""}`
-                        : "No key is left that could open it"}
-                </small>
+                {state && <small>{state}</small>}
               </span>
             </button>
           );
@@ -198,10 +187,7 @@ export function CompleteSet({
       </div>
       {room === 0 ? (
         <>
-          <p className="room-note">
-            This firmware has no room for new layers. Build one with room once,
-            then all of this works with Save.
-          </p>
+          <p className="room-note">This firmware has no room for new layers.</p>
           <Button
             kind="fill"
             size="m"
@@ -211,7 +197,7 @@ export function CompleteSet({
               setOwn({ ...own, spare: Math.max(4, wanted.length) });
               setAdding(undefined);
               studio.setRoom("firmware");
-              setSaid("Room for new layers comes with your next firmware.");
+              setSaid("You get the room with your next firmware build.");
             }}
           >
             Make room for {Math.max(4, wanted.length)} layers
@@ -221,8 +207,7 @@ export function CompleteSet({
         <>
           {isTooMany && (
             <p className="room-note">
-              This firmware has room for {room}. Leave out{" "}
-              {wanted.length - room} of them.
+              Room for {room}. Leave out {wanted.length - room}.
             </p>
           )}
           <Button

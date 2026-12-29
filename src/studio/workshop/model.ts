@@ -218,7 +218,6 @@ export type StartId = RecipeKind | "home-row";
 export interface Start {
   id: StartId;
   title: string;
-  text: string;
   /** What ZMK calls it. */
   zmk: string;
   gesture: GestureKind;
@@ -228,63 +227,54 @@ export const STARTS: readonly Start[] = [
   {
     id: "combo",
     title: "Two keys together",
-    text: "Press them at once for something else.",
     zmk: "combo",
     gesture: "combo",
   },
   {
     id: "macro",
     title: "A row of keys in one go",
-    text: "One press types a text or a sequence.",
     zmk: "macro",
     gesture: "macro",
   },
   {
     id: "tap-dance",
     title: "One, two or three taps",
-    text: "Each number of taps does its own thing.",
     zmk: "tap dance",
     gesture: "tap-dance",
   },
   {
     id: "mod-morph",
     title: "Different with Shift",
-    text: "The same key does something else with it.",
     zmk: "mod-morph",
     gesture: "morph",
   },
   {
     id: "home-row",
     title: "Shift and Ctrl on your letters",
-    text: "Hold them, and typing still stays typing.",
     zmk: "home row mods",
     gesture: "tap-hold",
   },
   {
     id: "hold-tap",
     title: "When a hold counts as a hold",
-    text: "Your own timing for tap and hold.",
     zmk: "hold-tap",
     gesture: "timing",
   },
   {
     id: "conditional",
     title: "Two layers open a third",
-    text: "While both are on, another one opens.",
     zmk: "conditional layers",
     gesture: "overlap",
   },
   {
     id: "encoder",
     title: "Turn a knob",
-    text: "Left and right, on every layer.",
     zmk: "encoder",
     gesture: "knob",
   },
   {
     id: "sticky",
     title: "Shift that waits for the next key",
-    text: "How long it waits, and when it lets go.",
     zmk: "sticky key",
     gesture: "sticky",
   },

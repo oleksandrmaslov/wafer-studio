@@ -389,7 +389,6 @@ export function SheetPanel({
       <header className="head">
         <div>
           <b>All layers on one page</b>
-          <span>For the wall next to your monitor</span>
         </div>
         <Button kind="tinted" onClick={() => setPlace("edit")}>
           Done
@@ -421,7 +420,6 @@ export function SheetPanel({
           />
         </section>
         <section className="stack">
-          <h3>Take it with you</h3>
           <Button kind="fill" size="m" onClick={() => window.print()}>
             Print
           </Button>

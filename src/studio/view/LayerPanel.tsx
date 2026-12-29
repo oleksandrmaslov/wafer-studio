@@ -29,7 +29,6 @@ import {
 } from "../model/view";
 import type { Light } from "../settings";
 import type { StudioModel } from "../useStudio";
-import { sayLayer } from "../model/purposes";
 import type { LayerRoom } from "../desk";
 import { layerActions } from "./actions";
 import { withArrows } from "./arrows";
@@ -152,14 +151,10 @@ function FirstLayer({ studio, onPeek }: { studio: StudioModel; onPeek: Peek }) {
     <div className="scroll">
       <section>
         <h3>Add a layer</h3>
-        <p className="lead">
-          A second set of keys under the same fingers. Hold one key and it is
-          there. What do you need?
-        </p>
         <Purposes studio={studio} />
       </section>
       <section onPointerLeave={() => onPeek(undefined)}>
-        <h3>Type better</h3>
+        <h3>Change the letters</h3>
         <Sets
           studio={studio}
           only={(id) => ON_LETTERS.has(id)}
@@ -172,8 +167,7 @@ function FirstLayer({ studio, onPeek }: { studio: StudioModel; onPeek: Peek }) {
 
 /** The layer, how you get to it, and what to do when you cannot. */
 function LayerHead({ studio }: { studio: StudioModel }) {
-  const { at, catalog, chooseLayer, layers, reachOf, reading, setPlacing } =
-    studio;
+  const { at, chooseLayer, layers, reachOf, setPlacing } = studio;
   const layer = layers[at];
   if (!layer) return null;
   const name = layerName(layers, layer.id);
@@ -182,23 +176,17 @@ function LayerHead({ studio }: { studio: StudioModel }) {
     <header className="head" data-layer="">
       <div>
         <b>{name}</b>
-        <span>
-          {isStuck
-            ? "No key opens it on its own"
-            : at === 0
-              ? "The layer you type on"
-              : `${upperFirst(reachOf(at))}. ${sayLayer(reading.intents[at] ?? [], catalog)}`}
-        </span>
+        {at > 0 && (
+          <span>{isStuck ? "No key opens it" : upperFirst(reachOf(at))}</span>
+        )}
       </div>
       {isStuck && (
         <Button
           kind="tinted"
-          title="Two layers together may open it, if the firmware says so. Studio cannot see that."
           onClick={() => {
             chooseLayer(0);
             setPlacing({
               label: name,
-              note: "Hold it and the layer opens. A tap stays what it is.",
               once: true,
               make: (intent) =>
                 withHold(intent, { kind: "layer", layerId: layer.id }),
@@ -353,12 +341,7 @@ function Changes({ studio }: { studio: StudioModel }) {
   const { changes, context, editor, layers, pick, setLayerIndex } = studio;
   return (
     <div className="scroll changes">
-      {changes.length === 0 ? (
-        <p className="none">
-          Everything is on the keyboard. A key you change gets a bright edge
-          until you save it, and is listed here with what it was before.
-        </p>
-      ) : (
+      {changes.length > 0 && (
         <Button
           kind="tinted"
           size="m"
@@ -439,13 +422,13 @@ export function FindPanel({
       <header className="head">
         <div>
           <b>{text || "Find"}</b>
-          <span>
-            {!text
-              ? "A sign or a name, such as { or Esc or volume"
-              : places === 0
+          {text && (
+            <span>
+              {places === 0
                 ? "On no key"
                 : `On ${places} ${places === 1 ? "key" : "keys"}`}
-          </span>
+            </span>
+          )}
         </div>
       </header>
       <div
@@ -509,8 +492,8 @@ export function FindPanel({
 }
 
 const LIGHTS: { id: Light; label: string }[] = [
-  { id: "auto", label: "Like the system" },
-  { id: "light", label: "Bright" },
+  { id: "auto", label: "System" },
+  { id: "light", label: "Light" },
   { id: "dark", label: "Dark" },
 ];
 
@@ -544,11 +527,7 @@ export function SettingsPanel({
       <header className="head">
         <div>
           <b>{connection.device?.name ?? "Keyboard"}</b>
-          <span>
-            {connection.device?.isDemo
-              ? "A demo, nothing is plugged in"
-              : "Connected"}
-          </span>
+          {connection.device?.isDemo && <span>Demo</span>}
         </div>
         <Button kind="tinted" onClick={connection.disconnect}>
           {connection.device?.isDemo ? "Connect mine" : "Disconnect"}
@@ -556,7 +535,7 @@ export function SettingsPanel({
       </header>
       <div className="scroll">
         <section>
-          <h3>The computer you type on</h3>
+          <h3>Computer</h3>
           <Choice
             label="System"
             options={SYSTEMS.map(({ id, name }) => ({ id, label: name }))}
@@ -565,7 +544,7 @@ export function SettingsPanel({
           />
         </section>
         <section>
-          <h3>Its keyboard language</h3>
+          <h3>Language</h3>
           <Choice
             label="Keyboard language"
             options={LANGUAGES.map(({ id, name }) => ({ id, label: name }))}
@@ -573,23 +552,22 @@ export function SettingsPanel({
             onChange={(language) => setComputer({ language })}
           />
         </section>
-        <section className="stack">
-          <h3>Do more with it</h3>
+        <section className="pairs">
           <Button kind="tinted" size="m" onClick={() => setPlace("test")}>
             <Keyboard size={18} aria-hidden="true" />
-            Test and practise
+            Test the keys
           </Button>
           <Button kind="tinted" size="m" onClick={() => setPlace("print")}>
             <Printer size={18} aria-hidden="true" />
-            Print all layers
+            Print layers
           </Button>
           <Button kind="tinted" size="m" onClick={downloadKeymap}>
             <FileDown size={18} aria-hidden="true" />
-            Download the .keymap
+            Download .keymap
           </Button>
           <Button kind="tinted" size="m" onClick={() => input.current?.click()}>
             <FileUp size={18} aria-hidden="true" />
-            Open a .keymap file
+            Open .keymap
           </Button>
           <input
             ref={input}
@@ -605,7 +583,7 @@ export function SettingsPanel({
         </section>
         {editor.layouts.length > 1 && (
           <section>
-            <h3>Shape of the keyboard</h3>
+            <h3>Shape</h3>
             <Choice
               label="Shape"
               options={editor.layouts.map(({ name }, index) => ({
@@ -620,7 +598,7 @@ export function SettingsPanel({
         )}
         {count > 0 && (
           <section>
-            <h3>Names of your computers</h3>
+            <h3>Computer names</h3>
             <div className="grid">
               {Array.from({ length: count }, (_, index) => (
                 <input
@@ -638,9 +616,9 @@ export function SettingsPanel({
           </section>
         )}
         <section>
-          <h3>Light</h3>
+          <h3>Theme</h3>
           <Choice<Light>
-            label="Light"
+            label="Theme"
             options={LIGHTS}
             value={light}
             onChange={setLight}
@@ -648,13 +626,11 @@ export function SettingsPanel({
         </section>
         {children}
         <section className="stack">
-          <h3>Start over</h3>
           {isSure ? (
             <>
               <p>
-                This removes everything you ever saved on the keyboard and
-                brings back the keymap from its firmware. A version of now is
-                kept.
+                This erases what is saved on the keyboard. A copy stays under
+                Changes.
               </p>
               <Button
                 kind="fill"

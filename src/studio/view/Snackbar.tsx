@@ -47,7 +47,9 @@ export function Snackbar({
       ? { text: picking }
       : placing
         ? {
-            text: `Click a key for ${placing.label}. ${placing.note ?? (placing.once ? "" : "As many as you like.")}`,
+            text: [`Click a key for ${placing.label}.`, placing.note]
+              .filter(Boolean)
+              .join(" "),
             way: {
               label: placing.once ? "Cancel" : "Done",
               run: () => setPlacing(undefined),
@@ -57,7 +59,7 @@ export function Snackbar({
           ? {
               text:
                 listening === "all"
-                  ? "Type the layer, key by key. Ctrl and an arrow key skip one."
+                  ? "Type the layer key by key. Ctrl and an arrow skip one."
                   : target === "hold"
                     ? "Press Shift, Ctrl or Alt."
                     : "Press the key it should be.",

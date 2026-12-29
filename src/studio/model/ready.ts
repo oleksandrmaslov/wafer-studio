@@ -223,8 +223,7 @@ export function readySets(context: ReadyContext): Ready[] {
       id: "home-row",
       title: "Home-row holds",
       why: "Hold a letter for Shift, Ctrl and the rest. Your hands stay where they are.",
-      note: "How long a hold takes is set in your firmware. Studio can't change it.",
-      question: "From little finger to index",
+      question: "Little finger to index",
       choices: Object.entries(holdOrders).map(([id, mods]) => ({
         id,
         label: mods.map(sign).join("  "),
@@ -243,7 +242,7 @@ export function readySets(context: ReadyContext): Ready[] {
       anywhere: true,
       title: "Arrows",
       why: "Move and jump through text without leaving the home row.",
-      question: "How should they sit?",
+      question: "Shape",
       choices: [
         { id: "row", label: "In a row" },
         { id: "tee", label: "Like arrow keys" },
@@ -277,7 +276,7 @@ export function readySets(context: ReadyContext): Ready[] {
       anywhere: true,
       title: "Number block",
       why: "A number pad under your right hand, with 0 beside the 1.",
-      question: "What should it send?",
+      question: "Sends",
       choices: [
         { id: "row", label: "Number keys" },
         { id: "pad", label: "Number pad" },
@@ -387,7 +386,7 @@ export function readySets(context: ReadyContext): Ready[] {
       id: "letters",
       title: "Other letters",
       why: "Try Colemak or Dvorak. Letters move, holds stay under the same fingers.",
-      question: alphas ? `Now ${alphas.layout.name}. Change to` : undefined,
+      question: alphas ? "Change to" : undefined,
       choices: ALPHA_LAYOUTS.filter(({ id }) => id !== alphas?.layout.id).map(
         ({ id, name }) => ({ id, label: name }),
       ),

@@ -70,11 +70,7 @@ export function LayerTiles({
   const { at, layers, reachOf } = studio;
   const shown = layers.filter((_, index) => withBase || index > 0);
   if (shown.length === 0) {
-    return (
-      <p className="none">
-        There is only one layer. Add another with the plus above the keyboard.
-      </p>
-    );
+    return <p className="none">No other layer yet.</p>;
   }
   return (
     <div className="grid has-pill">
@@ -92,15 +88,15 @@ export function LayerTiles({
             className="tile"
             data-span="3"
             data-wide=""
-            data-two=""
             aria-pressed={chosen === id}
             disabled={index === at && !withBase}
-            title={index === at ? "You are on it" : undefined}
+            title={
+              index === at ? "You are on it" : upperFirst(reachOf(index, true))
+            }
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onUse(id)}
           >
             <span>{layerName(layers, id)}</span>
-            <small>{upperFirst(reachOf(index, true))}</small>
           </button>
         );
       })}
@@ -159,7 +155,7 @@ export function FamilyValues({
           <p>{family.need.text}</p>
           <CodeLines lines={family.need.lines} file={family.need.file} />
           {family.need.lines.length > 0 && (
-            <p>Build the firmware once more, and it appears here by itself.</p>
+            <p>Then build the firmware again.</p>
           )}
         </section>
       )}
@@ -216,7 +212,7 @@ export function FamilyValues({
       ))}
       {family.closed.length > 0 && (
         <p className="none">
-          {`${family.closed.map(sentenceCase).join(" and ")} can only be set in the keymap file. ZMK does not let an app do it yet.`}
+          {`${family.closed.map(sentenceCase).join(" and ")} can only be set in the keymap file.`}
         </p>
       )}
     </div>

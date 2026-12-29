@@ -53,6 +53,8 @@ const isObject = (value) =>
  * Studio, `key` is a secret of this server for its signatures.
  */
 export function createCore({ spec, board, version, key, call }) {
+  // Every chat loads it again, and a fifth of it is only there to be read.
+  const slim = board.replace(/^ +/gm, "");
   const info = {
     name: "wafer-studio",
     title: "Wafer Studio",
@@ -229,7 +231,7 @@ export function createCore({ spec, board, version, key, call }) {
         permissions: { clipboardWrite: {} },
       };
       return {
-        contents: [{ uri, mimeType: BOARD_TYPE, text: board, _meta: { ui } }],
+        contents: [{ uri, mimeType: BOARD_TYPE, text: slim, _meta: { ui } }],
         ttlMs: HOUR,
         cacheScope: "public",
       };

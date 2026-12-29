@@ -26,7 +26,7 @@ import {
 import { BOARDS, drawBoard, type BoardInfo } from "../../boards";
 import { BoardPicture } from "../../boards/BoardPicture";
 import type { AvailableDevice } from "../../tauri/index";
-import { Mark } from "./Top";
+import { Mark } from "./Mark";
 import { Film } from "../light/Film";
 import { Split } from "../light/Split";
 import { isStill } from "../light/motion";
@@ -146,12 +146,14 @@ export function Hello({
             role={words.isProblem ? "alert" : "status"}
           >
             <h1 key={words.big}>{words.big}</h1>
-            <p
-              key={words.small}
-              data-problem={words.isProblem ? "" : undefined}
-            >
-              {words.small}
-            </p>
+            {words.small && (
+              <p
+                key={words.small}
+                data-problem={words.isProblem ? "" : undefined}
+              >
+                {words.small}
+              </p>
+            )}
           </div>
         }
         right={
@@ -205,7 +207,6 @@ export function Hello({
                       title="Connect by cable"
                       {...(cable
                         ? {
-                            text: "You pick it from a list",
                             isDisabled: isBusy,
                             onUse: () => open(cable),
                           }
@@ -220,7 +221,6 @@ export function Hello({
                       title="Connect by Bluetooth"
                       {...(radio
                         ? {
-                            text: "For a keyboard this computer knows",
                             isDisabled: isBusy,
                             onUse: () => open(radio),
                           }
@@ -233,7 +233,6 @@ export function Hello({
                       isMain
                       icon={<Download size={22} aria-hidden="true" />}
                       title="Get the desktop app"
-                      text="For Windows, macOS and Linux"
                       href={DOWNLOAD}
                     />
                     <CopyAddress />
@@ -254,8 +253,7 @@ export function Hello({
       {isHelpOpen && <Help />}
 
       <div className="wall-head">
-        <h2>No keyboard at hand? Open one of these.</h2>
-        <p>Look around and change things. Nothing can break.</p>
+        <h2>Demo keyboards</h2>
       </div>
       <ul className="wall">
         {BOARDS.map((board) => (
@@ -303,18 +301,12 @@ function say(now: {
   found?: number | "looking";
   wentAway: boolean;
   canConnect: boolean;
-}): { big: string; small: string; isProblem?: boolean } {
+}): { big: string; small?: string; isProblem?: boolean } {
   if ((now.isConnecting && !now.isDemo) || now.isOpening) {
-    return {
-      big: "Reading your keyboard…",
-      small: "This takes a moment.",
-    };
+    return { big: "Reading your keyboard…" };
   }
   if (now.isPicking) {
-    return {
-      big: "Pick your keyboard from the list.",
-      small: "The browser shows it at the top of the window.",
-    };
+    return { big: "Pick your keyboard from the list." };
   }
   if (now.message) {
     return { big: "That did not work.", small: now.message, isProblem: true };
@@ -322,28 +314,25 @@ function say(now: {
   if (now.found === "looking") {
     return {
       big: "Looking for keyboards…",
-      small: "Press any key on yours, so that it wakes up.",
+      small: "Press any key on yours to wake it.",
     };
   }
   if (now.found === 0) {
     return {
       big: "No keyboard found.",
-      small: "Wake it with a key press, keep it near and look again.",
+      small: "Press a key on it, keep it near and look again.",
     };
   }
   if (now.found) {
-    return {
-      big: now.found === 1 ? "Is it this one?" : "Which one is it?",
-      small: "Studio opens it and reads its keys.",
-    };
+    return { big: now.found === 1 ? "Is it this one?" : "Which one is it?" };
   }
   return {
     big: "Edit any keyboard that runs ZMK Studio.",
     small: !now.canConnect
       ? "This browser can't reach a keyboard. Chrome, Edge and the desktop app can."
       : now.wentAway
-        ? "Nothing was opened. If your keyboard was not in the list, see what it needs."
-        : "Change what the keys do and save it on the keyboard. Your keymap leaves this computer only if you ask a chatbot.",
+        ? "Nothing was opened."
+        : undefined,
   };
 }
 
@@ -353,7 +342,7 @@ function explain(cause: unknown): string {
     : "Check the keyboard and try again.";
 }
 
-function Way({
+export function Way({
   icon,
   title,
   text,
@@ -364,7 +353,8 @@ function Way({
 }: {
   icon: ReactNode;
   title: string;
-  text: string;
+  /** Only what stands in the way. */
+  text?: string;
   href?: string;
   /** The one thing to do next. */
   isMain?: boolean;
@@ -376,7 +366,7 @@ function Way({
       {icon}
       <span>
         <strong>{title}</strong>
-        <small>{text}</small>
+        {text && <small>{text}</small>}
       </span>
     </>
   );
@@ -460,17 +450,17 @@ function HelpButton({
 const STEPS = [
   {
     title: "Let it talk over the cable",
-    text: "In build.yaml, below your keyboard. If it is a split one, only below the main half, most often the left.",
+    text: "In build.yaml, below your keyboard. On a split one only for the main half, usually the left.",
     line: "snippet: studio-rpc-usb-uart",
   },
   {
     title: "Switch Studio on",
-    text: "In the same place, one line further. In a .conf file it is CONFIG_ZMK_STUDIO=y.",
+    text: "In build.yaml, one line further.",
     line: "cmake-args: -DCONFIG_ZMK_STUDIO=y",
   },
   {
     title: "Give it an unlock key",
-    text: "In your .keymap, on any key you can spare. You press it to let Studio in, so no website can do it without you.",
+    text: "In your .keymap, on any key.",
     line: "&studio_unlock",
   },
 ] as const;
@@ -478,21 +468,21 @@ const STEPS = [
 function Help() {
   return (
     <section id="hello-help" className="hello-help">
-      <h2>Its firmware needs three lines.</h2>
+      <h2>Its firmware needs three lines</h2>
       <ol>
         {STEPS.map((step) => (
           <Step key={step.line} {...step} />
         ))}
       </ol>
       <p>
-        Then build it, put it on the keyboard and connect again.{" "}
+        Then build it, flash it and connect again.{" "}
         <a href={GUIDE} target="_blank" rel="noreferrer">
-          The whole guide
+          ZMK’s guide
         </a>
       </p>
       <p>
-        Has it all and still does not show up? Some cables only charge. On Linux
-        you may have to join the group dialout or uucp first.
+        Some cables only charge. On Linux you may have to join the group dialout
+        or uucp first.
       </p>
     </section>
   );
@@ -551,7 +541,7 @@ function WallBoard({
 }) {
   const [light, setLight] = useState<"off" | "on" | "fading">("off");
   const [from, setFrom] = useState({ x: "50%", y: "50%" });
-  const { keys, name, note } = board;
+  const { keys, name } = board;
   const { box, mask } = useMemo(() => {
     const drawing = drawBoard(keys);
     const { x, y, width, height } = drawing.box;
@@ -610,9 +600,7 @@ function WallBoard({
         </span>
       </span>
       <strong>{name}</strong>
-      <small>
-        {keys.length} keys. {note}
-      </small>
+      <small>{keys.length} keys</small>
     </button>
   );
 }

@@ -22,18 +22,14 @@ export function TestPanel({ studio }: { studio: StudioModel }) {
         <div>
           <b>
             {lesson
-              ? "Type what you read"
+              ? "Type this"
               : isDone
                 ? "Every key works"
                 : heard === 0
                   ? "Press every key once"
                   : `${heard} of ${audible} keys work`}
           </b>
-          <span>
-            {lesson
-              ? "The board shows where the next one is"
-              : "Esc twice brings you back"}
-          </span>
+          {!lesson && <span>Esc twice brings you back</span>}
         </div>
         <Button kind="tinted" onClick={() => setPlace("edit")}>
           Done
@@ -60,10 +56,7 @@ export function TestPanel({ studio }: { studio: StudioModel }) {
                 <Cap key={id} text={text} />
               ))}
             </div>
-            <p className="none">
-              Keys that open a layer or switch the computer stay dark. No
-              computer ever hears those.
-            </p>
+            <p className="none">Layer and Bluetooth keys stay dark.</p>
             {heard > 0 && (
               <Button
                 kind="tinted"
@@ -77,7 +70,7 @@ export function TestPanel({ studio }: { studio: StudioModel }) {
           </section>
         )}
         <section className="stack">
-          <h3>Get used to it</h3>
+          <h3>Practise</h3>
           {changedChars.length > 0 && (
             <Button
               kind="fill"

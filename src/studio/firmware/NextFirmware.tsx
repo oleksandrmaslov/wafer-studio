@@ -39,11 +39,7 @@ export function NextFirmware({
     return (
       <section className="w-build" aria-label="The new firmware">
         <h4>Your new firmware is there</h4>
-        <p>
-          The keyboard still uses the keys that were saved before. Let the
-          keymap of the new firmware count: it has the same keys, and what is
-          new works on them.
-        </p>
+        <p>The keyboard still uses the keys saved before.</p>
         <Button
           kind="fill"
           size="m"
@@ -67,13 +63,9 @@ export function NextFirmware({
       <p className="w-waiting">{waiting.join(", ")}</p>
       <ol>
         <li>
-          <span>
-            {isOnGitHub
-              ? commit && pending.length === 0
-                ? "Saved to GitHub."
-                : "Save it to GitHub. Your keys as they are now go with it."
-              : "Download the files. Your keys as they are now are in them as well."}
-          </span>
+          {isOnGitHub && commit && pending.length === 0 && (
+            <span>Saved to GitHub.</span>
+          )}
           {isOnGitHub &&
             (other ? (
               <Button kind="fill" size="m" onClick={onGitHub}>
@@ -87,8 +79,7 @@ export function NextFirmware({
           {isBlind && (
             <div className="w-care">
               <span>
-                Do you have combos or macros of your own? This keyboard does not
-                tell, so open your .keymap first. Without it they would be gone.
+                Open your .keymap first, or its combos and macros are lost.
               </span>
               <Button kind="tinted" onClick={onOpenFile}>
                 Open your .keymap
@@ -104,7 +95,7 @@ export function NextFirmware({
             }}
           >
             <Download size={18} aria-hidden="true" />
-            Download
+            Download the files
           </Button>
           {children}
         </li>
@@ -113,34 +104,27 @@ export function NextFirmware({
             commit && pending.length === 0 ? (
               <BuildState build={build} />
             ) : (
-              <span>
-                GitHub builds the firmware, and you flash it as always.
-              </span>
+              <span>GitHub builds the firmware.</span>
             )
           ) : (
             <span>
-              Put them into the <code>config</code> folder of your zmk-config on
-              GitHub. It builds the firmware, and you flash it as always.{" "}
+              Put them into <code>config</code> in your zmk-config. GitHub
+              builds the firmware.{" "}
               <button type="button" className="link" onClick={onGitHub}>
-                Studio can do this for you
+                Let Studio do it
               </button>
             </span>
           )}
         </li>
         <li>
-          <span>
-            Connect the keyboard here again.{" "}
-            {firmware.state === "telling"
-              ? "Studio sees the new firmware and asks whose keys count."
-              : "Studio sees the new firmware if something new is in it that keys can use. If it does not, tell it."}
-          </span>
+          <span>Flash it and connect the keyboard again.</span>
           {firmware.state !== "telling" &&
             isSent &&
             (isSure ? (
               <div className="w-care">
                 <span>
-                  This removes what is saved on the keyboard, so that the keymap
-                  of its firmware counts. A version of now stays under Changes.
+                  This erases what is saved on the keyboard. A copy stays under
+                  Changes.
                 </span>
                 <Button
                   kind="fill"

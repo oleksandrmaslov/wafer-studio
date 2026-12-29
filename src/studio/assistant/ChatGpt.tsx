@@ -153,20 +153,15 @@ export function ChatGpt({ assistant, isPreview, onBack, onDone }: Props) {
   );
 
   if (isPreview) {
-    return page(
-      <p>
-        This is a preview inside Claude, and it reaches nothing outside. In
-        Studio itself you sign in here and ask with the plan you already have.
-      </p>,
-    );
+    return page(<p>This works in Studio itself, not in the preview.</p>);
   }
 
   if (isNew) {
     return page(
       <>
         <p>
-          What you ask here counts toward the usage of your plan. In ChatGPT you
-          see how much it was, and you can set a limit for Studio.
+          What you ask here counts toward your plan. You can set a limit for
+          Studio in ChatGPT.
         </p>
         <div className="setup-do">
           <Button
@@ -211,13 +206,12 @@ export function ChatGpt({ assistant, isPreview, onBack, onDone }: Props) {
     return page(
       <>
         <p>
-          ChatGPT shares your plan with programs on your computer, not with
-          websites. One of these is enough.
+          ChatGPT shares your plan with programs, not with websites. One of
+          these is enough.
         </p>
         <ul className="setup-steps" data-any="">
           <li>
             <b>The Studio app</b>
-            You sign in there with one click.
             <a
               className="button"
               data-kind="tinted"
@@ -229,9 +223,8 @@ export function ChatGpt({ assistant, isPreview, onBack, onDone }: Props) {
             </a>
           </li>
           <li>
-            <b>The add-on, if you stay in the browser</b>
-            Unpack it, open a terminal in its folder and run this. It needs Node
-            20 or newer.
+            <b>The add-on for the browser</b>
+            Unpack it and run this in its folder. It needs Node 20 or newer.
             <a
               className="button"
               data-kind="tinted"
@@ -282,7 +275,7 @@ export function ChatGpt({ assistant, isPreview, onBack, onDone }: Props) {
       <p>
         {status.isSignedIn
           ? "You are signed in, but Studio may not use your plan. Sign in again and allow it there."
-          : "Sign in and ask here, without a key. It counts toward the usage of your plan. It has to be one that you can use in other apps, such as Plus or Pro."}
+          : "It counts toward your plan, and that has to be one for other apps, such as Plus or Pro."}
       </p>
       <Button
         kind="fill"
@@ -300,8 +293,8 @@ export function ChatGpt({ assistant, isPreview, onBack, onDone }: Props) {
       </Button>
       <p>
         {isDesktop()
-          ? "Your browser opens. The sign-in stays in a file on this computer that only you can read."
-          : "The sign-in stays with the add-on, in a file on this computer that only you can read. This page never sees it."}
+          ? "The sign-in stays in a file on this computer."
+          : "The sign-in stays with the add-on, in a file on this computer. This page never sees it."}
       </p>
     </>,
   );

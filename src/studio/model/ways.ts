@@ -218,7 +218,7 @@ export function familiesOf(catalog: Catalog): Family[] {
         open(mouse).length > 0
           ? undefined
           : {
-              text: "This firmware has no mouse keys. One line switches them on.",
+              text: "Mouse keys are off in this firmware.",
               file: "your .conf file",
               lines: ["CONFIG_ZMK_POINTING=y"],
             },
@@ -234,7 +234,7 @@ export function familiesOf(catalog: Catalog): Family[] {
         connect.length > 0
           ? undefined
           : {
-              text: "This keyboard has no Bluetooth, so there is nothing to switch.",
+              text: "This keyboard has no Bluetooth.",
               lines: [],
             },
     },
@@ -249,7 +249,7 @@ export function familiesOf(catalog: Catalog): Family[] {
         light.length > 0
           ? undefined
           : {
-              text: "No lights in this firmware. If your keyboard has some, one of these lines switches them on.",
+              text: "Lights are off in this firmware.",
               file: "your .conf file",
               lines: ["CONFIG_ZMK_RGB_UNDERGLOW=y", "CONFIG_ZMK_BACKLIGHT=y"],
             },
@@ -273,7 +273,7 @@ export function familiesOf(catalog: Catalog): Family[] {
         yours.length > 0
           ? undefined
           : {
-              text: "Macros, tap dances and everything else you build yourself appear here once they are in your firmware.",
+              text: "Your macros and tap dances appear here once they are in the firmware.",
               lines: [],
             },
     },

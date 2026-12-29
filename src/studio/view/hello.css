@@ -206,6 +206,32 @@
   border-radius: var(--r-l);
   background: var(--fill-4);
 }
+.v-lab a.hello-line {
+  gap: 12px;
+  margin-top: 8px;
+  padding-right: 16px;
+  text-decoration: none;
+}
+.v-lab a.hello-line:hover {
+  background: var(--fill-3);
+}
+.v-lab a.hello-line > span {
+  flex: 1;
+}
+.v-lab a.hello-line > small {
+  color: var(--label-2);
+}
+.v-lab .hello-code {
+  overflow: auto;
+  margin: 16px 0 0;
+  padding: 16px;
+  border-radius: var(--r-l);
+  background: var(--fill-4);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 20px;
+  user-select: text;
+}
 .v-lab .hello-line > code {
   overflow: auto hidden;
   flex: 1;
@@ -220,12 +246,6 @@
 /* ---- The wall --------------------------------------------------------------------------- */
 .v-lab .wall-head {
   padding-top: clamp(48px, 9dvh, 88px);
-}
-.v-lab .wall-head > p {
-  color: var(--label-2);
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 24px;
 }
 .v-lab .wall {
   /* The widest keyboard has 18.25 keys in a row. It fills a column. */

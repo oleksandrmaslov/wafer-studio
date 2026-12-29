@@ -218,7 +218,7 @@ export function KeyPanel({ studio }: { studio: StudioModel }) {
       {main.length > 0 && (
         <div
           className="ways has-pill"
-          data-list={family.id === "layer" ? "" : undefined}
+          data-five={family.id === "layer" ? "" : undefined}
           role="radiogroup"
           aria-label="How it works"
           onKeyDown={withArrows}
@@ -229,7 +229,6 @@ export function KeyPanel({ studio }: { studio: StudioModel }) {
               key={entry.id}
               way={entry}
               isOn={entry.id === wayId}
-              full={family.id === "layer"}
               onUse={() => goWay(entry)}
             />
           ))}
@@ -275,7 +274,6 @@ export function KeyPanel({ studio }: { studio: StudioModel }) {
       ) : family.id === "layer" ? (
         <div className="scroll">
           <section>
-            <h3>Which layer</h3>
             <LayerTiles
               studio={studio}
               withBase={way?.mode === "switch"}
@@ -329,15 +327,13 @@ function KeyHead({ studio, mixed }: { studio: StudioModel; mixed: boolean }) {
       <Cap view={view} large />
       <div>
         <b>{many ? `${selected.size} keys` : view.title}</b>
-        {many ? (
-          <span>What you pick goes on all of them</span>
-        ) : (
+        {!many && (
           <span>
-            {readable(
-              catalog.behaviors[binding.behaviorId]?.displayName ??
-                "Not in this firmware",
+            {catalog.behaviors[binding.behaviorId] ? (
+              <code>{bindingText(binding, catalog, layers)}</code>
+            ) : (
+              "Not in this firmware"
             )}
-            <code>{bindingText(binding, catalog, layers)}</code>
           </span>
         )}
       </div>
@@ -371,13 +367,10 @@ function KeyHead({ studio, mixed }: { studio: StudioModel; mixed: boolean }) {
 function WayButton({
   way,
   isOn,
-  full,
   onUse,
 }: {
   way: Way;
   isOn: boolean;
-  /** With the explanation next to it. */
-  full?: boolean;
   onUse: () => void;
 }) {
   const missing = way.behaviorId === undefined;
@@ -392,18 +385,13 @@ function WayButton({
       title={
         missing
           ? `This firmware was built without ${way.ref}`
-          : full
-            ? way.ref
-            : `${way.text} ${way.ref}`
+          : `${way.text} ${way.ref}`
       }
       onMouseDown={keepFocus}
       onClick={onUse}
     >
       <Gesture kind={way.gesture} />
-      <span>
-        {way.label}
-        {full && <small>{way.text}</small>}
-      </span>
+      <span>{way.label}</span>
     </button>
   );
 }
@@ -411,9 +399,7 @@ function WayButton({
 function WayText({ way }: { way: Way }) {
   return (
     <section className="way-text">
-      <Gesture kind={way.gesture} />
       <p>{way.text}</p>
-      <p>There is nothing to choose here. The key does it on its own.</p>
       <CodeLines lines={[]} />
     </section>
   );
@@ -487,7 +473,7 @@ function HoldPicker({
       />
       {blocked && (
         <p className="none">
-          {`${legendForUsage(tap, computer).name} is held anyway, so it has no room for a second hold. Choose another tap first.`}
+          {`${legendForUsage(tap, computer).name} cannot have a second hold. Choose another tap first.`}
         </p>
       )}
       {intent.kind === "hold-tap" && (
@@ -502,7 +488,7 @@ function HoldPicker({
           }
         >
           <Ban size={16} aria-hidden="true" />
-          Take the hold away
+          No hold
         </Button>
       )}
       <section className="hands">
@@ -535,7 +521,7 @@ function HoldPicker({
       </section>
       {layers.length > 1 && catalog.layerTaps.length > 0 && !blocked && (
         <section>
-          <h3>Open a layer</h3>
+          <h3>Layer</h3>
           <LayerTiles
             studio={studio}
             chosen={hold?.kind === "layer" ? hold.layerId : undefined}
@@ -545,7 +531,7 @@ function HoldPicker({
       )}
       {flavours.length > 1 && intent.kind === "hold-tap" && (
         <section>
-          <h3>Which kind of hold</h3>
+          <h3>Kind of hold</h3>
           <div className="choice">
             {flavours.map((id) => (
               <button

@@ -16,6 +16,21 @@ Nothing is tied to one keyboard. What a firmware does not have is shown anyway, 
 the line that switches it on. What somebody built for their own firmware appears
 under Yours, with the right fields, because the firmware describes them.
 
+## Words
+
+A name and a picture have to be enough. A second line stays only if it says one of these:
+
+- **How it is right now.** "Hold Backspace", "3 lines differ".
+- **What stands in the way.** "Needs the desktop app".
+- **What happens because of it.** "This erases what is saved on the keyboard."
+- **What went wrong, and what to do.**
+
+Everything else goes. What helps some people once, like how Caps word ends, is a tip: it
+comes when you point at the control or reach it with Tab. A heading is a name, not a
+question and not a sentence about the page. The same fact stands in one place.
+
+`e2e/words.spec.ts` counts. A screen that starts to explain itself does not get through.
+
 ## Two ways onto the keyboard
 
 ZMK has two, and Studio always says which one it is:
@@ -25,8 +40,8 @@ ZMK has two, and Studio always says which one it is:
 - **Firmware.** All of ZMK. Combos, macros, tap dances, timing, knobs and layers that
   open together are written into the `.keymap`. That file is built and flashed once.
 
-The Firmware tab has both, a list of what goes where on this keyboard, what is in its
-firmware now, and what waits for the next one. Things that wait never look saved.
+The Firmware tab has what is in the firmware now, what waits for the next one, and a page
+that says for which things Save is enough. Things that wait never look saved.
 
 - **The file is complete.** It has the keys as they are now, and everything somebody
   wrote around them. When the keyboard cannot tell if there is more, Studio asks for
@@ -57,21 +72,21 @@ between, and the steps in the Firmware tab stay the same three.
 ## Layers
 
 A layer is a second keyboard under the first one, and nobody wants a layer. They want
-numbers without the number row. So "Add a layer" begins there, in three groups: keys
-that are far away, your computer, another way to type. What is offered and where its
-keys sit comes from 519 published keymaps, see `LAYOUTS.md`.
+numbers without the number row. So "Add a layer" begins there, with twelve pictures, the
+most common first. What is offered and where its keys sit comes from 519 published
+keymaps, see `LAYOUTS.md`.
 
 **A complete set** is how people with experience do it, in one step: a layer for each
 job, on a thumb key that keeps its tap, with the keys under the other hand. Studio looks
 at what is there and offers only what is missing.
 
-**One layer** has three questions:
+**One layer** has three choices:
 
-1. **Where does it go?** Into a new layer, or onto one that is there. The board shows it
+1. **Add to.** Into a new layer, or onto one that is there. The board shows it
    before anything is taken.
-2. **Which key opens it?** One that is tapped and never held, or two layer keys
+2. **Hold to open.** One that is tapped and never held, or two layer keys
    together. The second needs no key at all, and no new firmware.
-3. **Under which hand?** The free one, until somebody says otherwise.
+3. **Hand.** The free one, until somebody says otherwise.
 
 Name, keys and the key that opens it are one step in undo. Somebody who wants another
 key for it is asked to click it on the board right after.
@@ -96,7 +111,7 @@ Then Studio offers a layer that is there, or makes room for four with the next f
 | Fill a whole layer                   | Type it: the board goes from key to key while you type.                 |
 | Get arrows without thinking          | Layers, Arrows. It comes with its name and the key that opens it.       |
 | Get a firmware without copying files | Firmware, Your config on GitHub. One button, then the firmware.         |
-| Know what Save can do, and what not  | Firmware, See what goes where.                                          |
+| Know what Save can do, and what not  | Firmware, Save or new firmware?                                         |
 | See what is in the firmware          | Firmware. Combos, macros and timing, if the keyboard tells them.        |
 | Get a new firmware to count          | Connect it. Studio notices it and asks whose keys count.                |
 | Use a second computer                | Connect, or the set Switch computers. Computers have names.             |
@@ -107,7 +122,7 @@ Then Studio offers a layer that is there, or makes room for four with the next f
 | Home row holds that do not misfire   | Firmware, then try the timing with your own fingers.                    |
 | Know what changed before saving      | Changed keys have a film edge. Changes lists before and after.          |
 | Try it without keeping it            | Try. The keyboard forgets it when it is unplugged.                      |
-| Go back to last week                 | Changes, Go back to. Pointing at a version shows it on the board.       |
+| Go back to last week                 | Changes, Versions. Pointing at a version shows it on the board.         |
 | Check a freshly built board          | Test. Every key that arrives joins the film.                            |
 | Learn the new layout                 | Short words, made of the keys that were changed.                        |
 | Keep it next to the monitor          | Print, save as a picture, or keep it above other windows.               |

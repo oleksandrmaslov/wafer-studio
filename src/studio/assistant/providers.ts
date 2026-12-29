@@ -68,7 +68,7 @@ export const ACCOUNTS: readonly Account[] = [
     key: { like: "AIza…", from: "https://aistudio.google.com/apikey" },
   },
   { id: "local", name: "On this computer", base: "http://localhost:11434/v1" },
-  { id: "other", name: "Another one" },
+  { id: "other", name: "Another model" },
 ];
 
 /** Who the person chose, with what they gave. */

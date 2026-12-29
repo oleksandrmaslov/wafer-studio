@@ -2,13 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Keymap } from "@zmkfirmware/zmk-studio-ts-client/keymap";
-import {
-  charsForUsage,
-  isModifierUsage,
-  kb,
-  legendForUsage,
-  type Computer,
-} from "./computer";
+import { charsForUsage, kb, legendForUsage, type Computer } from "./computer";
 import { getHidImplicitModifierMask } from "../../behaviors/actionCatalog";
 import {
   readIntent,
@@ -201,7 +195,8 @@ export type FixId = "place" | "hold" | "show" | "reach";
 export interface Finding {
   id: string;
   title: string;
-  detail: string;
+  /** What happens because of it, if that is not plain. */
+  detail?: string;
   fix?:
     | { kind: "place"; usage: number; label: string }
     | { kind: "place-action"; behaviorId: number; label: string }
@@ -223,9 +218,8 @@ export function check(
     if (reading.paths[index]) return;
     findings.push({
       id: `reach:${layer.id}`,
-      title: `Studio finds no key for ${layerName(layers, layer.id)}`,
-      detail:
-        "A combo, a tap dance, a macro or two layers together may open it, and Studio can't see those. If nothing does, give it to a key as its hold.",
+      title: `No key opens ${layerName(layers, layer.id)}`,
+      detail: "A combo or a macro still may.",
       fix: { kind: "show", layerIndex: index },
     });
   });
@@ -285,9 +279,7 @@ export function check(
     findings.push({
       id: `missing:${group[0]}`,
       title: `No key sends ${name}`,
-      detail: isModifierUsage(group[0])
-        ? "It can share a key: put it under the hold of a letter."
-        : "Studio can't see combos, so ignore this if you have one for it.",
+      detail: "A combo still may.",
       fix: { kind: "place", usage: group[0], label: name },
     });
   }
@@ -303,8 +295,7 @@ export function check(
       findings.push({
         id: "unlock",
         title: "No key unlocks Studio",
-        detail:
-          "Without one, or a combo for it, you can't edit this keyboard again after it locks.",
+        detail: "Once it locks, you can't edit this keyboard.",
         fix: {
           kind: "place-action",
           behaviorId: catalog.unlock,

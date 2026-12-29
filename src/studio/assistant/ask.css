@@ -260,7 +260,11 @@
   color: var(--label-3);
 }
 .v-lab .setup-list span {
-  display: grid;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  justify-content: space-between;
+  gap: 12px;
 }
 .v-lab .setup-list small {
   color: var(--label-2);

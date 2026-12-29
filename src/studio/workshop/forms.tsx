@@ -389,7 +389,7 @@ function TextStep({
     <textarea
       className="w-text"
       aria-label="Text to type"
-      placeholder="A greeting, an address, a snippet. Not a password."
+      placeholder="No passwords, they stay readable"
       rows={2}
       value={value}
       autoFocus={isFresh}
@@ -483,10 +483,7 @@ function TapDanceForm({ recipe, words, isNew, onChange }: FormProps<TapDance>) {
           max={500}
           onChange={(next) => onChange({ termMs: next })}
         />
-        <p>
-          The first tap waits this long, because another one may follow. Keep it
-          short.
-        </p>
+        <p>Every tap waits this long for the next one.</p>
       </Part>
     </>
   );
@@ -592,13 +589,11 @@ function HoldTapForm({
               role="radio"
               aria-checked={id === flavor}
               tabIndex={id === flavor ? 0 : -1}
+              title={FLAVOR_WORDS[id].text}
               onClick={() => onChange({ flavor: id })}
               onKeyDown={(event) => onArrow(event, index)}
             >
-              <span>
-                {FLAVOR_WORDS[id].title}
-                <small>{FLAVOR_WORDS[id].text}</small>
-              </span>
+              <span>{FLAVOR_WORDS[id].title}</span>
               <code>{id}</code>
             </button>
           ))}
@@ -619,12 +614,6 @@ function HoldTapForm({
             })
           }
         />
-        {others.kind === "other-hand" && (
-          <p>
-            Typing with one hand never becomes a hold. It makes two behaviors,
-            one for each half.
-          </p>
-        )}
         {others.kind === "these" && (
           <KeysField
             label="Pick the keys that count"
@@ -743,7 +732,7 @@ function HalfField({
         value={half.kind}
         onChange={(kind) => onChange({ kind })}
       />
-      {half.kind === "doing" ? (
+      {half.kind === "doing" && (
         <DoingField
           label={label}
           value={half.doing}
@@ -752,8 +741,6 @@ function HalfField({
           isOpenFirst={!half.doing}
           onChange={(doing) => onChange({ kind: "doing", doing })}
         />
-      ) : (
-        <p>You choose it on each key, as with every other hold.</p>
       )}
     </div>
   );
@@ -772,8 +759,7 @@ function ConditionalForm({ recipe, words, onChange }: FormProps<Conditional>) {
   if (layers.length < 4) {
     return (
       <Hint>
-        This needs four layers: the first one, two to hold, and one to open.
-        Your keyboard has {layers.length}.
+        This needs four layers, and your keyboard has {layers.length}.
       </Hint>
     );
   }
@@ -814,9 +800,9 @@ function ConditionalForm({ recipe, words, onChange }: FormProps<Conditional>) {
         </Hint>
       )}
       <p className="w-note">
-        Then only this opens{" "}
-        {openId === undefined ? "it" : layerName(layers, openId)}. A key of its
-        own for that layer stops working.
+        A key of its own for{" "}
+        {openId === undefined ? "that layer" : layerName(layers, openId)} stops
+        working.
       </p>
     </>
   );
@@ -915,7 +901,7 @@ function StickyForm({ recipe, onChange }: FormProps<Sticky>) {
           }
         />
       </Part>
-      <Part title="How patient it is">
+      <Part title="Patience">
         <Ms
           label="It waits"
           zmk="release-after-ms"

@@ -1,44 +1,33 @@
 // Copyright 2026 Oleksandr Maslov
 // SPDX-License-Identifier: Apache-2.0
 
-import { ArrowLeft, Cable, FileCode2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, FileCode2 } from "lucide-react";
 import type { StudioModel } from "../useStudio";
 import { Button } from "../view/kit";
 import { Gesture } from "../workshop/gestures";
-import { atOnce, WITH_FIRMWARE, type Way } from "./ways";
+import { atOnce, WITH_FIRMWARE } from "./ways";
 import "./firmware.css";
 
 export const PROTOCOL =
   "https://github.com/oleksandrmaslov/wafer-studio/tree/main/protocol";
 
-/** Two ways, side by side, so that nobody has to find out by trying. */
-export function TwoWays({ onMore }: { onMore: () => void }) {
+/** Quiet, because most people need it once. */
+export function WaysRow({ onOpen }: { onOpen: () => void }) {
   return (
-    <section className="ways" aria-label="Two ways onto your keyboard">
-      <div>
-        <Cable size={20} aria-hidden="true" />
-        <b>Save</b>
-        <p>Keys, holds and layers. They are on the keyboard at once.</p>
-      </div>
-      <div>
-        <FileCode2 size={20} aria-hidden="true" />
-        <b>Firmware</b>
-        <p>All of ZMK, in your .keymap. You build it once and flash it.</p>
-      </div>
-      <Button kind="tinted" onClick={onMore}>
-        See what goes where
-      </Button>
-    </section>
+    <button type="button" className="gh-card" onClick={onOpen}>
+      <FileCode2 size={20} aria-hidden="true" />
+      <span>
+        <b>Save or new firmware?</b>
+      </span>
+      <ChevronRight size={16} aria-hidden="true" />
+    </button>
   );
 }
 
-const List = ({ ways }: { ways: readonly Way[] }) => (
+const List = ({ names }: { names: readonly string[] }) => (
   <ul className="ways-list">
-    {ways.map(({ say, title }) => (
-      <li key={title}>
-        <b>{title}</b>
-        <span>{say}</span>
-      </li>
+    {names.map((name) => (
+      <li key={name}>{name}</li>
     ))}
   </ul>
 );
@@ -59,32 +48,29 @@ export function WhatGoesWhere({
           <ArrowLeft size={18} aria-hidden="true" />
         </Button>
         <div>
-          <b>What goes where</b>
-          <span>On {studio.connection.device?.name ?? "this keyboard"}</span>
+          <b>Save or new firmware?</b>
         </div>
       </header>
       <div className="scroll">
         <section>
-          <h3>At once, with Save</h3>
-          <List ways={atOnce(keymap?.availableLayers ?? 0)} />
+          <h3>Save is enough for</h3>
+          <List names={atOnce(keymap?.availableLayers ?? 0)} />
         </section>
         <section>
-          <h3>With a new firmware</h3>
-          <List ways={WITH_FIRMWARE} />
+          <h3>A new firmware is needed for</h3>
+          <List names={WITH_FIRMWARE} />
         </section>
         <section>
           <h3>What Studio can see</h3>
           <p className="ways-note">
             {firmware.state === "telling"
-              ? "Everything. This keyboard carries its own .keymap, so its combos, macros and timing are here too, and the board follows the layer you hold."
-              : "Its keys and layers. ZMK does not tell Studio about combos, macros and timing. Open your .keymap here and Studio keeps them with it."}
+              ? "Everything, because this keyboard carries its own .keymap."
+              : "Keys and layers. Open your .keymap to see combos, macros and timing too."}
           </p>
           {firmware.state !== "telling" && (
             <p className="ways-note">
-              With one more module in the firmware the keyboard tells them
-              itself.{" "}
               <a href={PROTOCOL} target="_blank" rel="noreferrer">
-                How to add it
+                Add the module that makes the keyboard tell them
               </a>
             </p>
           )}
@@ -128,9 +114,8 @@ export function InTheFirmware({
         </Button>
         {differs !== undefined && differs > 0 && (
           <p className="ways-note">
-            {differs} {differs === 1 ? "key is" : "keys are"} different on the
-            keyboard now. You saved {differs === 1 ? "it" : "them"} here since,
-            and what is saved counts.
+            {differs} {differs === 1 ? "key differs" : "keys differ"} on the
+            keyboard, because you saved here since.
           </p>
         )}
       </section>
@@ -143,8 +128,8 @@ export function InTheFirmware({
     <section className="in-firmware">
       <h3>In this firmware</h3>
       <p className="ways-note">
-        The keyboard only tells its keys and layers. If your .keymap has combos,
-        macros or timing, open it, and they stay in what you build here.
+        Combos, macros and timing are not visible yet. Open your .keymap to see
+        and keep them.
       </p>
       <Button kind="tinted" onClick={onOpenFile}>
         Open your .keymap

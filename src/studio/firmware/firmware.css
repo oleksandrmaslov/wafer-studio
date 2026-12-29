@@ -1,24 +1,7 @@
 /* Copyright 2026 Oleksandr Maslov
  * SPDX-License-Identifier: Apache-2.0 */
 
-/* ---- Two ways ------------------------------------------------------------- */
-.v-lab .ways {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: 1fr 1fr;
-  padding: 0 0 16px !important;
-}
-.v-lab .ways > div {
-  padding: 14px;
-  border-radius: var(--r-l);
-  background: var(--fill-4);
-}
-.v-lab .ways > div > b {
-  display: block;
-  padding-top: 12px;
-  font-weight: 500;
-}
-.v-lab .ways > div > p,
+/* ---- Save or firmware ------------------------------------------------------ */
 .v-lab .w-shop .ways-note {
   color: var(--label-2);
   font-size: 13px;
@@ -26,22 +9,9 @@
   line-height: 18px;
   text-wrap: pretty;
 }
-.v-lab .ways > .button {
-  grid-column: 1 / -1;
-}
 .v-lab .ways-list > li {
-  display: grid;
-  padding: 8px 0;
-}
-.v-lab .ways-list b {
-  font-weight: 500;
-}
-.v-lab .ways-list span {
-  color: var(--label-2);
-  font-size: 13px;
+  padding: 6px 0;
   font-weight: 400;
-  line-height: 18px;
-  text-wrap: pretty;
 }
 .v-lab .w-shop .ways-note + .ways-note {
   padding-top: 8px;

@@ -134,17 +134,13 @@ export function Connect({ assistant, links, first, onDone }: Props) {
 
       {isPreview && (
         <p className="setup-note">
-          This is a preview inside Claude. Here only the Claude account of
-          whoever opens it can answer. Everything below works in Studio itself.
+          In this preview only the Claude account of whoever opens it can
+          answer.
         </p>
       )}
 
       <section className="setup-way">
-        <h3>The app you chat in</h3>
-        <p>
-          It sees this keyboard while Studio is open, and what it writes comes
-          up here.
-        </p>
+        <h3>Your chat app</h3>
         <Status links={links} />
         <ul className="setup-list">
           {shown.map(({ id, name }) => (
@@ -160,16 +156,12 @@ export function Connect({ assistant, links, first, onDone }: Props) {
       </section>
 
       <section className="setup-way">
-        <h3>Your account, right here</h3>
-        <p>
-          You ask in this panel. Questions and your keymap go from this computer
-          straight to who you choose.
-        </p>
+        <h3>Ask in Studio</h3>
+        <p>Your questions and your keymap go to the one you choose.</p>
         <ul className="setup-list">
           {page && (
             <Row
               name="Claude, signed in as you"
-              note="No key needed on this page"
               onOpen={() => {
                 setChoice({
                   id: "page",
@@ -200,13 +192,13 @@ export function Connect({ assistant, links, first, onDone }: Props) {
 }
 
 const NOTES: Record<AccountId, string> = {
-  chatgpt: "Sign in and use the plan you have",
-  openrouter: "Sign in, then GPT, Claude, Gemini and more",
-  claude: "With your API key",
-  openai: "With your API key",
-  gemini: "With your API key",
-  local: "Ollama, LM Studio. Nothing leaves it",
-  other: "Anything that talks like OpenAI",
+  chatgpt: "Your plan",
+  openrouter: "Models of many makers",
+  claude: "API key",
+  openai: "API key",
+  gemini: "API key",
+  local: "Ollama or LM Studio",
+  other: "OpenAI-compatible",
 };
 
 function Row({
@@ -243,7 +235,7 @@ function Status({ links }: { links: Links }) {
         ? `Connected${clients.length > 0 ? `: ${clients.join(", ")}` : ""}`
         : local?.isBlocked
           ? "The browser does not let Studio reach this computer. Allow it in the settings of this site, next to the address."
-          : "Waiting for your app. Start a chat there and ask about your keyboard."}
+          : "Waiting for your app. Ask it about your keyboard."}
     </p>
   );
 }
@@ -313,11 +305,11 @@ function OneApp({
         {isWeb && (
           <li>
             Make an address. Whoever has it can read your keymap and propose
-            changes, so keep it to yourself.
+            changes.
             {webAddress ? (
               <>
                 <Code>{webAddress}</Code>
-                <Button onClick={() => setWebOn(false)}>Make it void</Button>
+                <Button onClick={() => setWebOn(false)}>Revoke it</Button>
               </>
             ) : (
               <Button kind="tinted" size="m" onClick={() => setWebOn(true)}>
@@ -334,8 +326,7 @@ function OneApp({
         ))}
         {!isWeb && (
           <li>
-            Let it in, here. The browser asks once whether Studio may reach apps
-            on this computer.
+            Let it in. The browser asks once.
             <Button
               kind={isLocalOn ? "tinted" : "fill"}
               size="m"
@@ -440,12 +431,7 @@ function OneAccount({
           );
         }}
       >
-        {hasSignIn && (
-          <p>
-            One account for the models of many makers. You sign in there and pay
-            there, and you can end it there at any time.
-          </p>
-        )}
+        {hasSignIn && <p>You pay OpenRouter for what you use.</p>}
         {id === "local" && <LocalHelp />}
         {isOwnPlace && (
           <label className="setup-model">
@@ -513,14 +499,13 @@ function OneAccount({
             .{" "}
             {id === "claude"
               ? "Some Claude plans, such as Max, include credit for it every month."
-              : "The subscription of the chat app does not include one."}
+              : "A chat subscription does not include one."}
           </p>
         )}
         {id === "claude" && (
           <p>
             Anthropic does not let other apps use a Claude plan. To ask with
-            yours, connect Claude Desktop or Claude Code instead: they are in
-            the list of apps, and Claude then works on this keyboard from there.
+            yours, connect Claude Desktop or Claude Code instead.
           </p>
         )}
       </form>
@@ -546,9 +531,8 @@ function LocalHelp() {
   return (
     <>
       <p>
-        Ollama answers this page after you started it like this. For LM Studio
-        take http://localhost:1234/v1 and switch on Enable CORS in its server
-        settings.
+        Start Ollama like this, or it refuses this page. In LM Studio switch on
+        CORS and use http://localhost:1234/v1.
       </p>
       <Code>{`OLLAMA_ORIGINS=${origin} ollama serve`}</Code>
     </>
@@ -561,10 +545,7 @@ function AnyChat({ assistant, onDone }: Pick<Props, "assistant" | "onDone">) {
   return (
     <section className="setup-way">
       <h3>Any other chat</h3>
-      <p>
-        Copy your keyboard as text, paste it into the chat and say what you
-        want. Then paste the answer here.
-      </p>
+      <p>Copy your keyboard into the chat, then paste its answer here.</p>
       <Button
         kind="tinted"
         size="m"

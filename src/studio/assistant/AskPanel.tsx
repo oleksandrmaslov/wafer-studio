@@ -52,20 +52,13 @@ export function AskPanel({ studio, assistant, links, onBuilt }: Props) {
       <header className="head">
         <div>
           <b>{isSetup ? "Connect your chatbot" : "Ask"}</b>
-          <span>
-            {isSetup
-              ? "It proposes, you decide, you save"
-              : provider
-                ? [
-                    provider.name,
-                    choice?.names?.[choice.model] ?? choice?.model,
-                  ]
-                    .filter(Boolean)
-                    .join(", ")
-                : hasLink
-                  ? "In your chat, next to Studio"
-                  : "From your chat"}
-          </span>
+          {!isSetup && provider && (
+            <span>
+              {[provider.name, choice?.names?.[choice.model] ?? choice?.model]
+                .filter(Boolean)
+                .join(", ")}
+            </span>
+          )}
         </div>
         {!isSetup && talk.length > 0 && (
           <Button onClick={clear}>Start again</Button>
@@ -116,9 +109,9 @@ export function AskPanel({ studio, assistant, links, onBuilt }: Props) {
 function wishes(studio: StudioModel): string[] {
   const hasRoom = (studio.keymap?.availableLayers ?? 0) > 0;
   return [
-    "Explain my layers to me",
+    "Explain my layers",
     "Put arrows where my right hand rests",
-    "Home row Shift and Ctrl that do not get in the way",
+    "Shift and Ctrl on the home row",
     hasRoom || studio.layers.length > 1
       ? "Make a layer for Figma"
       : "Make copying and pasting easier",
@@ -169,7 +162,7 @@ function Talk({
               ))
             ) : (
               <p className="none">
-                Ask there. What it proposes comes up here and on the board.
+                Ask in your chat. Its proposals appear here.
               </p>
             )}
           </div>
@@ -376,9 +369,9 @@ function Offer({
               <Check size={16} aria-hidden="true" />{" "}
               {proposal.code?.needsBuild
                 ? proposal.keys.length > 0
-                  ? "Taken. Save the keys. The code works after your next firmware build."
+                  ? "Taken. Save the keys and build the firmware for the code."
                   : "In your file. It works after your next firmware build."
-                : "On the board. Save it when you like it."}
+                : "On the board, not saved yet."}
             </>
           ) : (
             "Not taken"

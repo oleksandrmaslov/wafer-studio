@@ -430,9 +430,8 @@ function Next({ studio }: { studio: StudioModel }) {
     return (
       <footer className="code-next">
         <p>
-          Your new firmware is there. {ready.length}{" "}
-          {ready.length === 1 ? "key" : "keys"} can have what you wrote for
-          them.
+          {ready.length} {ready.length === 1 ? "key" : "keys"} can have what you
+          wrote for them.
         </p>
         <Button
           kind="tinted"
@@ -465,10 +464,7 @@ function Next({ studio }: { studio: StudioModel }) {
   if (!own.head && !own.conf && own.later.length === 0) return null;
   return (
     <footer className="code-next">
-      <p>
-        Some of this works after your next firmware build. Put the files into
-        the config folder of your zmk-config on GitHub, it builds the firmware.
-      </p>
+      <p>Some of this needs a new firmware.</p>
       <Button
         kind="tinted"
         onClick={() => {

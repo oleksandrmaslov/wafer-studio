@@ -10,24 +10,34 @@ around it, because Studio is for every keyboard that runs ZMK and a drawn case
 would be wrong for all but one. Everything else stays black, white and grey, so
 that the one thing with colour always means something.
 
-## Film, the accent
+## The wafer, the accent
 
-The accent is the oxide from the launch film "The Cut": a thin layer on silicon,
-seen in white light. It is real in one respect that matters: every bit of
-thickness has its own colour, and they always come in the same order. The rows in
-`src/studio/light/oxide.ts` were read from the film along a line across the
-fringes.
+The accent is the wafer from the launch film "The Cut". It is built from the bottom up,
+the way a real one is:
 
-**There is one film, as large as the window.** Long bands sweep over it, bent a
-little, and everything that wears it is a hole through which it shows. So two
-buttons next to each other show two pieces of one picture, and nothing has a
-gradient of its own. It drifts, it leans with the pointer, it moves on with every
-layer, and a touch sends a ring through it.
+| Layer    | What it does                                                                                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Oxide    | A thin layer in white light. Every bit of thickness has its own colour, and they always come in the same order. It folds like marble: close together here, wide there. |
+| Dies     | The pieces it will be cut into. Each lies a little differently, so the colour jumps from one to the next.                                                              |
+| Circuits | The same plan on every die: memory in even tiles, logic between it, bright pads.                                                                                       |
+| Streets  | Dark lines between the dies, and a line of metal around each.                                                                                                          |
+| Bare     | Where a lot is written the oxide is gone. Black silicon, single blocks glint.                                                                                          |
+
+The rows of colour in `src/studio/light/oxide.ts` were read from the film along a line
+across the fringes, the rest was built after stills of it.
+
+**There is one wafer, as large as the window.** Everything that wears it is a hole
+through which it shows, so two buttons next to each other show two pieces of one
+picture. **A key is a die of its own:** the plan lies on it and turns with it. A rim is
+too thin for a plan and shows only the oxide. It drifts, it leans with the pointer, it
+moves on with every layer, and a touch sends a ring through it that turns the dies on
+its way.
 
 **Words lie on its deep colours.** There are two rows for the same places. The
 bright one is thick oxide: blue, sky, cream, peach, pink, violet. The deep one is
 the first, thinnest band: black, teal, amber, magenta, violet, blue. None of its
-colours is brighter than what white needs to be read. It lies under everything
+colours is brighter than what white needs to be read, and what is built there only ever
+makes it darker. White keeps at least 4.5 to 1, `e2e/wafer.spec.ts` measures it. It lies under everything
 that is written, and the bright one comes out where there is room.
 
 **A die is flat and has a thin side.** The side that faces up catches the light,
@@ -46,7 +56,8 @@ the other one is dark. No glow, no shadow, no glass.
 - There is no second accent. A new meaning needs a very good reason.
 - Code: `engine.ts` draws all pieces in one go, `<Film />` wears it and finds the
   words by itself, `<Split />` is the first screen. The board inside a chat
-  (`assistants/server/board.html`) carries the same shader. All of it stops while
+  (`assistants/server/board.html`) has the same wafer without the graphics chip, so a
+  change goes to both. All of it stops while
   nobody sees it, and for people who asked for reduced motion.
 
 ## Movement

@@ -114,6 +114,7 @@ export function Switch({
   return (
     <div className="w-switch">
       <button
+        title={text}
         type="button"
         role="switch"
         aria-checked={isOn}
@@ -121,7 +122,6 @@ export function Switch({
       >
         <span>
           {label}
-          {text && <small>{text}</small>}
           {zmk && <small className="w-zmk">{zmk}</small>}
         </span>
         <i aria-hidden="true" />
