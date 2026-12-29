@@ -167,6 +167,34 @@ test("lights have their own controls", async ({ page, studio }) => {
   await expect(studio.code).toContainText("&bl BL_SET");
 });
 
+test("the light lies right under what is chosen", async ({ page, studio }) => {
+  /** How far each light is from the nearest chosen thing in its group. */
+  const off = () =>
+    page.locator(".pill:visible").evaluateAll((pills) =>
+      pills.map((pill) => {
+        const at = pill.getBoundingClientRect();
+        const chosen = pill.parentElement!.querySelectorAll(
+          "[data-open], [aria-selected=true], [aria-checked=true], [aria-pressed=true]",
+        );
+        return Math.min(
+          ...[...chosen].map((element) => {
+            const box = element.getBoundingClientRect();
+            return Math.round(
+              Math.hypot(box.x - at.x, box.y - at.y) +
+                Math.abs(box.width - at.width),
+            );
+          }),
+        );
+      }),
+    );
+  await expect.poll(off).toEqual([0, 0]);
+  await page.locator(".layer", { hasText: "Symbol" }).click();
+  await expect.poll(off).toEqual([0, 0]);
+  await studio.choose(F);
+  await studio.way("Tap and hold");
+  await expect.poll(async () => new Set(await off())).toEqual(new Set([0]));
+});
+
 test("tips come with the keyboard as well", async ({ page, studio }) => {
   await studio.choose(F);
   await studio.way("Press");

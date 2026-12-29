@@ -148,7 +148,7 @@
   background: var(--fill-4);
   scrollbar-width: none;
 }
-.v-lab .layers li {
+.v-lab .layers li:not(.pill) {
   position: relative;
   flex: none;
 }
