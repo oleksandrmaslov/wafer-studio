@@ -1,14 +1,26 @@
 #!/usr/bin/env python3
 # Copyright 2026 Oleksandr Maslov
 # SPDX-License-Identifier: MIT
-"""Starts a simulated keyboard, presses its keys and talks to it like Studio."""
+"""Starts a simulated keyboard, presses its keys and talks to it like Studio.
+
+On its own it hands the keyboard to another program, one JSON per line:
+
+    python3 keyboard.py PROGRAM FLASH [--erase]
+
+    it says    {"studio": "base64"}   what the keyboard sends to Studio
+               {"log": "text"}        what the firmware says
+    it takes   {"studio": "base64"}, {"press": [row, column]}, {"release": [row, column]}
+"""
 
 from __future__ import annotations
 
+import base64
+import json
 import os
 import re
 import select
 import subprocess
+import sys
 import threading
 import time
 import tty
@@ -101,3 +113,37 @@ class Keyboard:
 
     def __exit__(self, *_: object) -> None:
         self.close()
+
+
+def hand_over(program: str, flash: str, erase: bool) -> None:
+    def say(**what: object) -> None:
+        print(json.dumps(what), flush=True)
+
+    with Keyboard(program, flash, erase) as keyboard:
+        said = 0
+        orders = b""
+        while keyboard.process.poll() is None:
+            ready, _, _ = select.select([sys.stdin.fileno(), keyboard._studio], [], [], 0.05)
+            if keyboard._studio in ready:
+                data = os.read(keyboard._studio, 4096)
+                say(studio=base64.b64encode(data).decode())
+            if sys.stdin.fileno() in ready:
+                more = os.read(sys.stdin.fileno(), 65536)
+                if not more:
+                    return
+                *lines, orders = (orders + more).split(b"\n")
+                for line in lines:
+                    order = json.loads(line)
+                    if "studio" in order:
+                        os.write(keyboard._studio, base64.b64decode(order["studio"]))
+                    if "press" in order:
+                        keyboard.press(*order["press"])
+                    if "release" in order:
+                        keyboard.release(*order["release"])
+            for line in keyboard.log[said:]:
+                say(log=line)
+                said += 1
+
+
+if __name__ == "__main__":
+    hand_over(sys.argv[1], sys.argv[2], "--erase" in sys.argv)

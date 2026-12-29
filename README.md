@@ -136,13 +136,16 @@ npm ci
 npm run dev
 ```
 
-Checks that must pass:
+Checks that must pass. [Actions](.github/workflows/ci.yml) runs them for every pull
+request, and before the site or a release goes out:
 
 ```sh
-npx tsc --noEmit
-npx eslint src --max-warnings 0
-npx prettier --write .
-npm run build
+npm run types
+npm run lint
+npm run format     # npx prettier --write . repairs it
+npm test           # the parts on their own
+npm run e2e        # the whole app in a browser, see e2e/README.md
+npm run look       # signs of a generated interface
 ```
 
 `design.html` shows the design system live.
@@ -186,6 +189,7 @@ and redeploy the site.
 | [`DESIGN.md`](./DESIGN.md)                           | The design system: film, movement, surfaces, words         |
 | [`UX.md`](./UX.md)                                   | How it works: the scenarios and what happens on the screen |
 | [`protocol/`](./protocol/README.md)                  | What the protocol can do, where it ends, and the addition  |
+| [`e2e/`](./e2e/README.md)                            | Tests of the whole app, also with real ZMK                 |
 | [`LAYOUTS.md`](./LAYOUTS.md)                         | What people actually build on these keyboards              |
 | [`PROTOCOL_PROVENANCE.md`](./PROTOCOL_PROVENANCE.md) | Pinned protocol versions                                   |
 

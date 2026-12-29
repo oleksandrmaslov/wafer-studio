@@ -1,0 +1,201 @@
+# Everything that has to be right before a change goes in. The site and the release
+# run the same jobs first, so nothing gets out that did not pass here.
+name: Tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+  # From pages.yml and release.yml.
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A newer push to the same pull request makes the older run pointless.
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE: 22
+
+jobs:
+  code:
+    name: Types, style, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE }}
+          cache: npm
+      - run: npm ci
+      - run: npm run types
+      - run: npm run lint
+        if: ${{ !cancelled() }}
+      - run: npm run format
+        if: ${{ !cancelled() }}
+      - run: npm test
+        if: ${{ !cancelled() }}
+      - run: npm run build
+        env:
+          VITE_BASE_PATH: ./
+      - name: The relay for chats on the web
+        env:
+          WAFER_RELAY: http://127.0.0.1:8787
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          (cd assistants/relay && npx --yes wrangler@4.177.0 dev --port 8787) &
+          curl --retry 60 --retry-delay 1 --retry-connrefused -so /dev/null "$WAFER_RELAY"
+          node --test assistants/test/relay.test.mjs
+      - name: The files for Claude and ChatGPT
+        run: node assistants/build.mjs
+      # To try a pull request: unpack it, and `npx serve` in that folder.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: dist
+          retention-days: 7
+
+  browser:
+    name: Browser (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {
+              name: "Chrome 1/3",
+              get: chromium,
+              run: "--project=chrome --shard=1/3",
+            }
+          - {
+              name: "Chrome 2/3",
+              get: chromium,
+              run: "--project=chrome --shard=2/3",
+            }
+          - {
+              name: "Chrome 3/3",
+              get: chromium,
+              run: "--project=chrome --shard=3/3",
+            }
+          - { name: "Firefox", get: firefox, run: "--project=firefox" }
+          - { name: "Safari", get: webkit, run: "--project=safari" }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE }}
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.get }}
+      - run: npx playwright test ${{ matrix.run }}
+      - &report # Pictures, and every step of what went wrong.
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: report-${{ strategy.job-index }}-${{ github.job }}
+          path: playwright-report
+          retention-days: 14
+
+  zmk:
+    name: Real ZMK
+    # Studio talks to the firmware itself, which runs as a program here.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      WAFER_ZMK: /home/runner/zmk
+      WAFER_ZMK_BUILDS: /home/runner/keyboards
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE }}
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: What ZMK needs to build
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends \
+            device-tree-compiler gcc-multilib ninja-build
+          pip install --quiet west
+      - uses: actions/cache@v6
+        with:
+          path: ${{ env.WAFER_ZMK }}
+          key: zmk-${{ hashFiles('protocol/simulator/setup.sh') }}
+      - run: protocol/simulator/setup.sh "$WAFER_ZMK"
+      - name: Build the keyboards
+        working-directory: protocol/simulator
+        run: |
+          ./build.sh "$WAFER_ZMK" "$WAFER_ZMK_BUILDS/plain" plain
+          ./build.sh "$WAFER_ZMK" "$WAFER_ZMK_BUILDS/official" corne
+          ./build.sh "$WAFER_ZMK" "$WAFER_ZMK_BUILDS/module" corne module
+      - name: The protocol
+        run: |
+          python3 protocol/simulator/test.py \
+            "$WAFER_ZMK_BUILDS/module/zephyr/zmk.exe" \
+            "$WAFER_ZMK_BUILDS/official/zephyr/zmk.exe" \
+            "$WAFER_ZMK/modules/msgs/zmk-studio-messages"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Studio with a keyboard
+        run: npx playwright test --project=zmk
+      - *report
+
+  desktop:
+    name: Desktop app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy libappindicator3-dev librsvg2-dev libudev-dev \
+            libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+      # Tauri wants the folder with the page. The page has its own tests.
+      - run: mkdir -p dist
+      - run: cargo test --locked
+        working-directory: src-tauri
+
+  look:
+    name: Signs of a generated interface
+    # Finds the look: gradients on text, side stripes, cards in cards, weak contrast.
+    # The words are checked in e2e/words.spec.ts.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE }}
+      - run: npm run look -- --github
+
+  passed:
+    # The one name to require in the branch rules.
+    name: All tests passed
+    if: ${{ always() }}
+    needs: [code, browser, zmk, desktop, look]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: '[ "$RESULTS" = "success success success success success" ]'
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

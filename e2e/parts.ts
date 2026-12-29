@@ -1,0 +1,105 @@
+// Copyright 2026 Oleksandr Maslov
+// SPDX-License-Identifier: Apache-2.0
+
+import {
+  expect,
+  test as base,
+  type Locator,
+  type Page,
+} from "@playwright/test";
+
+/** Studio, the way a person sees it: a board, layers above it, a panel. */
+export class Studio {
+  readonly panel: Locator;
+  readonly layers: Locator;
+  readonly save: Locator;
+  readonly message: Locator;
+  /** Everything the page complained about. Every test ends with none. */
+  readonly errors: string[] = [];
+
+  constructor(readonly page: Page) {
+    this.panel = page.locator(".dock");
+    this.layers = page.locator(".layers");
+    this.save = page.locator(".save");
+    this.message = page.locator(".snack-place");
+    page.on("pageerror", (error) => this.errors.push(String(error)));
+    page.on("console", (message) => {
+      if (message.type() !== "error") return;
+      // Signs of other chatbots, and answers of the stand-ins that are no error.
+      if (/Failed to load resource|ERR_/.test(message.text())) return;
+      this.errors.push(message.text());
+    });
+  }
+
+  /** Opens one of the demo keyboards. */
+  async open(board = "corne", query = "") {
+    await this.page.goto(`?demo=${board}${query}`);
+    await expect(this.key(0)).toBeVisible();
+  }
+
+  key = (position: number) =>
+    this.page.locator(`.board [data-key="${position}"]`);
+  /** What the key says. While it turns over it has two faces. */
+  face = (position: number) =>
+    this.key(position).locator(".face:not([data-old])");
+  /** What ZMK calls what the chosen key does. */
+  get code() {
+    return this.panel.locator(".head code");
+  }
+  get changedKeys() {
+    return this.page.locator(".board .film[data-edge]");
+  }
+  layer = (name: string) => this.layers.locator(".layer", { hasText: name });
+  button = (name: string | RegExp) => this.panel.getByRole("button", { name });
+  tile = (name: string) => this.panel.locator(`.tile[aria-label="${name}"]`);
+
+  /** What kind of thing the key does, and how. */
+  family = (name: string) =>
+    this.panel.locator(".families").getByRole("tab", { name }).click();
+  way = (name: string) =>
+    this.panel.locator(".ways").getByRole("radio", { name }).click();
+  room = (name: "Layers" | "Firmware" | "Changes") =>
+    this.panel.locator(".rooms").getByRole("tab", { name }).click();
+
+  async choose(position: number) {
+    await this.key(position).click();
+    await expect(this.panel.locator(".families")).toBeVisible();
+  }
+  async undo(times = 1) {
+    for (let time = 0; time < times; time++) {
+      await this.page.keyboard.press("Control+z");
+    }
+  }
+  async isSaved() {
+    await expect(this.save).toHaveText(/^All saved/);
+    await expect(this.changedKeys).toHaveCount(0);
+  }
+  /** Opens the page of a ready-made layer. */
+  async startLayer(title: string) {
+    await this.panel
+      .locator(".purposes button")
+      .filter({ has: this.page.getByText(title, { exact: true }) })
+      .click();
+    await expect(this.panel.locator(".new-layer")).toBeVisible();
+  }
+  /** Clicks something and reads the file that comes. */
+  async download(click: () => Promise<void>) {
+    const waiting = this.page.waitForEvent("download");
+    await click();
+    const file = await waiting;
+    const { readFile } = await import("node:fs/promises");
+    return {
+      name: file.suggestedFilename(),
+      text: await readFile(await file.path(), "utf8"),
+    };
+  }
+}
+
+export const test = base.extend<{ studio: Studio }>({
+  studio: async ({ page }, use) => {
+    const studio = new Studio(page);
+    await use(studio);
+    expect(studio.errors, "errors in the page").toEqual([]);
+  },
+});
+export { expect };

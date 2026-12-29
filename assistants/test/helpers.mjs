@@ -66,9 +66,12 @@ export const until = async (test, ms = 5000) => {
 };
 
 export class Chat {
+  /** Arguments for the server, or `{ ports, env }` and then the arguments. */
   constructor(...args) {
+    const { ports = PORTS.join(), env = {} } =
+      typeof args[0] === "object" ? args.shift() : {};
     this.child = spawn(process.execPath, [SERVER, ...args], {
-      env: { ...process.env, WAFER_STUDIO_PORTS: PORTS.join() },
+      env: { ...process.env, WAFER_STUDIO_PORTS: ports, ...env },
     });
     this.replies = [];
     this.waiting = new Map();

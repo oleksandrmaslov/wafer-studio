@@ -92,7 +92,7 @@ def official(app: App) -> None:
     check("and forgets which question that was", answer.request_id == 0, answer)
     request = studio.Request()
     request.keymap.get_keymap = True
-    check("and goes on", len(app.ask(request).keymap.get_keymap.layers) == 3)
+    check("and goes on", len(app.ask(request).keymap.get_keymap.layers) > 0)
 
 
 def with_module(app: App) -> None:

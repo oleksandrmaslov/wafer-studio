@@ -33,20 +33,20 @@ consumed unmodified. One question goes beyond it, see `protocol/README.md`.
 
 ## Modified files without an in-file header
 
-| File | Change |
-| --- | --- |
-| `index.html` | Retitled to Wafer Studio; Wafer icon, description, canonical/social metadata and structured data added. |
-| `download.html` | Retitled and re-described for Wafer Studio desktop builds. |
-| `design.html` | Added; entry point for the Wafer design-system page, which has no upstream equivalent. |
-| `package.json` | Version and dependency set adjusted for the Wafer build. |
-| `src-tauri/tauri.conf.json` | `productName`, `mainBinaryName`, `identifier`, window title, copyright, publisher, license metadata and bundled `resources` changed for Wafer Studio. Identifier moved from `dev.zmk.studio` to `io.github.oleksandrmaslov.wafer-studio`. |
-| `src-tauri/Cargo.toml` | Version and dependency versions adjusted. |
-| `.github/workflows/pages.yml` | Rewritten to deploy this fork to GitHub Pages. |
-| `.github/workflows/release-please.yml` | Release token and action version changed for this repository. |
-| `.github/workflows/release.yml` | Added; drafts a release first, then fills it from a runner matrix. |
-| `NOTICE` | Wafer Studio attribution prepended. The upstream ZMK Studio notice is retained verbatim below it. |
-| `tailwind.config.js` | Extended with the Wafer design tokens. |
-| `src/boards/boards.json`, `src/studio/model/zmkKeys.json` | Added; written by `scripts/build-boards.py` from ZMK (MIT). |
+| File                                                      | Change                                                                                                                                                                                                                                    |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`                                              | Retitled to Wafer Studio; Wafer icon, description, canonical/social metadata and structured data added.                                                                                                                                   |
+| `download.html`                                           | Retitled and re-described for Wafer Studio desktop builds.                                                                                                                                                                                |
+| `design.html`                                             | Added; entry point for the Wafer design-system page, which has no upstream equivalent.                                                                                                                                                    |
+| `package.json`                                            | Version and dependency set adjusted for the Wafer build.                                                                                                                                                                                  |
+| `src-tauri/tauri.conf.json`                               | `productName`, `mainBinaryName`, `identifier`, window title, copyright, publisher, license metadata and bundled `resources` changed for Wafer Studio. Identifier moved from `dev.zmk.studio` to `io.github.oleksandrmaslov.wafer-studio`. |
+| `src-tauri/Cargo.toml`                                    | Version and dependency versions adjusted.                                                                                                                                                                                                 |
+| `.github/workflows/pages.yml`                             | Rewritten to deploy this fork to GitHub Pages.                                                                                                                                                                                            |
+| `.github/workflows/release-please.yml`                    | Release token and action version changed for this repository.                                                                                                                                                                             |
+| `.github/workflows/release.yml`                           | Added; drafts a release first, then fills it from a runner matrix.                                                                                                                                                                        |
+| `NOTICE`                                                  | Wafer Studio attribution prepended. The upstream ZMK Studio notice is retained verbatim below it.                                                                                                                                         |
+| `tailwind.config.js`                                      | Extended with the Wafer design tokens.                                                                                                                                                                                                    |
+| `src/boards/boards.json`, `src/studio/model/zmkKeys.json` | Added; written by `scripts/build-boards.py` from ZMK (MIT).                                                                                                                                                                               |
 
 ## Substantive source changes
 
@@ -111,6 +111,9 @@ dialogs, their stories) was removed. What it did is done by `src/studio/`:
   of the editing model.
 - `src/rpc/mockTransport.ts`, `mockFixtures.ts` — a keyboard that only exists in
   the browser. It refuses what the real firmware refuses.
+- `e2e/`, `playwright.config.ts`, `vitest.config.ts`, `.github/workflows/ci.yml` — the
+  tests.
+- `src/NotFoundPage.tsx`, `404.html` — the page for a wrong address.
 - `src/WaferMark.tsx`, `src/design.tsx` — branding and the design-system page.
 
 ## Trademarks

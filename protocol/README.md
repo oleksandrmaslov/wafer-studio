@@ -168,28 +168,22 @@ else, and what a side does not know it leaves out.
 `simulator/` is a small keyboard that runs real ZMK as a program on Linux. Its keys and
 its Studio connection are two serial ports. ZMK itself is not patched for it.
 
-In a [ZMK workspace](https://zmk.dev/docs/development/local-toolchain/setup) that has the
-messages from above, with `STUDIO` as the folder of this repository:
+It needs git, CMake, Ninja, dtc, gcc-multilib, Python and west. The first script gets ZMK
+into a folder, the second one builds a keyboard there:
 
 ```sh
-west build -s app -d build/module -b native_sim//zmk_test_mock -- \
-  -DZMK_CONFIG=$STUDIO/protocol/simulator/corne \
-  -DDTS_EXTRA_CPPFLAGS=-DZMK_BEHAVIORS_KEEP_ALL \
-  "-DZMK_EXTRA_MODULES=$STUDIO;$STUDIO/protocol/simulator"
-```
-
-Build it a second time into `build/official` without `$STUDIO;` and with the official
-messages, then:
-
-```sh
-pip install grpcio-tools
-python3 simulator/test.py build/module/zephyr/zmk.exe build/official/zephyr/zmk.exe \
-  modules/msgs/zmk-studio-messages
+simulator/setup.sh ~/zmk
+simulator/build.sh ~/zmk ~/keyboards/official simulator/corne
+simulator/build.sh ~/zmk ~/keyboards/module simulator/corne module
+python3 simulator/test.py ~/keyboards/module/zephyr/zmk.exe \
+  ~/keyboards/official/zephyr/zmk.exe ~/zmk/modules/msgs/zmk-studio-messages
 ```
 
 It checks that official ZMK answers and goes on, that a locked keyboard tells nothing,
 that every text arrives whole and unchanged, that the layers are right while keys are
 held, and that the official protocol works next to all of it.
+
+Studio itself is tested with these keyboards too, see [`e2e/`](../e2e/README.md).
 
 ## Licence
 

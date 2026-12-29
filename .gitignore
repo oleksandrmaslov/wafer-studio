@@ -63,3 +63,9 @@ GEMINI.md
 
 # Python
 __pycache__/
+
+# Playwright
+dist-e2e/
+blob-report/
+playwright-report/
+test-results/
