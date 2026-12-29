@@ -4,16 +4,16 @@
 import { makeProgram, OXIDE, RINGS, uploadRow } from "./oxide";
 
 /*
- * The living film: the accent of Studio, as in the launch film.
+ * The living wafer: the accent of Studio, as in the launch film. What it is made
+ * of stands in oxide.ts.
  *
- * A thin layer of oxide on silicon, and every bit of thickness has its own
- * colour. There is one film, as large as the window, with long bands that sweep
- * over it. It flows slowly, follows the pointer like a wafer you tilt, moves on
- * with every layer, and a touch sends a ring through it.
+ * There is one of it, as large as the window. It flows slowly, follows the
+ * pointer like a wafer you tilt, moves on with every layer, and a touch sends a
+ * ring through it that turns the dies on its way.
  *
- * What wears it is a die: a piece cut out of that film, with a side that catches
- * the light. Under words the colour is deep enough for white. A die that turns
- * over runs through all its colours.
+ * A key that wears it is one die. Everything else is a window onto the wafer.
+ * Both have a side that catches the light. Under words the colour is deep enough
+ * for white.
  *
  * Everything that wears it is drawn in one go into one picture, and each takes
  * its piece. Nothing runs while nothing wears it, or while the window is hidden.
@@ -48,20 +48,27 @@ const FRAGMENT = `
 in vec2 at;
 flat in vec4 vPlace;  // middle in the window, width, height
 flat in vec4 vWords;  // middle, half width, half height. Nothing written: 0
-flat in vec4 vLook;   // corner, turned by, phase of a die, free of words
+flat in vec4 vLook;   // corner, turned by, how far over, 1 free + 2 a key + 4 only a rim
 out vec4 color;
 ${OXIDE}
 void main(){
   float c = cos(vLook.y), s = sin(vLook.y);
   vec2 p = vPlace.xy + mat2(c, s, -s, c) * at;
-  float glow, t = filmAt(p, glow) + vLook.z, light = lightAt(p);
+  bool isFree = mod(vLook.w, 2.) > .5, isKey = mod(vLook.w, 4.) > 1.5, isPlain = vLook.w > 3.5;
+
+  // A key is one die. Everything else is a window onto the wafer.
+  Die die = dieAt(p);
+  if (isKey) die = Die(floor(vPlace.xy / 24.), at + vPlace.zw * .5, vPlace.zw, 0.);
+  die.turned = vLook.z;
 
   float small = min(vPlace.z, vPlace.w), free = 1.;
-  if (vLook.w < .5) {
+  if (!isFree) {
     float away = max(box(at - vWords.xy, vWords.zw + 2., 4.), 0.);
-    free = smoothstep(0., max(small * 2., 150.), away);
+    free = smoothstep(0., max(small * 1.6, 90.), away);
   }
-  vec3 film = shine(t, free, light, glow);
+  float light;
+  vec3 film = waferAt(p, die, free, 0., isPlain ? 0. : 1., light);
+  if (!isKey && !isPlain) film = streets(film, die, free, light);
 
   vec2 half_ = vPlace.zw * .5, e = vec2(.75, 0.);
   float d = box(at, half_, vLook.x);
@@ -74,8 +81,10 @@ void main(){
 export interface WearOptions {
   /** Where it says something, in CSS pixels from the middle of the canvas. */
   words?: () => Words | undefined;
-  /** Without words: an edge, or a die that turns over. */
+  /** Nothing is written on it. */
   isFree?: boolean;
+  /** Only the rim shows, and what is built on a die is too fine for that. */
+  isRim?: boolean;
   /** A die shifts the colour, each by its own amount. */
   isDie?: boolean;
 }
@@ -94,6 +103,8 @@ interface Wearer extends WearOptions {
   since: number;
   /** Each die has its own thickness. */
   own: number;
+  /** A key of the board or a small one in a list. */
+  isKey: boolean;
   size?: { w: number; h: number; radius: number; angle: number; words?: Words };
   measured: number;
 }
@@ -145,6 +156,7 @@ class Engine {
         context,
         since: performance.now(),
         own: Math.random(),
+        isKey: canvas.closest("[data-key], .cap") !== null,
         measured: 0,
       });
     }
@@ -193,11 +205,33 @@ class Engine {
       alpha: false,
       powerPreference: "low-power",
     });
-    const program = gl && makeProgram(gl, VERTEX, FRAGMENT);
-    if (!gl || !program) {
+    if (!gl || !this.setUp(gl)) {
       this.giveUp();
       return false;
     }
+    // The chip was needed elsewhere, or went to sleep. The still film behind the
+    // canvases takes over until it is back.
+    sheet.addEventListener("webglcontextlost", (event) => {
+      event.preventDefault();
+      this.giveUp();
+    });
+    sheet.addEventListener("webglcontextrestored", () => {
+      if (!this.setUp(gl)) return;
+      this.broken = false;
+      this.wearers.forEach(({ canvas }) => (canvas.hidden = false));
+      this.start();
+    });
+    this.gl = gl;
+    this.sheet = sheet;
+    this.listen();
+    return true;
+  }
+
+  private setUp(gl: WebGL2RenderingContext): boolean {
+    const program = makeProgram(gl, VERTEX, FRAGMENT);
+    if (!program) return false;
+    this.program = program;
+    this.places.clear();
     gl.useProgram(program);
     uploadRow(gl);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -221,12 +255,10 @@ class Engine {
       );
       gl.vertexAttribDivisor(part + 1, 1);
     }
-    // The still film behind the canvases takes over when the chip gives up.
-    sheet.addEventListener("webglcontextlost", () => this.giveUp());
-    this.gl = gl;
-    this.program = program;
-    this.sheet = sheet;
+    return true;
+  }
 
+  private listen() {
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     this.still = calm.matches;
     calm.addEventListener("change", () => {
@@ -243,7 +275,6 @@ class Engine {
     );
     document.addEventListener("visibilitychange", () => this.start());
     window.addEventListener("resize", () => this.start());
-    return true;
   }
 
   private giveUp() {
@@ -254,7 +285,7 @@ class Engine {
   private step = (now: number) => {
     this.frame = 0;
     if (this.wearers.size + this.guests.size === 0) return;
-    if (document.hidden || !this.gl) return;
+    if (document.hidden || !this.gl || this.broken) return;
     this.frame = requestAnimationFrame(this.step);
     const since = this.last ? now - this.last : 33;
     this.rings = this.rings.filter(({ at }) => now - at < 1600);
@@ -323,7 +354,10 @@ class Engine {
         w / 2,
       ),
       angle: (angle * Math.PI) / 180,
-      words: wearer.isFree || wearer.isDie ? undefined : wearer.words?.(),
+      words:
+        wearer.isFree || wearer.isRim || wearer.isDie
+          ? undefined
+          : wearer.words?.(),
     };
     return wearer.size;
   }
@@ -406,7 +440,9 @@ class Engine {
           size.radius,
           size.angle,
           phase,
-          wearer.isFree || wearer.isDie ? 1 : 0,
+          (wearer.isFree || wearer.isRim || wearer.isDie ? 1 : 0) +
+            (wearer.isKey ? 2 : 0) +
+            (wearer.isRim ? 4 : 0),
         ],
       });
       x += w;

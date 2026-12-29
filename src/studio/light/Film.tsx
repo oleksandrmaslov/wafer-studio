@@ -32,7 +32,8 @@ export function Film({
     const element = canvas.current;
     if (!element) return undefined;
     return film.wear(element, {
-      isFree: edge || free,
+      isFree: free,
+      isRim: edge,
       isDie: die,
       words: () => findWords(element, where.current?.()),
     });

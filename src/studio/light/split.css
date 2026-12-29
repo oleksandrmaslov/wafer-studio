@@ -27,6 +27,9 @@
   height: 100%;
   inset: 0;
 }
+.split > canvas:not([data-drawn]) {
+  visibility: hidden;
+}
 .split-side {
   display: flex;
   min-width: 0;

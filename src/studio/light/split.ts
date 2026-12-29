@@ -23,7 +23,6 @@ out vec4 color;
 ${OXIDE}
 void main(){
   vec2 p = place.xy + at, half_ = place.zw * .5;
-  float glow, t = filmAt(p, glow), light = lightAt(p);
 
   // From here the gap always goes from top to bottom.
   vec2 a = along > .5 ? at.yx * vec2(1., -1.) : at, h = along > .5 ? half_.yx : half_;
@@ -48,13 +47,17 @@ void main(){
   }
 
   float away = min(box(at - left_.xy, left_.zw, 8.), box(at - right_.xy, right_.zw, 8.));
-  float free = smoothstep(-20., 200., away);
+  float free = smoothstep(-20., 170., away);
+  // Around words the oxide is gone, and with it the noise.
+  float bare = smoothstep(112., 6., away + (hash(floor(p / DIE)) - .5) * 60.);
   // How bright the light is here. It wanders, and runs while something is going on.
   float wave = .72 + .28 * sin(down * 3.1 - time * .7);
   wave = mix(wave, .35 + 1.1 * exp(-pow(fract(down - time * .55) - .5, 2.) * 22.), busy);
   wave *= run;
 
-  vec3 c = shine(t, free, light, glow);
+  float light;
+  Die die = dieAt(p);
+  vec3 c = streets(waferAt(p, die, free, bare, 1., light), die, free, light);
   float near = exp(-max(-slit, 0.) / 70.) * wave;
   c += vec3(1., .8, .56) * near * near * .3 * mix(.35, 1., free);
   c = edgeOf(c, -d, normal, light);
@@ -97,7 +100,8 @@ export function drawSplit(
     depth: false,
     powerPreference: "low-power",
   });
-  const program = gl && makeProgram(gl, VERTEX, FRAGMENT);
+  const program =
+    gl && !gl.isContextLost() && makeProgram(gl, VERTEX, FRAGMENT);
   if (!gl || !program) return undefined;
   gl.useProgram(program);
   uploadRow(gl);
@@ -118,6 +122,13 @@ export function drawSplit(
   };
   const start = performance.now();
   let busy = 0;
+
+  // Without the chip the still film behind it shows.
+  const lost = () => {
+    delete canvas.dataset.drawn;
+    stop();
+  };
+  canvas.addEventListener("webglcontextlost", lost);
 
   const stop = film.join((now, dt, isStill) => {
     const box = canvas.getBoundingClientRect();
@@ -177,8 +188,14 @@ export function drawSplit(
     canvas.dataset.drawn = "";
   });
   return () => {
+    canvas.removeEventListener("webglcontextlost", lost);
     stop();
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    // React may put it on again at once, and a lost canvas stays white.
+    window.setTimeout(() => {
+      if (!canvas.isConnected) {
+        gl.getExtension("WEBGL_lose_context")?.loseContext();
+      }
+    });
   };
 }
 
