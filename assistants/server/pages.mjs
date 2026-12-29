@@ -14,7 +14,7 @@
 
 /** For somebody who has never set this up. The model reads it and says it. */
 export const NOBODY = `Wafer Studio is not connected to this chat. Ask the person to:
-1. Open Wafer Studio: https://oleksandrmaslov.github.io/wafer-studio/ in Chrome or Edge, or the desktop app.
+1. Open Wafer Studio: https://oleksandrmaslov.github.io/wafer-studio/ in Chrome, Edge or Firefox, or the desktop app.
 2. Connect the keyboard there.
 3. Open Ask, pick this app under "The app you chat in", and press "Let it in".
 Then try again. Nothing has to be restarted.`;

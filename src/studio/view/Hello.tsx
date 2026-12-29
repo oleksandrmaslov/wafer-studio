@@ -211,7 +211,7 @@ export function Hello({
                             onUse: () => open(cable),
                           }
                         : {
-                            text: "Needs Chrome, Edge or the desktop app",
+                            text: "Needs Chrome, Edge, Firefox or the desktop app",
                             href: DOWNLOAD,
                           })}
                     />
@@ -329,7 +329,7 @@ function say(now: {
   return {
     big: "Edit any keyboard that runs ZMK Studio.",
     small: !now.canConnect
-      ? "This browser can't reach a keyboard. Chrome, Edge and the desktop app can."
+      ? "This browser can't reach a keyboard. Chrome, Edge, Firefox and the desktop app can."
       : now.wentAway
         ? "Nothing was opened."
         : undefined,
@@ -401,7 +401,7 @@ function CopyAddress() {
         )
       }
       title={isCopied ? "Address copied" : "Copy this address"}
-      text="And open it in Chrome or Edge"
+      text="And open it in Chrome, Edge or Firefox"
       onUse={() => copy(window.location.href)}
     />
   );

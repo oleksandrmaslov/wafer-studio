@@ -61,10 +61,10 @@ finished keyboard.
 
 ## Connecting
 
-|           | Browser          | Desktop app |
-| --------- | ---------------- | ----------- |
-| USB       | ✅ Chrome / Edge | ✅          |
-| Bluetooth | Linux only       | ✅          |
+|           | Browser                    | Desktop app |
+| --------- | -------------------------- | ----------- |
+| USB       | ✅ Chrome / Edge / Firefox | ✅          |
+| Bluetooth | Linux only                 | ✅          |
 
 Browsers expose Web Bluetooth for this on Linux only, which is the entire reason
 the desktop build exists. Over USB the web version does everything the desktop

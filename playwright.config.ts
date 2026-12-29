@@ -51,7 +51,7 @@ export default defineConfig({
   },
   projects: [
     { name: "chrome", testIgnore: /zmk\//, use: chrome },
-    // These cannot reach a keyboard, and have to say so.
+    // Firefox has a cable since version 151. Safari has none, and has to say so.
     {
       name: "firefox",
       testMatch: /start\.spec/,

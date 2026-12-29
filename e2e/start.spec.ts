@@ -11,7 +11,7 @@ test("the start screen says how to connect, or why not", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Edit any keyboard that runs ZMK Studio.",
   );
-  if (browserName === "chromium") {
+  if (browserName !== "webkit") {
     await expect(
       page.getByRole("button", { name: "Connect by cable" }),
     ).toBeEnabled();
