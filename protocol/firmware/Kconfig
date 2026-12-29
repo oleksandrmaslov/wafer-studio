@@ -1,0 +1,49 @@
+# Copyright 2026 Oleksandr Maslov
+# SPDX-License-Identifier: MIT
+
+menuconfig ZMK_WAFER_PROTOCOL
+    bool "Tell Studio about the whole devicetree"
+    default y
+    depends on ZMK_STUDIO_RPC
+    select ZMK_LOW_PRIORITY_WORK_QUEUE
+    help
+      The firmware carries its own .keymap, its .conf and the devicetree that
+      came out of them. An app that is unlocked can read them, so it knows the
+      macros, combos and timings that ZMK Studio does not tell.
+
+if ZMK_WAFER_PROTOCOL
+
+config ZMK_WAFER_PROTOCOL_SOURCE
+    bool "Carry the .keymap and the .conf as they were written"
+    default y
+    help
+      Leave it out when a comment or a name in them is nobody's business. What
+      a macro types is in the devicetree as well, see the next option.
+
+config ZMK_WAFER_PROTOCOL_TREE
+    bool "Carry the devicetree of ZMK"
+    default y
+    help
+      Without both of them an app knows as much as before. That is the right
+      choice for a keyboard with a password in a macro that others can unlock.
+
+config ZMK_WAFER_PROTOCOL_PIECE_SIZE
+    int "The most bytes in one answer"
+    default 128
+    range 32 1024
+
+endif
+
+# A fork of ZMK that has custom Studio subsystems defines these two as well, and
+# then they are the same options.
+if ZMK_STUDIO_RPC
+
+config ZMK_STUDIO_RPC_CUSTOM_SUBSYSTEM_IDENTIFIER_MAX_LEN
+    int "Longest name of a custom subsystem"
+    default 32
+
+config ZMK_STUDIO_RPC_CUSTOM_SUBSYSTEM_REQUEST_PAYLOAD_MAX_BYTES
+    int "The most bytes in one custom request"
+    default 64
+
+endif

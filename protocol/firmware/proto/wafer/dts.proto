@@ -1,0 +1,118 @@
+// Copyright 2026 Oleksandr Maslov
+// SPDX-License-Identifier: MIT
+
+// What a keyboard says about its own devicetree. One message goes into the
+// payload of zmk.custom.CallRequest, CallResponse or CustomNotification, for the
+// subsystem with the identifier "wafer__dts". See ../../README.md.
+//
+// Rules for everybody who changes this file:
+// - A number that was used once is never used for something else.
+// - What a side does not know it leaves out, and the other one goes on without.
+
+syntax = "proto3";
+
+package wafer.dts;
+
+message Request {
+  oneof request_type {
+    Hello hello = 1;
+    Read read = 2;
+    Watch watch = 3;
+  }
+  // For changing the devicetree of a running keyboard.
+  reserved 10 to 19;
+}
+
+message Response {
+  oneof response_type {
+    Problem problem = 1;
+    About about = 2;
+    Piece piece = 3;
+    Layers layers = 4;
+  }
+  reserved 10 to 19;
+}
+
+message Notification {
+  oneof notification_type {
+    Layers layers = 1;
+  }
+}
+
+// ---- What is there ----------------------------------------------------------
+
+message Hello {
+  // The newest version that the app speaks.
+  uint32 version = 1;
+}
+
+message About {
+  uint32 version = 1;
+  repeated Document documents = 2;
+  // The most bytes in one Piece.
+  uint32 piece_size = 3;
+  // Can say which layers are on.
+  bool can_watch = 4;
+}
+
+enum Kind {
+  // The .keymap, as somebody wrote it.
+  KEYMAP = 0;
+  // The .conf.
+  CONF = 1;
+  // The devicetree that came out of it: every node of ZMK with all of its
+  // properties, macros resolved, as devicetree source again.
+  TREE = 2;
+}
+
+enum Packing {
+  PLAIN = 0;
+  GZIP = 1;
+}
+
+message Document {
+  Kind kind = 1;
+  string name = 2;
+  Packing packing = 3;
+  // In flash, that is how many bytes there are to read.
+  uint32 size = 4;
+  // Of these bytes (IEEE). The same number, the same text: no need to read again.
+  uint32 crc32 = 5;
+}
+
+// ---- Reading ----------------------------------------------------------------
+
+message Read {
+  // The place in About.documents.
+  uint32 document = 1;
+  uint32 from = 2;
+}
+
+message Piece {
+  uint32 document = 1;
+  uint32 from = 2;
+  bytes data = 3;
+}
+
+// ---- What happens right now -------------------------------------------------
+
+// Answered with Layers. With `layers` there is a Notification for each change
+// until the keyboard is locked again or this is taken back.
+message Watch {
+  bool layers = 1;
+}
+
+message Layers {
+  // One bit for each layer id, as in zmk.keymap.Layer.
+  uint32 on = 1;
+  // The one that counts, the topmost of them.
+  uint32 top = 2;
+}
+
+message Problem {
+  enum Code {
+    UNKNOWN_REQUEST = 0;
+    NOT_THERE = 1;
+  }
+  Code code = 1;
+}

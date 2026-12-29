@@ -1,0 +1,18 @@
+# Copyright 2026 Oleksandr Maslov
+# SPDX-License-Identifier: MIT
+
+description: |
+  A matrix that is pressed over a serial port. A line of text is one event:
+  "+2 5" presses row 2, column 5, and "-2 5" lets it go.
+
+compatible: "wafer,kscan-port"
+
+properties:
+  keys:
+    type: phandle
+    required: true
+    description: The port with the key presses
+  studio:
+    type: phandle
+    required: true
+    description: The port that Studio connects to

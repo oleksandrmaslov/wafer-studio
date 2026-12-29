@@ -60,3 +60,6 @@ GEMINI.md
 # Scratch space for agent-driven visual checks — a throwaway browser profile
 # and whatever screenshots a session captured.
 .tmp-visual-qa/
+
+# Python
+__pycache__/

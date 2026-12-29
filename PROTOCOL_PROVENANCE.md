@@ -18,3 +18,7 @@ The published package contains generated protobuf code but omits that submodule
 SHA from its package metadata. Before protocol-sensitive snapshots, diagnostics,
 or exports ship, compare the generated client types with the pinned messages
 commit and update both pins together.
+
+The addition in `protocol/` is separate from these pins. Its envelope is field 100 of
+`cormoran/zmk-studio-messages` at commit `89b81d2e587fce807b668dff2a6967a40beef421`
+(MIT). Its own messages are in `protocol/firmware/proto/wafer/dts.proto`.

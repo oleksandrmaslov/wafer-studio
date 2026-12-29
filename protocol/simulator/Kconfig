@@ -1,0 +1,8 @@
+# Copyright 2026 Oleksandr Maslov
+# SPDX-License-Identifier: MIT
+
+config WAFER_SIMULATOR
+    bool "Keys and the Studio connection over the ports of the simulated board"
+    default y
+    depends on ARCH_POSIX && DT_HAS_WAFER_KSCAN_PORT_ENABLED && ZMK_STUDIO_RPC
+    select KSCAN
