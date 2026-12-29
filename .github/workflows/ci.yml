@@ -129,22 +129,17 @@ jobs:
           sudo apt-get install -qy --no-install-recommends \
             device-tree-compiler gcc-multilib ninja-build
           pip install --quiet west
-      - uses: actions/cache@v6
-        with:
-          path: ${{ env.WAFER_ZMK }}
-          key: zmk-${{ hashFiles('protocol/simulator/setup.sh') }}
       - run: protocol/simulator/setup.sh "$WAFER_ZMK"
       - name: Build the keyboards
         working-directory: protocol/simulator
         run: |
           ./build.sh "$WAFER_ZMK" "$WAFER_ZMK_BUILDS/plain" plain
-          ./build.sh "$WAFER_ZMK" "$WAFER_ZMK_BUILDS/official" corne
           ./build.sh "$WAFER_ZMK" "$WAFER_ZMK_BUILDS/module" corne module
       - name: The protocol
         run: |
           python3 protocol/simulator/test.py \
             "$WAFER_ZMK_BUILDS/module/zephyr/zmk.exe" \
-            "$WAFER_ZMK_BUILDS/official/zephyr/zmk.exe" \
+            "$WAFER_ZMK_BUILDS/plain/zephyr/zmk.exe" \
             "$WAFER_ZMK/modules/msgs/zmk-studio-messages"
       - run: npm ci
       - run: npx playwright install --with-deps chromium

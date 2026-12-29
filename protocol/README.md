@@ -173,10 +173,10 @@ into a folder, the second one builds a keyboard there:
 
 ```sh
 simulator/setup.sh ~/zmk
-simulator/build.sh ~/zmk ~/keyboards/official simulator/corne
+simulator/build.sh ~/zmk ~/keyboards/plain simulator/plain
 simulator/build.sh ~/zmk ~/keyboards/module simulator/corne module
 python3 simulator/test.py ~/keyboards/module/zephyr/zmk.exe \
-  ~/keyboards/official/zephyr/zmk.exe ~/zmk/modules/msgs/zmk-studio-messages
+  ~/keyboards/plain/zephyr/zmk.exe ~/zmk/modules/msgs/zmk-studio-messages
 ```
 
 It checks that official ZMK answers and goes on, that a locked keyboard tells nothing,

@@ -20,5 +20,7 @@ fi
 cd "$folder"
 git checkout --quiet "$ZMK"
 [ -d .west ] || west init -l app
-west update --narrow --fetch-opt=--filter=blob:none --quiet
+# Without the parts for real chips, which are most of it.
+west config manifest.project-filter -- "-.*,+zephyr,+lvgl,+nanopb,+zmk-studio-messages"
+west --quiet update --narrow --fetch-opt=--filter=blob:none
 python3 -m pip install --quiet -r zephyr/scripts/requirements-base.txt grpcio-tools
