@@ -181,6 +181,9 @@ export function usageForCode(code: string): number | undefined {
  * "row" share one. The tolerance is half a key height.
  */
 export function readingOrder(layout: PhysicalLayout): number[] {
+  const declared = declaredRows(layout);
+  if (declared) return declared.flat();
+
   const keys = layout.keys.map((key, index) => ({
     index,
     x: key.x,
@@ -228,6 +231,40 @@ export function readingOrder(layout: PhysicalLayout): number[] {
   return rows.flatMap((row) =>
     [...row].sort((left, right) => left.x - right.x).map(({ index }) => index),
   );
+}
+
+/**
+ * The rows as the firmware lists them, when that list reads like a page.
+ *
+ * Geometry alone fails on strongly staggered boards. On a WAFER the outer
+ * column sits 1.8 keys lower than the middle one, so Q is level with S and any
+ * rule that sorts by height puts it into the wrong row. But a keymap is a text
+ * people write by hand, row by row, so nearly every board already declares its
+ * keys in reading order: x climbs along a row and jumps back at the next one.
+ *
+ * The list is only trusted when it looks like that: a few long rows, each one
+ * lower than the one before. Anything else falls back to geometry.
+ */
+export function declaredRows(layout: PhysicalLayout): number[][] | undefined {
+  const { keys } = layout;
+  if (keys.length < 6) return undefined;
+
+  const rows: number[][] = [];
+  keys.forEach((key, index) => {
+    const row = rows[rows.length - 1];
+    const previous = index > 0 ? keys[index - 1] : undefined;
+    if (row && previous && key.x > previous.x) row.push(index);
+    else rows.push([index]);
+  });
+
+  if (rows.length > 9 || keys.length / rows.length < 4) return undefined;
+  const heights = rows.map(
+    (row) => row.reduce((sum, index) => sum + keys[index].y, 0) / row.length,
+  );
+  const falling = heights.every(
+    (height, index) => index === 0 || height > heights[index - 1],
+  );
+  return falling ? rows : undefined;
 }
 
 /**

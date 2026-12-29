@@ -1,0 +1,20 @@
+{
+  "name": "wafer-studio",
+  "displayName": "Wafer Studio",
+  "version": "0.0.0",
+  "description": "Change the keymap of your ZMK keyboard by talking about it. Works with the keyboard that is open in Wafer Studio.",
+  "author": {
+    "name": "Oleksandr Maslov",
+    "url": "https://github.com/oleksandrmaslov"
+  },
+  "homepage": "https://oleksandrmaslov.github.io/wafer-studio/",
+  "repository": "https://github.com/oleksandrmaslov/wafer-studio",
+  "license": "Apache-2.0",
+  "keywords": ["zmk", "keyboard", "keymap"],
+  "mcpServers": {
+    "wafer-studio": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/index.mjs"]
+    }
+  }
+}

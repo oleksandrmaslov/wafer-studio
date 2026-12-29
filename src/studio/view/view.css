@@ -1,0 +1,1604 @@
+/* Copyright 2026 Oleksandr Maslov. SPDX-License-Identifier: Apache-2.0 */
+
+/*
+ * The layout.
+ *
+ *   bar 64    mark, keyboard, find            undo redo try save
+ *   canvas    layers above, the keyboard in the middle, nothing else
+ *   panel     388 wide, 12 from the edges, everything inside 16 from its edge
+ *
+ * Corners are nested: panel 32, inside it 16, inside that 12.
+ */
+.v-lab {
+  --bar: 64px;
+  --panel: 388px;
+  --edge: 12px;
+  --pad: 16px;
+  --gap: 6px;
+  /* On a tall window the layers come down towards the keyboard. */
+  --air: clamp(0px, (100dvh - 720px) / 3, 84px);
+
+  --key: light-dark(#101012, #2c2c2f);
+  --key-over: light-dark(#34343a, #3d3d42);
+  --key-sub: #b0b0b9;
+  --through: light-dark(#e6e7eb, #1b1b1e);
+  --through-over: light-dark(#d9dade, #252529);
+
+  display: grid;
+  grid-template: var(--bar) minmax(0, 1fr) / minmax(0, 1fr) calc(
+      var(--panel) + var(--edge)
+    );
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* ---- The bar ---------------------------------------------------------------- */
+.v-lab .top {
+  display: flex;
+  grid-area: 1 / 1 / 2 / 3;
+  align-items: center;
+  gap: 4px;
+  padding: 0 var(--edge) 0 24px;
+}
+.v-lab .mark {
+  display: flex;
+  margin-right: 8px;
+}
+.v-lab .name {
+  gap: 4px;
+  padding: 0 10px 0 12px;
+  font-size: 16px;
+}
+.v-lab .name svg {
+  color: var(--label-2);
+  transition: rotate 160ms var(--out);
+}
+.v-lab .name[aria-expanded="true"] {
+  background: var(--fill-4);
+}
+.v-lab .name[aria-expanded="true"] > svg {
+  rotate: 180deg;
+}
+.v-lab .find {
+  width: 200px;
+  margin-left: 8px;
+}
+.v-lab .top-end {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.v-lab .top-end > [data-kind="tinted"] {
+  margin: 0 4px;
+}
+.v-lab .save {
+  min-width: 124px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.v-lab .save[data-state="waits"] {
+  background: none;
+  box-shadow: none;
+  color: var(--on-film);
+}
+.v-lab .save:disabled {
+  background: none;
+  color: var(--label-2);
+}
+.v-lab .save .short {
+  display: none;
+}
+.v-lab .save > span:last-child {
+  animation: lab-rise var(--spring-die-ms, 300ms) var(--spring-die, ease-out);
+}
+.v-lab .save[data-state="saved"] > svg {
+  animation: lab-check var(--spring-die-ms, 300ms) var(--spring-die, ease-out);
+}
+@keyframes lab-rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes lab-check {
+  from {
+    scale: 0;
+    rotate: -40deg;
+  }
+}
+.v-lab .spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  border-top-color: currentcolor;
+  animation: lab-spin 700ms linear infinite;
+}
+@keyframes lab-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* ---- The canvas ---------------------------------------------------------------- */
+.v-lab main {
+  display: grid;
+  grid-area: 2 / 1;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  position: relative;
+  min-width: 0;
+}
+.v-lab .layers {
+  display: flex;
+  max-width: calc(100% - 48px);
+  align-items: center;
+  gap: 4px;
+  justify-self: center;
+  padding-top: calc(12px + var(--air));
+}
+.v-lab .layers > ol {
+  position: relative;
+  display: flex;
+  isolation: isolate;
+  overflow: auto hidden;
+  min-width: 0;
+  padding: 4px;
+  border-radius: var(--round);
+  background: var(--fill-4);
+  scrollbar-width: none;
+}
+.v-lab .layers li {
+  position: relative;
+  flex: none;
+}
+.v-lab .layer {
+  display: flex;
+  height: 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border-radius: var(--round);
+  font-size: 16px;
+  white-space: nowrap;
+  transition: background-color 120ms;
+}
+.v-lab .layer:not([data-open]) {
+  color: var(--label-2);
+}
+.v-lab .layer:active {
+  scale: 0.96;
+}
+.v-lab .layer:not([data-open]):hover {
+  background: var(--fill-4);
+  color: var(--label);
+}
+.v-lab .layer[data-open] {
+  color: var(--on-film);
+}
+.v-lab .layer[data-open] kbd {
+  border-color: rgb(255 255 255 / 0.36);
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+.v-lab .layer > svg {
+  width: 30px;
+  height: 12px;
+}
+.v-lab .layer > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentcolor;
+}
+.v-lab .layer > .look,
+.v-lab .look {
+  background: var(--look);
+}
+.v-lab .layer input {
+  width: 116px;
+  outline: 0;
+}
+.v-lab .layer:focus-within:has(input) {
+  outline: 2px solid var(--on-film);
+  outline-offset: -3px;
+}
+.v-lab li[data-carried] {
+  opacity: 0.4;
+}
+.v-lab li[data-over]::after {
+  position: absolute;
+  z-index: 1;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--label);
+  content: "";
+  inset: 6px auto 6px -1px;
+}
+.v-lab li[data-over="after"]::after {
+  inset: 6px -1px 6px auto;
+}
+
+/* ---- The keyboard ---------------------------------------------------------------- */
+.v-lab .stage {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  margin: 16px 28px calc(72px + var(--air) * 0.7);
+  place-items: center;
+  touch-action: none;
+}
+.v-lab .board {
+  position: relative;
+}
+.v-lab .key {
+  position: absolute;
+  display: grid;
+  top: calc(var(--y) * var(--u));
+  left: calc(var(--x) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  color: #ffffff;
+  isolation: isolate;
+  outline: 0 !important;
+  place-items: center;
+  rotate: var(--r, 0deg);
+  touch-action: none;
+  transform-origin: var(--ox, 50%) var(--oy, 50%);
+}
+.v-lab .cap-body {
+  --edge-width: max(2px, calc(4 * var(--u)));
+
+  position: absolute;
+  z-index: -1;
+  border-radius: calc(15 * var(--u));
+  background: var(--key);
+  inset: calc(3 * var(--u));
+  isolation: isolate;
+  transition: scale var(--spring-key-ms, 240ms) var(--spring-key, ease-out);
+}
+/* It gives a little under the finger and comes back on its own. */
+.v-lab .key:active .cap-body {
+  scale: 0.92;
+  transition-duration: 50ms;
+}
+.v-lab .cap-body > .film {
+  z-index: 0;
+}
+.v-lab .key[data-selected] .film {
+  animation: lab-wear 260ms var(--out);
+}
+@keyframes lab-wear {
+  from {
+    clip-path: circle(0);
+  }
+  to {
+    clip-path: circle(75%);
+  }
+}
+/* A key is a die. When it changes it turns over, and on the way it shows the
+   film on its back. */
+.v-lab .turned {
+  position: absolute;
+  z-index: 1;
+  border-radius: inherit;
+  inset: 0;
+  opacity: 0;
+}
+.v-lab .turned > .film {
+  background: none;
+}
+.v-lab .face {
+  backface-visibility: hidden;
+  display: flex;
+  max-width: calc(88 * var(--u));
+  flex-direction: column;
+  align-items: center;
+  grid-area: 1 / 1;
+  pointer-events: none;
+  text-align: center;
+}
+.v-lab .face .main {
+  font-size: max(var(--least, 11px), calc(var(--fs) * var(--u) * 1.04));
+  line-height: 1.1;
+}
+.v-lab .face[data-char] .main {
+  font-size: calc(35 * var(--u));
+  line-height: 1;
+}
+.v-lab .face[data-char][data-sub] .main {
+  font-size: calc(31 * var(--u));
+}
+.v-lab .face .sub {
+  margin-top: calc(4 * var(--u));
+  color: var(--key-sub);
+  font-size: max(10.5px, calc(var(--ss) * var(--u)));
+  line-height: 1.15;
+}
+/* Keys the size of a fingertip or less: one word, as big as it fits. The panel
+   says the rest. */
+.v-lab .board[data-small] {
+  --least: 6px;
+}
+.v-lab .board[data-small] .face .sub {
+  display: none;
+}
+.v-lab .key:hover .cap-body {
+  background-color: var(--key-over);
+}
+
+/* See-through: a place, not a key. */
+.v-lab .key:is([data-through], [data-none]) {
+  color: var(--label-2);
+}
+.v-lab .key:is([data-through], [data-none]) .cap-body {
+  background: var(--through);
+}
+.v-lab .key:is([data-through], [data-none]):hover .cap-body {
+  background: var(--through-over);
+}
+.v-lab .key[data-through] .sub {
+  color: inherit;
+}
+
+/* Chosen: the whole film. */
+.v-lab .key[data-selected] {
+  z-index: 1;
+  color: var(--on-film);
+}
+.v-lab .key[data-selected] .sub {
+  color: var(--on-film-2);
+}
+
+/* Not there yet, only a proposal: it wears the film, the rest steps back. */
+.v-lab [data-preview] .key[data-changed] {
+  color: var(--on-film);
+}
+.v-lab [data-preview] .key[data-changed] .sub {
+  color: var(--on-film-2);
+}
+.v-lab [data-preview] .key:not([data-changed]) .cap-body {
+  opacity: 0.32;
+}
+.v-lab [data-preview] .key:not([data-changed]) .face {
+  opacity: 0.4;
+}
+
+/* Saved: light runs down the gap between the halves, and from there the edges
+   go. It is the cut from the film. */
+.v-lab .cut {
+  position: absolute;
+  top: -5%;
+  bottom: -5%;
+  left: 50%;
+  width: calc(12 * var(--u));
+  border-radius: 99px;
+  margin-left: calc(-6 * var(--u));
+  background: #050609;
+  pointer-events: none;
+  transform-origin: 50% 0;
+  animation: lab-cut 1100ms both;
+}
+.v-lab .cut::after {
+  position: absolute;
+  border-radius: inherit;
+  background: var(--light);
+  box-shadow:
+    0 0 6px var(--light),
+    0 0 22px rgb(255 214 160 / 0.7);
+  content: "";
+  inset: calc(4 * var(--u)) calc(50% - 1px);
+}
+@keyframes lab-cut {
+  from {
+    scale: 1 0;
+    animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1);
+  }
+  32% {
+    scale: 1 1;
+  }
+  70% {
+    opacity: 1;
+    scale: 1 1;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4);
+  }
+  to {
+    opacity: 0;
+    scale: 0 1;
+  }
+}
+/* The edge goes, in the order of the light. */
+.v-lab .key[data-drying] .film {
+  animation: lab-dry 420ms linear both;
+  animation-delay: calc(180ms + var(--far, 0) * 320ms);
+}
+@keyframes lab-dry {
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.v-lab .key:is([data-drop], :focus-visible) .cap-body {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--label);
+}
+
+/* Your real keyboard is doing this, or we are listening to it. */
+.v-lab .key[data-live] {
+  color: #101012;
+}
+.v-lab .key[data-live] .cap-body {
+  background: var(--melt) !important;
+  animation: lab-wait 1.1s var(--out) infinite alternate;
+}
+.v-lab .key[data-live] .film {
+  display: none;
+}
+.v-lab .key[data-live] .sub {
+  color: inherit;
+}
+@keyframes lab-wait {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 0.93;
+  }
+}
+
+/* Found: this one, while you hold those. */
+.v-lab .board[data-searching] .key:not([data-lit], [data-via]) {
+  color: var(--label-3);
+}
+.v-lab .board[data-searching] .key:not([data-lit], [data-via]) .cap-body {
+  background: var(--through);
+}
+.v-lab .board[data-searching] .key:not([data-lit], [data-via]) .sub {
+  color: inherit;
+}
+.v-lab .key[data-lit] {
+  color: #101012;
+}
+.v-lab .key[data-lit] .cap-body {
+  background: var(--look) !important;
+}
+.v-lab .key[data-lit] .sub {
+  color: inherit;
+}
+.v-lab .key[data-via] .cap-body {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 5px var(--look);
+}
+.v-lab .board[data-placing] .key {
+  cursor: copy;
+}
+.v-lab .marquee {
+  position: absolute;
+  z-index: 2;
+  border: 1.5px solid var(--label);
+  border-radius: 6px;
+  background: var(--fill-4);
+  pointer-events: none;
+}
+.v-lab .carried {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  translate: -50% -50%;
+}
+.v-lab .carried .cap {
+  width: auto;
+  min-width: 60px;
+  height: 60px;
+  padding: 0 10px;
+  border-radius: var(--r-m);
+  animation: lab-lift var(--spring-key-ms, 240ms) var(--spring-key, ease-out);
+  box-shadow: var(--shadow-l);
+  color: var(--on-film);
+  font-size: 16px;
+  line-height: 18px;
+}
+@keyframes lab-lift {
+  from {
+    scale: 0.8;
+  }
+}
+
+/* ---- Messages, under the keyboard ------------------------------------------------ */
+.v-lab .snack-place {
+  position: absolute;
+  display: flex;
+  bottom: 20px;
+  left: 0;
+  width: 100%;
+  justify-content: center;
+  padding: 0 28px;
+  pointer-events: none;
+}
+.v-lab .snackbar {
+  display: flex;
+  min-height: 48px;
+  max-width: 640px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 6px 20px;
+  border-radius: 24px;
+  animation: lab-snack var(--spring-die-ms, 300ms) var(--spring-die, ease-out);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-xs);
+  pointer-events: auto;
+}
+.v-lab .snackbar:not(:has(.button)) {
+  padding-right: 20px;
+}
+@keyframes lab-snack {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+
+/* ---- The panel ------------------------------------------------------------------- */
+.v-lab .dock {
+  display: flex;
+  grid-area: 2 / 2;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  margin: 0 var(--edge) var(--edge) 0;
+  padding: var(--pad) var(--pad) 0;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.v-lab .head {
+  display: flex;
+  height: 48px;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.v-lab .head > div {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  padding-left: 8px;
+}
+.v-lab .head[data-layer] > div,
+.v-lab .head > div:first-child {
+  padding-left: 4px;
+}
+.v-lab .head b {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-lab .head span:not(.cap, .cap *) {
+  display: flex;
+  overflow: hidden;
+  gap: 8px;
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.v-lab code {
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+
+/* What kind of thing. Always all of them, whatever the firmware has. */
+.v-lab .families,
+.v-lab .rooms,
+.v-lab .halves {
+  display: flex;
+  flex: none;
+  padding: 4px;
+  border-radius: var(--r-l);
+  background: var(--fill-4);
+}
+.v-lab :is(.families, .rooms, .halves) > button {
+  min-width: 0;
+  flex: 1 1 0;
+  border-radius: var(--r-m);
+}
+.v-lab .families > button {
+  display: grid;
+  height: 48px;
+  align-content: center;
+  gap: 2px;
+  color: var(--label-2);
+  font-size: 12px;
+  line-height: 16px;
+  place-items: center;
+}
+.v-lab .families > [aria-selected="true"] {
+  color: var(--label);
+}
+.v-lab .families > button:hover {
+  color: var(--label);
+}
+.v-lab .families > [data-empty]:not([aria-selected="true"]) {
+  color: var(--label-3);
+}
+/* This keyboard has none of these. The panel says why, so it stays readable. */
+.v-lab .families > [data-empty]:not([aria-selected="true"]) svg {
+  opacity: 0.4;
+}
+.v-lab .families > button:active svg {
+  scale: 0.8;
+}
+.v-lab .families svg {
+  transition:
+    scale var(--spring-key-ms, 240ms) var(--spring-key, ease-out),
+    opacity 120ms;
+}
+.v-lab .rooms > button {
+  height: 40px;
+  color: var(--label-2);
+}
+.v-lab .rooms > [aria-selected="true"] {
+  color: var(--label);
+}
+
+/* How it works: the picture says it, the words confirm it. */
+.v-lab .ways {
+  display: grid;
+  flex: none;
+  gap: 4px;
+  margin-top: 8px;
+  grid-template-columns: repeat(4, 1fr);
+}
+.v-lab .way {
+  display: grid;
+  height: 60px;
+  align-content: center;
+  gap: 6px;
+  border-radius: var(--r-m);
+  color: var(--label-2);
+  font-size: 13px;
+  line-height: 16px;
+  place-items: center;
+  transition: color 120ms;
+}
+.v-lab .way:not(:disabled):hover {
+  color: var(--label);
+}
+.v-lab .way:disabled {
+  color: var(--label-3);
+}
+.v-lab .way[aria-checked="true"] {
+  color: var(--label);
+}
+.v-lab .ways > .pill {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--label);
+}
+.v-lab .singles {
+  display: grid;
+  gap: 4px;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, 1fr);
+}
+.v-lab .singles .way {
+  display: flex;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.v-lab .ways[data-list] {
+  grid-template-columns: 1fr;
+  gap: 2px;
+}
+.v-lab .ways[data-list] .way {
+  height: 54px;
+  gap: 16px;
+  grid-template-columns: 40px 1fr;
+  justify-items: start;
+  padding: 0 12px;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+}
+.v-lab .way small {
+  display: block;
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+}
+.v-lab .way:disabled small {
+  color: inherit;
+}
+
+.v-lab .halves {
+  margin-top: 8px;
+}
+.v-lab .halves > button {
+  display: grid;
+  height: 48px;
+  align-content: center;
+  padding: 0 12px;
+  text-align: left;
+}
+.v-lab .halves span {
+  color: var(--label-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+.v-lab .halves b {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-lab .halves b[data-empty] {
+  color: var(--label-2);
+}
+
+.v-lab .narrow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding-top: 12px;
+}
+.v-lab .narrow + .narrow {
+  padding-top: 6px;
+}
+.v-lab .filter {
+  min-width: 0;
+  flex: 1;
+}
+.v-lab .listen {
+  padding: 0 12px 0 16px;
+}
+.v-lab .listen[data-live] {
+  background: var(--melt);
+  color: #101012;
+}
+.v-lab .chords {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0 2px;
+}
+.v-lab .chords > span {
+  flex: 1;
+  color: var(--label-2);
+  font-size: 13px;
+}
+.v-lab .rail {
+  display: flex;
+  width: calc(100% + 12px);
+  flex: none;
+  justify-content: space-between;
+  margin: 0 -6px;
+}
+.v-lab .rail button {
+  height: 30px;
+  padding: 0 6px;
+  border-radius: var(--round);
+  color: var(--label-2);
+  font-size: 13px;
+}
+.v-lab .rail button:not(:disabled):hover {
+  color: var(--label);
+}
+.v-lab .rail [aria-current] {
+  color: var(--label);
+}
+.v-lab .rail button:disabled {
+  color: var(--label-3);
+}
+
+.v-lab .scroll {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden auto;
+  margin: 0 calc(var(--pad) * -1);
+  padding: 0 var(--pad) 20px;
+  mask-image: linear-gradient(
+    transparent 0,
+    #000 0 calc(100% - 20px),
+    transparent
+  );
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.v-lab .scroll h3 {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  height: 36px;
+  background: var(--surface);
+  line-height: 36px;
+}
+.v-lab .families + .scroll {
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.v-lab .scroll section {
+  padding-bottom: 8px;
+}
+.v-lab .scroll h4 {
+  height: 32px;
+  color: var(--label-2);
+  font-size: 13px;
+  line-height: 32px;
+}
+.v-lab :is(.grid, .choice) {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.v-lab .line {
+  display: flex;
+  gap: 4px;
+}
+.v-lab .line + .line {
+  margin-top: 4px;
+}
+.v-lab .lines[data-centred] .line {
+  justify-content: center;
+}
+.v-lab .line .tile {
+  width: calc((100% - (var(--count) - 1) * 4px) / var(--count));
+  height: 38px;
+  flex: none;
+  border-radius: 9px;
+}
+.v-lab :is(.tile, .choice > button) {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-m);
+  background: var(--fill-4);
+  font-size: 13px;
+  line-height: 16px;
+  text-align: center;
+  transition:
+    background-color 120ms,
+    scale var(--spring-key-ms, 240ms) var(--spring-key, ease-out);
+}
+.v-lab .choice > button {
+  grid-column: span 2;
+}
+.v-lab .tile[data-char] {
+  font-size: 15px;
+}
+/* With Ctrl switched on, every one of them is a Ctrl + something. */
+.v-lab .scroll[data-chord] .tile:not([aria-pressed="true"]) {
+  background: var(--fill-1);
+}
+.v-lab .tile[data-span="2"] {
+  grid-column: span 2;
+}
+.v-lab .tile[data-span="3"] {
+  grid-column: span 3;
+}
+.v-lab :is(.tile, .choice > button):not(:disabled):hover {
+  background: var(--fill-1);
+}
+.v-lab :is(.tile, .choice > button):disabled {
+  color: var(--label-3);
+}
+/* The film lies under it, see Pill. */
+.v-lab .tile[aria-pressed="true"] {
+  background: none !important;
+  color: var(--on-film) !important;
+}
+.v-lab .choice > [aria-checked="true"] {
+  background: var(--inverted) !important;
+  color: var(--on-inverted);
+}
+.v-lab .tile:active:not(:disabled) {
+  scale: 0.94;
+  transition-duration: 50ms;
+}
+.v-lab .look {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+}
+.v-lab .tile > .look {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+.v-lab .tile[data-wide] {
+  height: 48px;
+  justify-content: space-between;
+  padding: 0 14px;
+  font-size: 15px;
+}
+.v-lab .tile > small {
+  color: var(--label-2);
+  font-size: 13px;
+}
+.v-lab .tile[aria-pressed="true"] > small {
+  color: inherit;
+}
+.v-lab .tile[data-two] {
+  height: 60px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+}
+.v-lab input.tile {
+  height: 40px;
+  padding: 0 14px;
+  cursor: text;
+  font-size: 14px;
+  text-align: left;
+}
+.v-lab input.tile::placeholder {
+  color: var(--label-2);
+  opacity: 1;
+}
+.v-lab .hands {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+  padding-top: 8px;
+}
+.v-lab .hands .tile {
+  width: 100%;
+  margin-bottom: var(--gap);
+}
+.v-lab .none {
+  padding-top: 16px;
+  color: var(--label-2);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+
+.v-lab .credit {
+  padding: 12px 0 8px;
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.v-lab .tools {
+  display: grid;
+  flex: none;
+  margin: 0 -8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  grid-template-columns: repeat(4, 1fr);
+}
+.v-lab .tools > button {
+  display: flex;
+  height: 60px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: var(--r-l);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  transition: background-color 120ms;
+}
+.v-lab .tools > button:not(:disabled):hover {
+  background: var(--fill-4);
+}
+.v-lab .tools > button:disabled {
+  color: var(--label-3);
+}
+.v-lab .tools > [aria-pressed="true"] {
+  background: var(--fill-3);
+}
+.v-lab .tools > button:active:not(:disabled) svg {
+  scale: 0.8;
+}
+.v-lab .tools svg {
+  transition: scale var(--spring-key-ms, 240ms) var(--spring-key, ease-out);
+}
+
+/* ---- Keys in the panel: the board, small ----------------------------------------- */
+.v-lab .cap {
+  display: flex;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--key);
+  color: #ffffff;
+  font-size: 11.5px;
+  letter-spacing: -0.01em;
+  line-height: 13px;
+  text-align: center;
+}
+.v-lab .cap[data-char] {
+  font-size: 15px;
+}
+.v-lab .cap {
+  position: relative;
+  isolation: isolate;
+}
+.v-lab .cap[data-film],
+.v-lab .cap[data-film] small {
+  color: var(--on-film);
+}
+.v-lab .cap small {
+  color: var(--key-sub);
+  font-size: 11px;
+  line-height: 13px;
+}
+.v-lab .cap[data-film] small {
+  color: inherit;
+}
+.v-lab .cap[data-large] {
+  width: 48px;
+  height: 48px;
+  border-radius: 9px;
+}
+.v-lab .cap[data-large][data-char] {
+  font-size: 20px;
+  line-height: 22px;
+}
+.v-lab .cap[data-empty] {
+  background: var(--through);
+  color: var(--label-2);
+}
+
+/* ---- Sets --------------------------------------------------------------------------- */
+.v-lab .sets {
+  padding-top: 8px;
+}
+.v-lab .sets > li {
+  border-radius: var(--r-l);
+}
+.v-lab .set {
+  display: grid;
+  width: 100%;
+  height: 56px;
+  align-items: center;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  padding: 0 10px;
+  border-radius: var(--r-l);
+  font-size: 15px;
+  text-align: left;
+  transition: background-color 120ms;
+}
+.v-lab .set .caps {
+  display: flex;
+  gap: 4px;
+}
+.v-lab .sets > li:not([data-open]) .set:hover {
+  background: var(--fill-4);
+}
+.v-lab .sets [data-blocked] .set {
+  color: var(--label-2);
+}
+.v-lab .sets [data-blocked] .cap {
+  background: var(--through);
+  color: var(--label-2);
+}
+.v-lab .sets > [data-open] {
+  background: var(--fill-4);
+}
+.v-lab .options {
+  display: grid;
+  gap: 12px;
+  padding: 0 10px 10px;
+}
+.v-lab .options section {
+  padding: 0;
+}
+.v-lab .options p {
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+}
+.v-lab .options .choice > button {
+  background: var(--control);
+  box-shadow: var(--shadow-xs);
+}
+.v-lab .options [data-columns="1"] .choice > button {
+  grid-column: span 6;
+}
+.v-lab .options [data-columns="2"] .choice > button {
+  grid-column: span 3;
+}
+.v-lab .notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---- Changes and results ---------------------------------------------------------------- */
+.v-lab .all {
+  width: 100%;
+  margin-top: 12px;
+}
+.v-lab .changes li {
+  display: flex;
+  align-items: center;
+  margin: 0 -8px;
+  padding-right: 4px;
+  border-radius: var(--r-l);
+}
+.v-lab .changes li:hover,
+.v-lab .found > [aria-selected="true"] {
+  background: var(--fill-4);
+}
+.v-lab .change {
+  display: flex;
+  height: 60px;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  padding-left: 8px;
+  text-align: left;
+}
+.v-lab .change > svg {
+  color: var(--label-2);
+}
+.v-lab .change > span:last-child {
+  padding-left: 6px;
+}
+.v-lab .change .cap {
+  width: 48px;
+  height: 48px;
+  border-radius: 9px;
+}
+.v-lab .change .cap[data-char] {
+  font-size: 18px;
+  line-height: 20px;
+}
+.v-lab .change .cap small {
+  font-size: 11.5px;
+  line-height: 13px;
+}
+.v-lab .found > button {
+  display: grid;
+  width: calc(100% + 16px);
+  height: 52px;
+  align-items: center;
+  grid-template-columns: 36px 1fr auto;
+  gap: 12px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: var(--r-l);
+  text-align: left;
+}
+.v-lab .found .do {
+  display: grid;
+  height: 36px;
+  color: var(--label-2);
+  place-items: center;
+}
+
+/* ---- The file, tests, versions, paper -------------------------------------------------- */
+.v-lab .stack {
+  display: grid;
+  gap: var(--gap);
+}
+.v-lab .stack > h3,
+.v-lab .stack > p {
+  margin: 0;
+}
+.v-lab .stack > p {
+  padding-bottom: 8px;
+  color: var(--label-2);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+/* It arrived at the computer: the key joins the film for good. */
+.v-lab .key[data-heard] {
+  color: var(--on-film);
+}
+.v-lab .key[data-heard] .sub {
+  color: var(--on-film-2);
+}
+.v-lab .tape {
+  display: flex;
+  height: 48px;
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+  gap: 4px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.v-lab .tape .cap {
+  height: 44px;
+  min-width: 44px;
+  flex: none;
+  border-radius: 9px;
+  animation: lab-rise var(--spring-key-ms, 240ms) var(--spring-key, ease-out);
+}
+.v-lab .lesson {
+  padding: 8px 0 12px;
+  color: var(--label-2);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 36px;
+}
+.v-lab .lesson [data-done] {
+  color: var(--label);
+}
+.v-lab .lesson mark {
+  padding: 2px 4px;
+  border-radius: 8px;
+  background: var(--look);
+  color: #101012;
+}
+.v-lab .lesson mark[data-miss] {
+  background: var(--melt);
+}
+.v-lab .versions li {
+  display: flex;
+  align-items: center;
+  margin: 0 -8px;
+  border-radius: var(--r-l);
+}
+.v-lab .versions li:hover {
+  background: var(--fill-4);
+}
+.v-lab .version {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  grid-template-columns: 1fr auto;
+  padding: 8px 4px 8px 8px;
+  column-gap: 12px;
+  text-align: left;
+}
+.v-lab .version b {
+  font-weight: 500;
+}
+.v-lab .version span {
+  color: var(--label-2);
+  font-size: 13px;
+}
+.v-lab .version [data-end] {
+  align-self: center;
+  grid-area: 1 / 2 / 3 / 3;
+}
+.v-lab .advice li {
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 0;
+}
+.v-lab .advice li:hover {
+  background: none;
+}
+.v-lab .advice .look {
+  flex: none;
+  margin-top: 6px;
+}
+.v-lab .advice b {
+  font-weight: 500;
+}
+.v-lab .advice p {
+  color: var(--label-2);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.v-lab .advice .button {
+  margin-top: 8px;
+}
+.v-lab .paper {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px 24px 24px;
+  grid-row: 1 / 3;
+  place-items: center;
+}
+.v-lab .paper svg {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: calc(100dvh - 120px);
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 24px 48px -24px rgb(16 16 18 / 0.28);
+}
+@media print {
+  @page {
+    size: auto;
+    margin: 0;
+  }
+  .v-lab {
+    display: block;
+    height: auto;
+    background: none;
+  }
+  .v-lab > :not(main) {
+    display: none !important;
+  }
+  .v-lab .paper {
+    padding: 0;
+  }
+  .v-lab .paper svg {
+    width: 100vw;
+    max-height: 100vh;
+    border-radius: 0;
+    box-shadow: none;
+    print-color-adjust: exact;
+  }
+}
+
+/* ---- Small windows ---------------------------------------------------------------
+ *
+ * Under the width where a full board and the panel fit side by side, the panel
+ * goes under the keyboard. Nothing is left out, only hints for a keyboard that
+ * a phone does not have.
+ */
+@media (max-width: 1079px) and (min-width: 860px) and (orientation: landscape) {
+  .v-lab {
+    --panel: 340px;
+  }
+  .v-lab .stage {
+    margin-inline: 16px;
+  }
+}
+@media (max-width: 859px), (max-width: 1079px) and (orientation: portrait) {
+  .v-lab {
+    --air: 0px;
+    grid-template: var(--bar) clamp(220px, 40dvh, 440px) minmax(0, 1fr) / minmax(
+        0,
+        1fr
+      );
+  }
+  .v-lab .top {
+    grid-area: 1 / 1;
+  }
+  .v-lab .dock {
+    width: min(100% - 2 * var(--edge), 640px);
+    grid-area: 3 / 1;
+    justify-self: center;
+    margin-inline: 0;
+  }
+  .v-lab .layers {
+    padding-top: 0;
+  }
+  .v-lab .stage {
+    margin: 12px 16px;
+  }
+}
+@media (max-width: 639px) {
+  .v-lab {
+    --bar: 56px;
+    grid-template-rows: var(--bar) clamp(200px, 34dvh, 320px) minmax(0, 1fr);
+  }
+  .v-lab .find {
+    width: 36px;
+    margin-left: 0;
+    padding: 0 9px;
+    transition: width var(--spring-die-ms, 300ms) var(--spring-die, ease-out);
+  }
+  .v-lab .find:focus-within {
+    width: 140px;
+  }
+  .v-lab .find:not(:focus-within) input {
+    opacity: 0;
+  }
+  .v-lab .mark {
+    display: none;
+  }
+  .v-lab .top {
+    gap: 2px;
+    padding: 0 10px 0 4px;
+  }
+  .v-lab .top-end {
+    gap: 0;
+  }
+  .v-lab .name {
+    min-width: 56px;
+    flex: 0 1 auto;
+  }
+  .v-lab .name > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .v-lab .top > .button,
+  .v-lab .top-end > .button {
+    flex-shrink: 0;
+    padding-inline: 11px;
+  }
+  .v-lab .top > .name {
+    flex-shrink: 1;
+  }
+  .v-lab .save {
+    min-width: 40px;
+  }
+  .v-lab .save .long {
+    display: none;
+  }
+  .v-lab .save .short {
+    display: inline;
+  }
+  /* Try and Redo come when there is something to try or redo. */
+  .v-lab .top-end > .button:disabled:not(.save, [aria-label="Undo"]) {
+    display: none;
+  }
+  .v-lab .top kbd,
+  .v-lab .dock .listen kbd {
+    display: none;
+  }
+  .v-lab .layers {
+    max-width: calc(100% - 24px);
+  }
+}
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  .v-lab .button {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-lab *,
+  .v-lab *::before,
+  .v-lab *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ---- Mouse, computers, lights, and what people built -------------------------------- */
+.v-lab .tile.own {
+  width: 100%;
+  height: 48px;
+  justify-content: flex-start;
+  gap: 14px;
+  margin-bottom: var(--gap);
+  padding: 0 14px;
+  font-size: 14px;
+}
+.v-lab .pairs {
+  display: grid;
+  gap: var(--gap);
+  margin-top: var(--gap);
+}
+.v-lab .pair {
+  display: grid;
+  align-items: center;
+  gap: var(--gap);
+  grid-template-columns: 1fr 86px 86px;
+}
+.v-lab .range {
+  display: grid;
+  margin-top: 12px;
+  color: var(--label-2);
+  grid-template-columns: 1fr auto;
+}
+.v-lab .range[data-on] {
+  color: var(--label);
+}
+.v-lab .range > input {
+  height: 36px;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+  grid-column: 1 / -1;
+}
+.v-lab .range > input::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(
+    to right,
+    var(--label) calc(var(--at) * 100%),
+    var(--fill-1) 0
+  );
+}
+.v-lab .range > input::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  margin-top: -7px;
+  appearance: none;
+  border: 5px solid var(--label);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.v-lab .slots {
+  display: flex;
+  gap: 4px;
+  padding-bottom: 4px;
+}
+.v-lab .need,
+.v-lab .way-text {
+  display: grid;
+  gap: 12px;
+  padding: 16px 4px;
+  color: var(--label-2);
+  font-weight: 400;
+}
+.v-lab .code {
+  position: relative;
+  padding: 10px 44px 10px 14px;
+  border-radius: var(--r-m);
+  background: var(--fill-4);
+}
+.v-lab .code > span {
+  font-size: 12px;
+}
+.v-lab .code pre {
+  overflow-x: auto;
+  margin: 0;
+  color: var(--label);
+  font: 12px / 18px var(--mono);
+  user-select: text;
+}
+.v-lab .code .button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.v-lab .no-hold {
+  width: 100%;
+  margin-top: 12px;
+}
+
+/* ---- Locked ---------------------------------------------------------------------------- */
+.v-lab .locked {
+  color: var(--label-2);
+  font-weight: 400;
+}
+.v-lab .locked > svg {
+  margin: 24px 0 16px;
+  color: var(--label);
+}
+.v-lab .locked h2 {
+  margin: 0 0 8px;
+  color: var(--label);
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 30px;
+  text-wrap: balance;
+}
+.v-lab .locked p + p {
+  margin-top: 8px;
+}
+.v-lab .locked .need {
+  margin-top: 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+/* The tabs stay where they are, the layer comes under them. */
+.v-lab .rooms + .head {
+  margin-top: 12px;
+}

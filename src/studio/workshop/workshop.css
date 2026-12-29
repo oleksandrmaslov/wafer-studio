@@ -1,0 +1,1015 @@
+/* Copyright 2026 Oleksandr Maslov. SPDX-License-Identifier: Apache-2.0 */
+
+/*
+ * The workshop, in the panel of the editor: 356 wide, everything on the 4 px
+ * grid of kit.css. Colours, corners and springs come from there.
+ *   label      what you build
+ *   label 2    what it is called, and what it means
+ *   melt       the field is listening to your keyboard
+ *   film       the one choice that decides how a hold feels
+ */
+.w-shop {
+  display: contents;
+}
+.v-lab .w-shop :is(ol, p, h4, h5, b, small, i, textarea) {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  list-style: none;
+}
+.v-lab .w-shop :is(input, textarea) {
+  box-sizing: border-box;
+}
+.v-lab .w-shop small {
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+}
+.v-lab .w-shop code {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--label-2);
+  font-size: 12px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  user-select: text;
+  white-space: nowrap;
+}
+.v-lab .w-shop :is(textarea, .w-code, .w-doing, [role="slider"]):focus-visible {
+  outline: 2px solid var(--label);
+  outline-offset: 2px;
+}
+.v-lab .w-shop > .scroll {
+  animation: w-in 200ms var(--out);
+}
+@keyframes w-in {
+  from {
+    opacity: 0;
+    translate: 12px 0;
+  }
+}
+.v-lab .w-shop > .w-home {
+  animation-name: w-back;
+}
+@keyframes w-back {
+  from {
+    opacity: 0;
+    translate: -12px 0;
+  }
+}
+
+/* ---- The list ---------------------------------------------------------------- */
+.v-lab .w-home {
+  padding-top: 8px;
+}
+.v-lab .w-intro {
+  padding: 12px 4px 16px;
+}
+.v-lab .w-intro > b {
+  display: block;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 28px;
+}
+.v-lab .w-intro > p {
+  padding-top: 4px;
+  color: var(--label-2);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.v-lab .w-home h3 {
+  padding: 0 4px;
+}
+.v-lab .w-list button {
+  display: grid;
+  width: calc(100% + 16px);
+  min-height: 56px;
+  align-items: center;
+  gap: 16px;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  margin: 0 -8px;
+  padding: 8px 12px;
+  border-radius: var(--r-m);
+  text-align: left;
+  transition: background-color 120ms;
+}
+.v-lab .w-list button:hover {
+  background: var(--fill-4);
+}
+.v-lab .w-list button > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-lab .w-list small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-lab .w-starts button {
+  gap: 0 8px;
+  padding-left: 12px;
+}
+.v-lab .w-starts .gesture {
+  grid-row: span 2;
+  margin-right: 8px;
+}
+.v-lab .w-starts small:nth-of-type(1) {
+  color: var(--label-3);
+  font-size: 12px;
+}
+.v-lab .w-starts small:nth-of-type(2) {
+  grid-column: 2 / -1;
+}
+.v-lab .w-state {
+  display: flex;
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+.v-lab .w-state:is([data-state="open"], [data-state="changed"])::before {
+  width: 7px;
+  height: 7px;
+  align-self: center;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--look);
+  content: "";
+}
+
+/* ---- Into the keyboard ---------------------------------------------------------- */
+.v-lab .w-build {
+  margin: 8px 0 16px;
+  padding: 12px 12px 4px !important;
+  border-radius: var(--r-l);
+  background: var(--fill-4);
+}
+.v-lab .w-shop .w-build > h4 {
+  height: auto;
+  padding: 0 4px 8px;
+  color: var(--label);
+  font-size: 16px;
+  line-height: 24px;
+}
+.v-lab .w-build > ol {
+  counter-reset: step;
+}
+.v-lab .w-build > ol > li {
+  display: grid;
+  gap: 8px;
+  padding: 0 4px 12px 32px;
+  color: var(--label-2);
+  counter-increment: step;
+  font-weight: 400;
+  position: relative;
+  text-wrap: pretty;
+}
+.v-lab .w-build > ol > li::before {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--fill-3);
+  color: var(--label);
+  content: counter(step);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+}
+.v-lab .w-build code {
+  color: var(--label);
+}
+.v-lab .w-build .w-copy {
+  width: 100%;
+}
+.v-lab .w-put {
+  display: grid;
+  gap: 8px;
+  padding: 0 4px 14px 32px;
+}
+.v-lab .w-line {
+  display: grid;
+  align-items: center;
+  gap: 4px 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.v-lab .w-line > pre {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-s);
+  background: var(--fill-4);
+  color: var(--label);
+  grid-column: 1 / -1;
+  user-select: text;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.v-lab .w-line > .w-copy {
+  width: auto;
+  margin-right: -8px;
+  padding: 0 12px;
+}
+.v-lab .w-shop pre {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+/* ---- One of them ------------------------------------------------------------------- */
+.v-lab .w-head {
+  display: flex;
+  height: 48px;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 4px -4px 0;
+}
+.v-lab .w-head > span {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+.v-lab .w-head b {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-lab .w-head > .button:last-child {
+  color: var(--label-2);
+}
+.v-lab .w-form {
+  padding-top: 4px;
+}
+.v-lab .w-foot {
+  display: grid;
+  min-height: 72px;
+  flex: none;
+  align-items: center;
+  padding: 8px 0 16px;
+}
+.v-lab .w-foot > p {
+  padding: 0 4px;
+  color: var(--label-2);
+  font-weight: 400;
+  text-align: center;
+}
+.v-lab .w-part > h4 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+  color: var(--label);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.v-lab .w-shop h4 > small,
+.v-lab .w-shop .w-zmk,
+.v-lab .w-ms label > small {
+  overflow: hidden;
+  color: var(--label-3);
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+.v-lab .w-shop :is(.w-part, .w-more-in, .w-half, .w-form) > p {
+  padding: 6px 4px 4px;
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+.v-lab .w-name {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: var(--r-m);
+  background: var(--fill-4);
+  font-size: 15px;
+}
+.v-lab .w-name::placeholder {
+  color: var(--label-2);
+  opacity: 1;
+}
+
+/* ---- What it does --------------------------------------------------------------------- */
+.v-lab .w-doing {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: var(--r-m);
+  background: var(--fill-4);
+  font-size: 15px;
+  text-align: left;
+  transition: background-color 120ms;
+}
+.v-lab .w-doing:hover {
+  background: var(--fill-3);
+}
+.v-lab .w-doing:has(.cap) {
+  padding-left: 8px;
+}
+.v-lab .w-doing > span:not(.cap) {
+  overflow: hidden;
+  min-width: 0;
+  flex: 1 0 auto;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-lab .w-doing > code {
+  flex: 0 1 auto;
+}
+.v-lab .w-doing[data-empty] {
+  color: var(--label-2);
+}
+.v-lab .w-shop .cap {
+  display: inline-flex;
+  width: auto;
+  min-width: 32px;
+  height: 32px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0 7px;
+  border-radius: var(--r-s);
+  background: light-dark(#101012, #4b4b50);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.v-lab .w-finder {
+  overflow: hidden;
+  border-radius: var(--r-l);
+  background: var(--fill-4);
+  box-shadow: inset 0 0 0 1.5px var(--label);
+}
+.v-lab .w-ask {
+  display: flex;
+  height: 48px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+}
+.v-lab .w-ask > i {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--melt);
+}
+.v-lab .w-ask > input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  outline: 0 !important;
+  font-size: 15px;
+}
+.v-lab .w-ask > input::placeholder {
+  color: var(--label-2);
+  opacity: 1;
+}
+.v-lab :is(.w-found, .w-browse) {
+  overflow: hidden auto;
+  max-height: 268px;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.v-lab .w-found {
+  padding: 0 6px 6px;
+}
+.v-lab .w-found > p {
+  padding: 4px 8px 10px;
+  color: var(--label-2);
+  font-weight: 400;
+}
+.v-lab .w-found > button {
+  display: grid;
+  width: 100%;
+  height: 40px;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 0 8px 0 4px;
+  border-radius: 10px;
+  text-align: left;
+}
+.v-lab .w-found > button > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-lab .w-found > button > code {
+  max-width: 120px;
+}
+.v-lab .w-found > [aria-selected="true"] {
+  background: var(--fill-3);
+}
+.v-lab .w-found .cap[data-none] {
+  width: 32px;
+  background: var(--fill-3);
+}
+.v-lab .w-browse {
+  padding: 0 14px 14px;
+}
+.v-lab .w-shop h5 {
+  height: 28px;
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 28px;
+}
+.v-lab .w-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.v-lab .w-chips > .w-chips {
+  display: contents;
+}
+.v-lab .w-chips .chip {
+  height: 32px;
+  padding: 0 12px;
+}
+.v-lab .w-chips .chip:disabled {
+  color: var(--label-3);
+}
+
+/* ---- Keys on the board ------------------------------------------------------------------- */
+.v-lab .w-keys {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 8px;
+  border-radius: var(--r-l);
+  background: var(--fill-4);
+}
+.v-lab .w-keys[data-picking] {
+  box-shadow: inset 0 0 0 1.5px var(--label);
+}
+.v-lab .w-keys > div {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.v-lab .w-keys > div > span {
+  padding: 0 6px;
+  color: var(--label-2);
+}
+.v-lab .w-keys .cap > svg {
+  display: none;
+}
+.v-lab .w-keys .cap:is(:hover, :focus-visible) > svg {
+  display: block;
+}
+.v-lab .w-keys .cap:is(:hover, :focus-visible) > span {
+  display: none;
+}
+
+/* ---- Settings --------------------------------------------------------------------------------- */
+.v-lab .w-few {
+  display: flex;
+  height: 44px;
+  padding: 4px;
+  border-radius: var(--r-m);
+  background: var(--fill-4);
+}
+.v-lab .w-few > button {
+  min-width: 0;
+  flex: 1 1 auto;
+  padding: 0 6px;
+  border-radius: var(--r-s);
+  color: var(--label-2);
+  font-size: 13px;
+  white-space: nowrap;
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+.v-lab .w-few > button:hover {
+  color: var(--label);
+}
+.v-lab .w-few > [aria-checked="true"] {
+  background: var(--control);
+  box-shadow: var(--shadow-xs);
+  color: var(--label);
+}
+.v-lab .w-ms {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 4px;
+}
+.v-lab .w-ms > label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+}
+.v-lab .w-number {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px 0 4px;
+  border-radius: var(--r-s);
+  background: var(--fill-4);
+  color: var(--label-2);
+  font-size: 13px;
+}
+.v-lab .w-number > input {
+  width: 40px;
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
+  outline: 0 !important;
+  text-align: right;
+}
+.v-lab .w-number:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--label);
+}
+.v-lab .w-ms > [type="range"] {
+  width: 100%;
+  height: 28px;
+  appearance: none;
+  grid-column: 1 / -1;
+  cursor: pointer;
+}
+.v-lab .w-ms > [type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--label) calc(10px + (100% - 20px) * var(--at)),
+    var(--fill-1) 0
+  );
+}
+.v-lab .w-ms > [type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--label) calc(10px + (100% - 20px) * var(--at)),
+    var(--fill-1) 0
+  );
+}
+.v-lab .w-ms > [type="range"]::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 0.5px rgb(16 16 18 / 0.16),
+    0 2px 4px rgb(16 16 18 / 0.2);
+}
+.v-lab .w-ms > [type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 0.5px rgb(16 16 18 / 0.16),
+    0 2px 4px rgb(16 16 18 / 0.2);
+}
+.v-lab .w-switch > button {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 4px;
+  text-align: left;
+}
+.v-lab .w-switch > button > span {
+  min-width: 0;
+  flex: 1;
+}
+.v-lab .w-switch small:not(.w-zmk) {
+  display: block;
+}
+.v-lab .w-switch .w-zmk {
+  display: block;
+}
+.v-lab .w-switch > button > i {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--fill-1);
+  transition: background-color 160ms;
+}
+.v-lab .w-switch > button > i::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(16 16 18 / 0.2);
+  content: "";
+  transition: translate var(--spring-key-ms, 240ms) var(--spring-key, ease-out);
+}
+.v-lab .w-switch > [aria-checked="true"] > i {
+  background: var(--inverted);
+}
+.v-lab .w-switch > [aria-checked="true"] > i::after {
+  background: var(--on-inverted);
+  translate: 16px 0;
+}
+.v-lab .w-more {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+}
+.v-lab .w-more > div:first-child {
+  display: flex;
+  height: 48px;
+  align-items: center;
+}
+.v-lab .w-more > div:first-child > button:first-child {
+  display: flex;
+  height: 100%;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+}
+.v-lab .w-more > div:first-child > button:first-child > svg {
+  color: var(--label-2);
+  rotate: -90deg;
+  transition: rotate 160ms var(--out);
+}
+.v-lab .w-more[data-open] > div:first-child > button:first-child > svg {
+  rotate: 0deg;
+}
+.v-lab .w-more-in {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 12px;
+}
+.v-lab .w-code {
+  overflow: auto;
+  max-height: 320px;
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--r-m);
+  background: var(--fill-4);
+  color: var(--label-2);
+  scrollbar-width: thin;
+  tab-size: 4;
+  user-select: text;
+}
+.v-lab .w-code [data-is="comment"] {
+  color: var(--label-3);
+}
+.v-lab .w-code :is([data-is="text"], [data-is="ref"], [data-is="number"]) {
+  color: var(--label);
+}
+.v-lab .w-hint {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px !important;
+  padding: 6px 6px 6px 14px !important;
+  border-radius: var(--r-l);
+  background: var(--fill-4);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.v-lab .w-hint > span {
+  flex: 1;
+  padding: 4px 0;
+}
+.v-lab .w-note {
+  padding: 4px;
+}
+.v-lab .w-plus {
+  gap: 6px;
+  margin-top: 4px;
+  padding: 0 12px 0 8px;
+  color: var(--label-2);
+}
+.v-lab .w-plus:hover {
+  color: var(--label);
+}
+
+/* ---- Steps of a row ------------------------------------------------------------------------------ */
+.v-lab .w-steps {
+  display: grid;
+  gap: 4px;
+}
+.v-lab .w-steps > li {
+  position: relative;
+}
+.v-lab .w-step {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  padding: 0 0 0 4px;
+}
+.v-lab .w-step > b {
+  flex: 1;
+  color: var(--label-2);
+  font-size: 13px;
+}
+.v-lab .w-step > button,
+.v-lab .w-dots > button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--round);
+  color: var(--label-2);
+  opacity: 0;
+  place-items: center;
+}
+.v-lab .w-dots > button,
+.v-lab .w-steps > li:is(:hover, :focus-within) .w-step > button {
+  opacity: 1;
+}
+.v-lab .w-step > button:disabled {
+  color: var(--label-3);
+}
+.v-lab :is(.w-step, .w-dots) > button:not(:disabled):hover {
+  background: var(--fill-4);
+  color: var(--label);
+}
+.v-lab .w-steps > [data-kind="let-go"] > .w-step {
+  height: 40px;
+  padding-left: 14px;
+  border-radius: var(--r-m);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.v-lab .w-steps > [data-kind="let-go"] b {
+  color: var(--label);
+}
+.v-lab .w-shop .w-text {
+  display: block;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--fill-4);
+  color: inherit;
+  field-sizing: content;
+  font-size: 15px;
+  resize: none;
+  user-select: text;
+}
+.v-lab .w-text::placeholder {
+  color: var(--label-2);
+  opacity: 1;
+}
+.v-lab .w-add {
+  align-items: center;
+  padding: 12px 0 4px 4px;
+}
+.v-lab .w-add > svg {
+  color: var(--label-2);
+}
+
+/* ---- Taps ------------------------------------------------------------------------------------------ */
+.v-lab .w-taps {
+  display: grid;
+  gap: 4px;
+}
+.v-lab .w-dots {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  color: var(--label-2);
+  font-size: 13px;
+}
+.v-lab .w-dots > i {
+  display: flex;
+  flex: 1;
+  gap: 3px;
+}
+.v-lab .w-dots > i > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--label);
+}
+.v-lab .w-half {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 8px;
+}
+.v-lab .w-half > span {
+  padding: 0 4px;
+  color: var(--label-2);
+  font-size: 13px;
+}
+.v-lab .w-turns {
+  display: grid;
+  gap: 4px;
+}
+.v-lab .w-turns > div {
+  display: grid;
+  align-items: start;
+  gap: 8px;
+  grid-template-columns: 24px minmax(0, 1fr);
+}
+.v-lab .w-turns > div > svg {
+  margin: 15px 0 0 4px;
+  color: var(--label-2);
+}
+
+/* ---- When a hold is a hold ----------------------------------------------------------------------------- */
+.v-lab .w-flavors {
+  display: grid;
+  gap: 2px;
+}
+.v-lab .w-flavors > button {
+  display: grid;
+  min-height: 56px;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: var(--r-m);
+  background: none;
+  text-align: left;
+  transition: background-color 120ms;
+}
+.v-lab .w-flavors > button:not([aria-checked="true"]):hover {
+  background: var(--fill-4);
+}
+.v-lab .w-flavors small {
+  display: block;
+}
+.v-lab .w-flavors > [aria-checked="true"],
+.v-lab .w-flavors > [aria-checked="true"] :is(small, code) {
+  color: var(--on-film);
+}
+.v-lab .w-flavors > button > code {
+  display: none;
+}
+
+/* Time. Every bar says when it begins and ends, in milliseconds. */
+.v-lab .w-time {
+  position: relative;
+  margin: 0 4px 4px;
+  padding: 36px 0 0;
+}
+.v-lab .w-term {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 48px;
+  left: calc((var(--term) - var(--from)) / var(--span) * 100%);
+  display: flex;
+  width: 60px;
+  justify-content: center;
+  color: var(--on-inverted);
+  cursor: ew-resize !important;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 24px;
+  outline-offset: 0 !important;
+  touch-action: none;
+  translate: -50% 0;
+}
+.v-lab .w-term::before {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  width: 60px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--inverted);
+  content: "";
+}
+.v-lab .w-term::after {
+  position: absolute;
+  z-index: -1;
+  top: 24px;
+  bottom: 0;
+  width: 0;
+  border-left: 1.5px dashed var(--label-3);
+  content: "";
+}
+.v-lab .w-time li:not(.w-try) {
+  display: grid;
+  gap: 4px 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-bottom: 14px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.v-lab .w-time li > span {
+  position: relative;
+  z-index: 3;
+  overflow: hidden;
+  width: fit-content;
+  max-width: 100%;
+  padding-right: 6px;
+  background: var(--surface);
+  color: var(--label-2);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-lab .w-time li > b {
+  position: relative;
+  z-index: 3;
+  padding-left: 6px;
+  background: var(--surface);
+  font-weight: 500;
+}
+.v-lab .w-time b[data-wrong]::before {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--look);
+  content: "";
+  vertical-align: 1px;
+}
+.v-lab .w-time li > div {
+  position: relative;
+  overflow: hidden;
+  height: 20px;
+  grid-column: 1 / -1;
+}
+.v-lab :is(.w-this, .w-other) {
+  position: absolute;
+  left: calc((var(--a) - var(--from)) / var(--span) * 100%);
+  width: calc((var(--b) - var(--a)) / var(--span) * 100%);
+  border-radius: 4px;
+}
+.v-lab .w-this {
+  top: 0;
+  height: 8px;
+  background: color-mix(in srgb, var(--label) 24%, transparent);
+}
+.v-lab .w-this > i {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: calc(var(--in) * 100%);
+  min-width: 8px;
+  border-radius: 4px;
+  background: var(--label);
+}
+.v-lab .w-this > i[data-tap] {
+  right: auto;
+  left: clamp(0px, calc(var(--in) * 100%), calc(100% - 8px));
+  width: 8px;
+}
+.v-lab .w-other {
+  bottom: 0;
+  height: 8px;
+  box-shadow: inset 0 0 0 1.5px var(--label-2);
+}
+.v-lab .w-time:not([data-dragging]) .w-term {
+  transition: left var(--spring-sheet-ms, 240ms) var(--spring-sheet, var(--out));
+}
+.v-lab
+  .w-time:not([data-dragging])
+  li:not([data-live])
+  :is(.w-this, .w-other, .w-this > i) {
+  transition:
+    left var(--spring-die-ms, 320ms) var(--spring-die, var(--out)),
+    width var(--spring-die-ms, 320ms) var(--spring-die, var(--out));
+}
+.v-lab .w-try > .button {
+  width: 100%;
+}
+.v-lab .w-try > .button[data-live] {
+  background: var(--melt);
+  color: #101012;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-lab .w-shop,
+  .v-lab .w-shop * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,28 @@
+# The relay for chats on the web. How to put it online: README.md
+name = "wafer-relay"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+# A chat that hangs up stops what it asked for.
+compatibility_flags = ["enable_request_signal"]
+workers_dev = true
+preview_urls = false
+
+# The secret is a part of the address, so no request is ever written down.
+[observability]
+enabled = false
+
+[build]
+command = "node ../build.mjs tools"
+
+[vars]
+# Other places where Wafer Studio runs, for example https://studio.example.com
+ORIGINS = ""
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+# The free plan only has this kind. Nothing is written into it.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

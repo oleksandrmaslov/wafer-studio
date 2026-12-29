@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "wafer-studio",
+  "version": "0.0.0",
+  "description": "Change the keymap of your ZMK keyboard by talking about it. Works with the keyboard that is open in Wafer Studio.",
+  "author": {
+    "name": "Oleksandr Maslov",
+    "url": "https://github.com/oleksandrmaslov"
+  },
+  "homepage": "https://oleksandrmaslov.github.io/wafer-studio/",
+  "repository": "https://github.com/oleksandrmaslov/wafer-studio",
+  "license": "Apache-2.0",
+  "keywords": ["zmk", "keyboard", "keymap"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Wafer Studio",
+        "shortDescription": "Change your ZMK keymap by talking about it",
+        "longDescription": "Works with the keyboard that is open in Wafer Studio, in the browser or in the desktop app. ChatGPT reads the keymap and proposes a change, and you see it on the board. You take it, and you save it.",
+        "developerName": "Oleksandr Maslov",
+        "category": "Productivity",
+        "capabilities": ["Interactive", "Read", "Write"],
+        "websiteURL": "https://oleksandrmaslov.github.io/wafer-studio/",
+        "defaultPrompt": [
+          "Explain my keyboard to me.",
+          "Put Shift, Ctrl and Alt under my home row.",
+          "Give me a number block under the right hand."
+        ],
+        "brandColor": "#101012",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      }
+    }
+  }
+}

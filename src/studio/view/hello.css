@@ -1,0 +1,413 @@
+/* Copyright 2026 Oleksandr Maslov. SPDX-License-Identifier: Apache-2.0 */
+
+/*
+ * The start screen, and the gallery of demo keyboards in the panel.
+ *
+ *   bar 64     the mark, where it stays once a keyboard is open
+ *   film       what this is, or what is going on, and two ways in
+ *   wall       keyboards, all in the same scale
+ *
+ * No cards and no shadows. The film is the first thing you see, and it runs into
+ * the keyboard you point at.
+ */
+.v-lab:has(> .hello) {
+  min-width: 0;
+  min-height: 0;
+}
+.v-lab .hello {
+  --columns: 4;
+  --space: 48px;
+  min-width: 0;
+  overflow: hidden auto;
+  container-type: inline-size;
+  grid-area: 1 / 1 / -1 / -1;
+  scrollbar-gutter: stable;
+}
+.v-lab .hello > * {
+  margin-inline: 24px;
+}
+.v-lab .hello :is(h1, h2, h3, p, ul, ol) {
+  margin-block: 0;
+  padding: 0;
+  font: inherit;
+  list-style: none;
+}
+.v-lab .hello :is(strong, small, code) {
+  font: inherit;
+}
+.v-lab .hello a {
+  color: inherit;
+}
+.v-lab .hello a:focus-visible {
+  outline: 2px solid var(--label);
+  outline-offset: 2px;
+}
+
+/* ---- The film ------------------------------------------------------------------
+ *
+ * What this is on one side, the ways in on the other, and the light between.
+ */
+.v-lab .hello > .split {
+  min-height: clamp(400px, 56dvh, 560px);
+}
+.v-lab .split .button {
+  color: inherit;
+}
+.v-lab .split .button:hover:not(:disabled) {
+  background: rgb(0 0 0 / 0.32);
+}
+.v-lab .split .button[data-kind="tinted"] {
+  background: rgb(0 0 0 / 0.42);
+}
+.v-lab .split :focus-visible {
+  outline-color: #fff;
+}
+
+/* ---- The bar ---------------------------------------------------------------- */
+.v-lab .hello-top {
+  display: flex;
+  height: var(--bar, 64px);
+  align-items: center;
+  gap: 20px;
+  font-size: 16px;
+}
+.v-lab .hello-top > a {
+  margin: 0 -16px 0 auto;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+/* ---- The sentence -------------------------------------------------------------- */
+.v-lab .hello-say > h1 {
+  max-width: 11em;
+  font-size: clamp(34px, 5cqw, 72px);
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.v-lab .hello-say > p {
+  max-width: 470px;
+  padding-top: 20px;
+  color: var(--on-film);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  text-wrap: pretty;
+}
+.v-lab .hello-say > [data-problem] {
+  user-select: text;
+}
+
+/* ---- The ways in ----------------------------------------------------------------- */
+.v-lab .hello-ways {
+  display: flex;
+  width: 100%;
+  max-width: 400px;
+  flex-direction: column;
+  gap: 8px;
+}
+.v-lab .hello-way {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 72px;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px;
+  border-radius: var(--r-l);
+  background: rgb(0 0 0 / 0.42);
+  color: var(--on-film);
+  text-align: left;
+  text-decoration: none;
+  transition:
+    background-color 120ms,
+    scale 120ms var(--out);
+}
+.v-lab .hello-way:hover:not(:disabled) {
+  background: rgb(0 0 0 / 0.58);
+}
+.v-lab .hello-way:active:not(:disabled) {
+  scale: 0.985;
+}
+.v-lab .hello-way[data-main] {
+  background: #fff;
+  color: #101012;
+}
+.v-lab .hello-way[data-main]:hover:not(:disabled) {
+  background: #ececef;
+}
+.v-lab .hello-way:disabled {
+  opacity: 0.55;
+}
+.v-lab .hello-way > span {
+  display: grid;
+  min-width: 0;
+}
+.v-lab .hello-way strong {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-lab .hello-way small {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  opacity: 0.8;
+}
+.v-lab .hello-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* ---- What the firmware needs -------------------------------------------------------- */
+.v-lab .hello-help {
+  padding-top: 40px;
+}
+.v-lab .hello-help > h2,
+.v-lab .wall-head > h2 {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  line-height: 32px;
+  text-wrap: balance;
+}
+.v-lab .hello-help > ol {
+  display: grid;
+  gap: 32px var(--space);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 20px 0 24px;
+}
+.v-lab .hello-help li {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+.v-lab .hello-help h3 {
+  font-size: 16px;
+  line-height: 24px;
+}
+.v-lab .hello-help p {
+  max-width: 640px;
+  color: var(--label-2);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.v-lab .hello-help > p + p {
+  padding-top: 4px;
+}
+.v-lab .hello-line {
+  display: flex;
+  height: 48px;
+  align-items: center;
+  margin-top: 16px;
+  padding: 0 6px 0 16px;
+  border-radius: var(--r-l);
+  background: var(--fill-4);
+}
+.v-lab .hello-line > code {
+  overflow: auto hidden;
+  flex: 1;
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+    monospace;
+  font-size: 13px;
+  scrollbar-width: none;
+  user-select: text;
+  white-space: nowrap;
+}
+
+/* ---- The wall --------------------------------------------------------------------------- */
+.v-lab .wall-head {
+  padding-top: clamp(48px, 9dvh, 88px);
+}
+.v-lab .wall-head > p {
+  color: var(--label-2);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+}
+.v-lab .wall {
+  /* The widest keyboard has 18.25 keys in a row. It fills a column. */
+  --u: calc(
+    (100cqw - 48px - (var(--columns) - 1) * var(--space)) / var(--columns) /
+      18.2
+  );
+
+  display: grid;
+  gap: 0 var(--space);
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+}
+.v-lab .hello > .wall {
+  padding-top: 36px;
+}
+/* Picture, name and note share their rows, so all names of a row are level. */
+.v-lab .wall > li,
+.v-lab .wall-board {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+.v-lab .wall > li {
+  padding-bottom: 48px;
+}
+.v-lab .wall-board {
+  border-radius: var(--r-s);
+  justify-items: start;
+  text-align: left;
+}
+.v-lab .wall-board:focus-visible {
+  outline-offset: 12px;
+}
+.v-lab .wall-picture {
+  position: relative;
+  display: block;
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  align-self: end;
+  margin-bottom: 16px;
+}
+.v-lab .wall-picture > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Black must not shine through at the edges once the film is there. */
+.v-lab .wall-picture:has(> [data-lit]) > svg {
+  opacity: 0;
+  transition: opacity 120ms 420ms;
+}
+.v-lab .wall-light {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+  opacity: 0;
+  transition: opacity 220ms;
+}
+.v-lab .wall-light[data-lit] {
+  animation: wall-light 620ms var(--out);
+  opacity: 1;
+  transition: none;
+}
+@keyframes wall-light {
+  from {
+    clip-path: circle(0 at var(--from-x) var(--from-y));
+  }
+  to {
+    clip-path: circle(150% at var(--from-x) var(--from-y));
+  }
+}
+.v-lab .wall-board > strong {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+.v-lab .wall-board > small {
+  color: var(--label-2);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+/* ---- The end ----------------------------------------------------------------------------- */
+.v-lab .hello-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  padding: 40px 0 32px;
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+.v-lab .hello-end > p {
+  margin-right: auto;
+}
+
+/* ---- Smaller windows, down to a phone ------------------------------------------------------- */
+@container (max-width: 900px) {
+  .v-lab .hello > * {
+    --columns: 2;
+    --space: 32px;
+  }
+  .v-lab .hello-help > ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 807px) {
+  .v-lab .hello > .split {
+    min-height: 0;
+    grid-auto-rows: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The gap lies flat now, between the two. */
+  .v-lab .split > .split-side {
+    min-height: 260px;
+    padding: 32px 24px 40px;
+  }
+  .v-lab .split > .split-side + .split-side {
+    justify-content: center;
+    padding: 40px 24px 28px;
+  }
+  .v-lab .hello-ways {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-lab .wall-light[data-lit] {
+    animation: none;
+  }
+  .v-lab .wall-light {
+    transition: none;
+  }
+}
+
+/* ---- The same keyboards in the panel, 356 wide ------------------------------------------------ */
+.v-lab .boards {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.v-lab .boards > button {
+  --u: 8px;
+
+  position: relative;
+  display: grid;
+  height: 120px;
+  align-content: end;
+  padding: 12px 14px;
+  border-radius: var(--r-m);
+  background: var(--fill-4);
+  text-align: left;
+  transition: background-color 120ms;
+}
+.v-lab .boards > button:not([aria-pressed="true"]):hover {
+  background: var(--fill-2);
+}
+/* The film lies under the current one and travels to the next. */
+.v-lab .boards > [aria-pressed="true"] {
+  background: none;
+  color: var(--on-film);
+}
+.v-lab .boards-picture {
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  margin-bottom: 10px;
+}
+.v-lab .boards > button > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+.v-lab .boards small {
+  color: var(--label-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+}
+.v-lab .boards > [aria-pressed="true"] small {
+  color: inherit;
+}

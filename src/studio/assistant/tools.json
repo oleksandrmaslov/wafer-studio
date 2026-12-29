@@ -1,0 +1,387 @@
+{
+  "about": "Wafer Studio edits the keymap of a keyboard that runs ZMK. The person has it open and sees their keyboard. Read the keyboard first, unless it is already below. Then propose: Studio shows a proposal on the board, and only the person can take it and save it. Bindings are written the way ZMK writes them: &kp A, &kp LG(C), &kp C_VOL_UP, &mt LSHFT F, &lt 1 SPACE, &mo 2, &tog 2, &trans, &none. Keys are numbers, counted from 0 in the order of the keymap. Keep what the person did not ask about. Free for something new are keys that are &trans or &none, on a layer above the first. If the keyboard can already do what they ask for, show them where instead of adding it again. Every way into a layer needs a way out: a held key is the simplest, and with &tog the same key has to be reachable on the layer itself. Letters that the person's keyboard language does not have need a setting on their computer, so say which one. For everything a keymap file can do and propose_keys cannot, write code: read_code, then write_code. The person sees it as you wrote it, so write it clean, give each behavior a display-name, and comment only what is not obvious. When they have taken it and you have a tool for their GitHub, offer to put the file into their zmk-config, where the firmware is built. Explain in one or two short sentences, in the language the person writes in, and without ZMK words unless they use them.",
+  "tools": [
+    {
+      "name": "read_keyboard",
+      "title": "Read the keyboard",
+      "description": "The keyboard that is open in Wafer Studio: its keys and where they are, all layers with their bindings, what its firmware can do, the person's system and keyboard language, and what happened to the last proposal. Call it before anything else, and again when some time has passed.",
+      "readOnly": true,
+      "board": true,
+      "input": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_keys",
+      "title": "Propose keys",
+      "description": "Shows new bindings on the board in Wafer Studio. Nothing is written until the person takes it. Send everything that belongs together in one proposal, it replaces the one before. If a binding is not possible, nothing is shown and the answer says why, so correct it and send it again. A new layer needs a key that opens it: number it as the next layer.",
+      "readOnly": false,
+      "board": true,
+      "input": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "What it is, in a few words: Arrows under the right hand"
+          },
+          "why": {
+            "type": "string",
+            "description": "One sentence for the person: what it gives them and how to use it"
+          },
+          "keys": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "layer": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Number of the layer, from 0"
+                },
+                "key": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Number of the key, from 0"
+                },
+                "binding": {
+                  "type": "string",
+                  "description": "In ZMK's words: &kp LG(C)"
+                }
+              },
+              "required": ["layer", "key", "binding"],
+              "additionalProperties": false
+            }
+          },
+          "new_layers": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of layers to add after the last one. Their keys start as &trans. Leave it out when there are enough layers."
+          }
+        },
+        "required": ["title", "keys"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_code",
+      "title": "Read the code",
+      "description": "The files of the keyboard as text: the whole .keymap, with everything that was written or built for it, and the lines for its .conf. Read it before you write code.",
+      "readOnly": true,
+      "board": false,
+      "input": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "write_code",
+      "title": "Write code",
+      "description": "Writes ZMK code for this keyboard: macros, combos, tap dances, mod-morphs, hold-taps with own timing, conditional layers, defines, sensor bindings, and the layers that use them. Send edits for a few places and keys by their numbers, or the whole .keymap. New nodes (behaviors, macros, combos, conditional_layers) go above the keymap node, and a key that already does something important keeps it unless the person says otherwise. Studio checks brackets, names, numbers of keys and values, then shows the person the changed lines and what the keys do. Problems come back with their lines, so correct them and send it again. What the firmware can already do works at once when they take it, the rest after their next build. Nothing is written before they take it.",
+      "readOnly": false,
+      "board": true,
+      "input": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "What it is, in a few words: Email macro on the left thumb"
+          },
+          "why": {
+            "type": "string",
+            "description": "One sentence for the person: what it gives them and how to use it"
+          },
+          "edits": {
+            "type": "array",
+            "description": "Changes to the .keymap from read_code, in order. The text to find has to be there once, spaces do not matter. To add something, find the line it should stand next to and send it back with the new lines",
+            "items": {
+              "type": "object",
+              "properties": {
+                "find": {
+                  "type": "string"
+                },
+                "replace": {
+                  "type": "string"
+                }
+              },
+              "required": ["find", "replace"],
+              "additionalProperties": false
+            }
+          },
+          "keys": {
+            "type": "array",
+            "description": "Keys that get a binding, also one that this code defines: &email. Easier than editing the rows",
+            "items": {
+              "type": "object",
+              "properties": {
+                "layer": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Number of the layer, from 0"
+                },
+                "key": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Number of the key, from 0"
+                },
+                "binding": {
+                  "type": "string",
+                  "description": "In ZMK's words: &kp LG(C)"
+                }
+              },
+              "required": ["layer", "key", "binding"],
+              "additionalProperties": false
+            }
+          },
+          "keymap": {
+            "type": "string",
+            "description": "The whole .keymap instead of edits. Keep all layers and the block between the two comments of the Build tab"
+          },
+          "conf": {
+            "type": "string",
+            "description": "The lines for the .conf file, all of them: CONFIG_ZMK_POINTING=y"
+          }
+        },
+        "required": ["title"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "build_recipe",
+      "title": "Build what needs new firmware",
+      "description": "Combos, macros, tap dances, mod-morphs, own hold timing, home row holds, sticky keys with their own time, knobs, and two layers that open a third cannot be changed on a running keyboard. This puts one into the Build tab of Wafer Studio and returns the code for the person's .keymap file, with the binding that puts it on a key. They have to build the firmware once, so use propose_keys whenever that is enough. Plain &mt and &lt already hold and tap. home-row is the better answer when holds on letters get in the way of typing: it only counts keys of the other hand and waits for a pause. For more than one of them, or for code that belongs together, use write_code.",
+      "readOnly": false,
+      "board": false,
+      "input": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "combo",
+              "macro",
+              "tap-dance",
+              "mod-morph",
+              "hold-tap",
+              "home-row",
+              "sticky",
+              "knob",
+              "conditional-layer"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "A short name for people: Email address"
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "combo: the keys that are pressed together"
+          },
+          "does": {
+            "type": "string",
+            "description": "combo: the binding, &kp ESC. Something that is already in Build works too: &email_address"
+          },
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "combo: only on these layers. Leave it out for all"
+          },
+          "steps": {
+            "type": "array",
+            "description": "macro: what happens, in order. Each step has one of these. Text is typed for the keyboard language of the person's computer",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "description": "Types this text"
+                },
+                "tap": {
+                  "type": "string",
+                  "description": "A binding, pressed and released"
+                },
+                "press": {
+                  "type": "string",
+                  "description": "A binding, held down from here"
+                },
+                "release": {
+                  "type": "string",
+                  "description": "A binding, let go here"
+                },
+                "wait": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10000,
+                  "description": "Milliseconds"
+                },
+                "let_go": {
+                  "type": "boolean",
+                  "description": "What comes after this happens when the person lets go of the key"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "taps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "tap-dance: the binding for one tap, two taps, three taps"
+          },
+          "plain": {
+            "type": "string",
+            "description": "mod-morph: the binding without a modifier"
+          },
+          "other": {
+            "type": "string",
+            "description": "mod-morph: the binding with the modifier"
+          },
+          "mods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["shift", "ctrl", "alt", "gui"]
+            },
+            "description": "mod-morph: which modifiers. Shift if left out"
+          },
+          "flavor": {
+            "type": "string",
+            "enum": [
+              "balanced",
+              "hold-preferred",
+              "tap-preferred",
+              "tap-unless-interrupted"
+            ],
+            "description": "hold-tap, home-row: when a hold counts"
+          },
+          "other_hand": {
+            "type": "boolean",
+            "description": "hold-tap: only keys of the other hand turn it into a hold"
+          },
+          "within_ms": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 5000,
+            "description": "combo, tap-dance, hold-tap, home-row: the time ZMK waits. sticky: how long it stays"
+          },
+          "idle_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "description": "combo, hold-tap, home-row: not while typing, this long after the last key"
+          },
+          "sticks": {
+            "type": "string",
+            "enum": ["key", "layer"],
+            "description": "sticky: a modifier or a layer, for the next key only"
+          },
+          "knob": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "knob: which one, from 0"
+          },
+          "turns": {
+            "type": "array",
+            "description": "knob: what turning does, for each layer that needs it",
+            "items": {
+              "type": "object",
+              "properties": {
+                "layer": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "left": {
+                  "type": "string",
+                  "description": "A binding: &kp C_VOL_DN"
+                },
+                "right": {
+                  "type": "string",
+                  "description": "A binding: &kp C_VOL_UP"
+                }
+              },
+              "required": ["layer", "left", "right"],
+              "additionalProperties": false
+            }
+          },
+          "while": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "conditional-layer: the layers that have to be on together"
+          },
+          "opens": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "conditional-layer: the layer that opens then"
+          }
+        },
+        "required": ["kind"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "show_keys",
+      "title": "Show keys",
+      "description": "Lights keys on the board in Wafer Studio, to answer where something is or how to press it, also when they ask for something that is already there. Changes nothing.",
+      "readOnly": true,
+      "board": true,
+      "input": {
+        "type": "object",
+        "properties": {
+          "layer": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "keys": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "say": {
+            "type": "string",
+            "description": "One short sentence that stands next to the board"
+          }
+        },
+        "required": ["keys", "say"],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "decide": {
+    "name": "decide",
+    "title": "Take or leave the proposal",
+    "description": "Only for the board inside the chat: the person pressed Take it or Leave it.",
+    "input": {
+      "type": "object",
+      "properties": {
+        "proposal": {
+          "type": "string"
+        },
+        "take": {
+          "type": "boolean"
+        }
+      },
+      "required": ["proposal", "take"],
+      "additionalProperties": false
+    }
+  }
+}

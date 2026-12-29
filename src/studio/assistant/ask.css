@@ -1,0 +1,355 @@
+/* Copyright 2026 Oleksandr Maslov. SPDX-License-Identifier: Apache-2.0 */
+
+/* ---- Talking ----------------------------------------------------------------- */
+.v-lab .talk {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 8px;
+  user-select: text;
+}
+.v-lab .talk p {
+  margin: 0;
+}
+.v-lab .talk-start {
+  display: grid;
+  gap: var(--gap);
+}
+.v-lab .talk-start > button {
+  padding: 12px 16px;
+  border-radius: var(--r-l);
+  background: var(--fill-4);
+  text-align: left;
+  text-wrap: balance;
+  transition: background-color 120ms;
+}
+.v-lab .talk-start > button:hover {
+  background: var(--fill-2);
+}
+.v-lab .said {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  font-weight: 400;
+  white-space: pre-wrap;
+}
+.v-lab .said[data-role="user"] > p {
+  max-width: 88%;
+  padding: 8px 14px;
+  border-radius: var(--r-l);
+  background: var(--fill-3);
+  justify-self: end;
+}
+.v-lab .said[data-problem] > p,
+.v-lab :is(.offer, .setup) [data-problem] {
+  color: var(--danger);
+}
+.v-lab .doing {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--label-2);
+}
+.v-lab .doing > i {
+  position: relative;
+  overflow: hidden;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  isolation: isolate;
+}
+.v-lab .doing .film {
+  z-index: 0;
+}
+
+/* ---- A proposal ------------------------------------------------------------------ */
+.v-lab .offer {
+  display: grid;
+  width: 100%;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--r-l);
+  box-shadow: inset 0 0 0 1px var(--line);
+  white-space: normal;
+}
+.v-lab .offer > b {
+  font-weight: 500;
+}
+.v-lab .offer-layer {
+  display: grid;
+  gap: 6px;
+}
+.v-lab .offer-layer > span {
+  color: var(--label-2);
+  font-size: 13px;
+}
+.v-lab .offer-layer > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+.v-lab .offer-layer > div > span:not(.cap) {
+  padding-left: 6px;
+  color: var(--label-2);
+}
+.v-lab .offer-do {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: 1fr 1fr;
+}
+.v-lab .offer .button.take[data-kind] {
+  overflow: hidden;
+  background: none;
+  box-shadow: none;
+  color: var(--on-film);
+  isolation: isolate;
+}
+.v-lab .offer-done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--label-2);
+}
+.v-lab .offer[data-state="left"] {
+  opacity: 0.6;
+}
+
+/* ---- The line ------------------------------------------------------------------------ */
+.v-lab .ask-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 24px;
+  margin: 0 0 var(--pad);
+  background: var(--fill-4);
+}
+.v-lab .ask-line:focus-within {
+  outline: 2px solid var(--label);
+}
+.v-lab .ask-line > textarea {
+  min-width: 0;
+  min-height: 36px;
+  box-sizing: border-box;
+  flex: 1;
+  padding: 8px 0;
+  background: none;
+  color: var(--label);
+  font: inherit;
+  outline: 0;
+  resize: none;
+  user-select: text;
+}
+.v-lab .ask-line > textarea::placeholder,
+.v-lab .setup-paste::placeholder {
+  color: var(--label-3);
+  opacity: 1;
+}
+.v-lab .ask-line > button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--inverted);
+  color: var(--on-inverted);
+  place-items: center;
+}
+.v-lab .ask-line > button:disabled {
+  background: var(--fill-2);
+  color: var(--label-2);
+}
+
+/* ---- Who helps ------------------------------------------------------------------------- */
+.v-lab .setup-way {
+  display: grid;
+  gap: 10px;
+  padding: 16px 0 20px;
+}
+.v-lab .setup-way + .setup-way {
+  border-top: 1px solid var(--line);
+}
+.v-lab .setup .setup-way > h3 {
+  position: static;
+  height: auto;
+  padding: 0;
+  margin: 0;
+  background: none;
+  line-height: 20px;
+}
+.v-lab .setup-way p {
+  margin: 0;
+  color: var(--label-2);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.v-lab .setup-do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.v-lab .setup-do > a {
+  color: inherit;
+  text-decoration: none;
+}
+.v-lab .setup-state {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.v-lab .setup-state > i {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--label-3);
+}
+.v-lab .setup-state > i[data-on] {
+  background: var(--melt);
+}
+.v-lab .setup-note {
+  margin: 12px 0 4px;
+  padding: 12px 14px;
+  border-radius: var(--r-m);
+  background: var(--fill-4);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.v-lab .setup [hidden] {
+  display: none;
+}
+.v-lab .setup-list {
+  margin: 0 -12px;
+  padding: 0;
+  list-style: none;
+}
+.v-lab .setup-list button {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 12px;
+  border-radius: var(--r-m);
+  text-align: left;
+}
+.v-lab .setup-list button:hover {
+  background: var(--fill-4);
+}
+.v-lab .setup-list button > svg {
+  flex: none;
+  color: var(--label-3);
+}
+.v-lab .setup-list span {
+  display: grid;
+}
+.v-lab .setup-list small {
+  color: var(--label-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+}
+.v-lab .setup-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -10px;
+}
+.v-lab .setup-steps {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+.v-lab .setup-steps > li {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding-left: 28px;
+  counter-increment: step;
+  font-weight: 400;
+  justify-items: start;
+  text-wrap: pretty;
+}
+.v-lab .setup-steps > li::before {
+  position: absolute;
+  left: 0;
+  color: var(--label-2);
+  content: counter(step);
+  font-weight: 500;
+}
+.v-lab .setup-steps a.button {
+  color: inherit;
+  text-decoration: none;
+}
+.v-lab .setup-code {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: flex-start;
+  border-radius: var(--r-m);
+  background: var(--fill-4);
+}
+.v-lab .setup-code > pre {
+  overflow: auto;
+  min-width: 0;
+  max-height: 180px;
+  flex: 1;
+  margin: 0;
+  padding: 10px 0 10px 12px;
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+    monospace;
+  font-size: 12px;
+  line-height: 18px;
+  user-select: text;
+}
+.v-lab .setup-code code {
+  font: inherit;
+}
+.v-lab .setup a:not(.button) {
+  color: var(--label);
+}
+.v-lab .setup-key {
+  display: grid;
+  gap: 10px;
+}
+.v-lab :is(.setup-field, .setup-paste, .setup-model select) {
+  width: 100%;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--fill-4);
+  color: var(--label);
+  font: inherit;
+  font-weight: 400;
+  outline: 0;
+  resize: none;
+  user-select: text;
+}
+.v-lab :is(.setup-field, .setup-paste, .setup-model select):focus {
+  outline: 2px solid var(--label);
+}
+.v-lab .setup-keep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--label-2);
+}
+.v-lab .setup-keep > input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--label);
+}
+.v-lab .setup-model {
+  display: grid;
+  gap: 6px;
+  color: var(--label-2);
+}

@@ -46,46 +46,57 @@ consumed unmodified.
 | `.github/workflows/release.yml` | Added; drafts a release first, then fills it from a runner matrix. |
 | `NOTICE` | Wafer Studio attribution prepended. The upstream ZMK Studio notice is retained verbatim below it. |
 | `tailwind.config.js` | Extended with the Wafer design tokens. |
+| `src/boards/boards.json`, `src/studio/model/zmkKeys.json` | Added; written by `scripts/build-boards.py` from ZMK (MIT). |
 
 ## Substantive source changes
 
 The full diff against upstream is `git diff origin/main...HEAD`. In summary:
 
-### Reworked from upstream
+### Replaced
 
-- `src/App.tsx`, `src/AppHeader.tsx` — restructured shell, command palette
-  integration, layer and layout controls moved into the header. `AppFooter.tsx`
-  was removed.
-- `src/keyboard/Keyboard.tsx` — the largest change in the project. Rewritten
-  around a draft-based editing model with type-through, mirroring, modifier
-  handling and keyboard-driven navigation.
-- `src/keyboard/Keymap.tsx`, `PhysicalLayout.tsx`, `PhysicalLayoutPicker.tsx`,
-  `LayerPicker.tsx`, `Key.tsx` — re-rendered against the Wafer design tokens
-  and the new selection model.
-- `src/behaviors/BehaviorBindingPicker.tsx` — rebuilt around a searchable
-  action catalog rather than a raw behavior list.
-- `src/behaviors/HidUsagePicker.tsx`, `ParameterValuePicker.tsx`,
-  `BehaviorParametersPicker.tsx`, `parameters.ts` — adapted to the catalog and
-  to visual usage selection.
-- `src/ConnectModal.tsx`, `src/UnlockModal.tsx`, `src/AboutModal.tsx`,
-  `src/GenericModal.tsx`, `src/DownloadPage.tsx` — restyled; About gained a
-  licence and attribution section and a disclaimer over the upstream sponsor
-  logos.
-- `src/undoRedo.ts`, `src/rpc/logging.ts`, `src/main.tsx`, `vite.config.ts`,
+The editor of ZMK Studio (header, keyboard view, pickers, connect and unlock
+dialogs, their stories) was removed. What it did is done by `src/studio/`:
+
+- `src/studio/view/` — the whole interface: start screen, board, layers, key
+  panel, sets, changes, versions, test, print, settings.
+- `src/studio/model/` — what a key does, independent of the interface: behaviors
+  and families, reach of layers, ready-made sets, versions, the languages of
+  computers, reading and writing `.keymap` files, what a firmware accepts.
+- `src/studio/workshop/` — combos, macros, tap dances, mod-morphs, hold-tap
+  timing, conditional layers, knobs and sticky keys, written as devicetree.
+- `src/studio/light/` — the film, the split on the first screen and the springs.
+- `src/studio/code/` — the files of a keyboard: what stands around the keymap, the
+  checks, the difference between two versions, and the Code view.
+- `src/studio/assistant/` — the assistant: its tools, the panel, the providers and
+  the connection to chats outside.
+- `signin.html` — where OpenRouter sends people back to after they signed in.
+- `src/studio/useStudio.ts`, `useEditor.ts`, `useConnection.ts`, `useHistory.ts`,
+  `useTest.ts` — state, editing, connection, undo, test.
+
+### Adapted from upstream
+
+- `src/App.tsx`, `src/main.tsx` — start the new view with the same transports.
+- `src/behaviors/parameters.ts`, `src/rpc/logging.ts`, `vite.config.ts`,
   `scripts/generate-release-data.js` — adjusted for the above.
+- `.github/workflows/release.yml` — also adds the files for Claude and ChatGPT to
+  the draft release.
+- `src/AboutModal.tsx`, `src/GenericModal.tsx`, `src/DownloadPage.tsx` —
+  restyled; About gained a licence and attribution section and a disclaimer over
+  the upstream sponsor logos.
 
 ### New in Wafer Studio
 
-- `src/design-system/` — design tokens, dispersion field, command palette and
-  form controls.
-- `src/keyboard/alphaLayouts.ts`, `keymapDraft.ts`, `layoutZoom.ts`,
-  `mirror.ts`, `typeThrough.ts` — editing model and starter layouts.
-- `src/behaviors/actionCatalog.ts`, `behaviorKinds.ts`, `HidUsageGrid.tsx`,
-  `VisualHidUsagePicker.tsx` — the action catalog and visual pickers.
-- `src/rpc/mockTransport.ts`, `mockFixtures.ts` — an in-process fake keyboard
-  so the UI can be developed without hardware.
-- `src/WaferMark.tsx`, `src/design.tsx` — Wafer branding and the design-system
-  page.
+- `src/boards/` — fifteen keyboards to try. All but WAFER come from ZMK's own
+  devicetree files through `scripts/build-boards.py`.
+- `src/design-system/` — the tokens and the live design page.
+- `assistants/` — the MCP server, the plugin for ChatGPT, Codex and Claude, and a
+  relay for chats on the web.
+- `src/keyboard/alphaLayouts.ts`, `keymapDraft.ts`, `mirror.ts`,
+  `typeThrough.ts`, `src/behaviors/actionCatalog.ts`, `behaviorKinds.ts` — parts
+  of the editing model.
+- `src/rpc/mockTransport.ts`, `mockFixtures.ts` — a keyboard that only exists in
+  the browser. It refuses what the real firmware refuses.
+- `src/WaferMark.tsx`, `src/design.tsx` — branding and the design-system page.
 
 ## Trademarks
 

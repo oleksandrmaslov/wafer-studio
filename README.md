@@ -16,46 +16,44 @@
 
 ## Why this exists
 
-Setting up a 42-key split with four layers is 168 bindings. Through a
-conventional configurator — click a key, read a list, find the action, click it —
-that is over two hours, which is why people give up and hand-edit a `.keymap`
-file instead.
+Setting up a 42-key split with four layers is 168 bindings. Click a key, read a
+list, find the action, click it: that is over two hours, which is why people give
+up and edit a `.keymap` file by hand.
 
-Wafer Studio is built around getting that number down. It speaks the standard
-ZMK Studio protocol and changes nothing on the wire; what it changes is the
-number of decisions between you and a finished keyboard.
+Wafer Studio is an open editor for every keyboard that runs ZMK Studio, from a
+number pad to an 80-key split. It speaks the standard protocol and changes
+nothing on the wire. What it changes is the number of decisions between you and a
+finished keyboard.
 
-## What makes it fast
+## What it does
 
-**Type through the board.** Select a key, then _press the key you want it to
-become_. It binds, advances to the next key in reading order, and waits. You set
-your base layer by typing your base layer. The application is running on a
-keyboard — hunting for `A` in a searchable list while your finger rests on `A`
-is the central absurdity of every configurator, and it is free to fix.
-
-**Starter layouts.** Your alphas are read off the current layer and matched
-against QWERTY, Colemak, Colemak-DH, Dvorak and Workman. Recognised, they can be
-permuted to any of the others in one step — letters only, leaving punctuation,
-thumbs and layer keys exactly where you put them. If nothing matches, it
-declines rather than guessing at your geometry.
-
-**Copy a layer, then change the dozen keys that differ.** Nobody builds a symbol
-layer from nothing. The whole copy is a single undo entry, not forty-two.
-
-**Paint a binding across keys — and hold-taps wrap rather than replace.** Home-row
-mods means eight keys that each become a mod-tap _keeping the letter already on
-them_. Paint mod-tap across the home row and every key keeps its own letter.
-That one rule is the difference between a feature nobody uses and home-row mods
-in eight clicks.
-
-**Mirror, per key.** The mirror of Left Shift is Right Shift, so handedness is
-flipped in both places ZMK encodes it. Offered only when the board actually has
-an opposite key.
-
-**Multi-select and a command palette.** Shift-click for a run in reading order,
-⌘/Ctrl-click to add one. ⌘K reaches everything else.
-
-Nothing is sent to the keyboard until you review the draft.
+- **Press it to set it.** Choose a key, press the one it should become. Or type a
+  whole layer in, key by key.
+- **Everything ZMK can do, sorted by what it is for.** Type, layers, mouse,
+  computers, lights, the keyboard itself, and whatever you wrote for your own
+  firmware. Each way of pressing has a picture. A hold wraps the key and keeps the
+  letter that is on it.
+- **Ready-made sets.** Home row holds, arrows, a number block, brackets, media,
+  computers, Colemak, Dvorak and Workman. Pointing at one shows it on the board.
+- **Build combos, macros and tap dances.** Also mod-morphs, your own hold timing,
+  conditional layers and knobs. Studio writes the code for your next firmware,
+  and you can try the timing with your fingers first.
+- **Say what you want, to your own chatbot.** Ask for "arrows where my right hand
+  rests" or "a macro with my address". Keys light up on the board, code writes itself
+  into the `.keymap` under it, and only you can take and save it. It works with the
+  chat app you already use, with your own account, or with a model on your computer:
+  see [`assistants/`](./assistants/).
+- **See the code.** The `.keymap` stands under the board and follows every change.
+  Point at a key in one and it lights up in the other. Your own macros and combos stay
+  in it.
+- **Find any key.** `/`, then `{` or "volume". The board shows where it is and
+  what to hold.
+- **Nothing gets lost.** Changes are marked until you save them, every save keeps a
+  version, and `.keymap` files can be opened and saved.
+- **Test, practise, print.** See which keys arrive, type words made of the keys you
+  changed, and put all layers on one page.
+- **Speaks your computer's language.** Legends follow the keyboard language and
+  the system, so `ß`, `é` or `й` stand where they are typed.
 
 ## Connecting
 
@@ -68,23 +66,19 @@ Browsers expose Web Bluetooth for this on Linux only, which is the entire reason
 the desktop build exists. Over USB the web version does everything the desktop
 one does.
 
-No keyboard nearby? **Explore demo keyboard** on the connection screen opens the
-full editor against a deterministic fixture. `?demo=1` connects it directly.
+No keyboard nearby? The first screen has fifteen to try, from ZMK's own files.
+`?demo=corne` opens one directly, `?demo=1` the WAFER.
 
-## What it cannot do
+## What needs a new firmware
 
-Worth knowing before you go looking. A ZMK Studio binding is one behavior id and
-two integers — there is no field that can reference another binding — so
-behaviour composition is impossible through the protocol, not merely unbuilt.
+ZMK Studio stores one behavior and two values per key. Combos, macros, tap dances,
+hold timing, conditional layers and knobs are not part of that, so nothing can
+change them on a running keyboard. Studio writes them as code instead: paste it
+into your config, build once, and what goes on a key shows up in Studio by itself.
 
-Not exposed by ZMK Studio at all: combos, macros, tap-dance definitions,
-conditional layers, encoders and sensors, RGB underglow, backlight, display
-config, Bluetooth profile management, power and idle settings, and hold-tap
-timing (`tapping-term-ms`, `quick-tap-ms`, `flavor`).
-
-These need firmware and protocol work upstream in ZMK. Any UI here would be a UI
-over nothing. You _can_ bind the composite behaviours your firmware was already
-compiled with.
+A firmware also refuses some values. F13 to F24 need two lines in your `.conf`,
+and mouse movement, scrolling and external power can only be set in the keymap
+file. Studio says so when it happens.
 
 ## Development
 
@@ -102,7 +96,7 @@ npx prettier --write .
 npm run build
 ```
 
-`npm run storybook` runs the component workshop.
+`design.html` shows the design system live.
 
 ### Desktop build
 
@@ -138,12 +132,12 @@ and redeploy the site.
 
 ## Documentation
 
-| File                                                 | What it holds                                                  |
-| ---------------------------------------------------- | -------------------------------------------------------------- |
-| [`DESIGN.md`](./DESIGN.md)                           | The visual system — surfaces, the dispersion scale, the accent |
-| [`UX.md`](./UX.md)                                   | Interaction research and the roadmap it came from              |
-| [`LAYOUTS.md`](./LAYOUTS.md)                         | What people actually build on these keyboards                  |
-| [`PROTOCOL_PROVENANCE.md`](./PROTOCOL_PROVENANCE.md) | Pinned protocol versions                                       |
+| File                                                 | What it holds                                              |
+| ---------------------------------------------------- | ---------------------------------------------------------- |
+| [`DESIGN.md`](./DESIGN.md)                           | The design system: film, movement, surfaces, words         |
+| [`UX.md`](./UX.md)                                   | How it works: the scenarios and what happens on the screen |
+| [`LAYOUTS.md`](./LAYOUTS.md)                         | What people actually build on these keyboards              |
+| [`PROTOCOL_PROVENANCE.md`](./PROTOCOL_PROVENANCE.md) | Pinned protocol versions                                   |
 
 `AGENTS.md` holds the working memory behind all of it — why each decision was
 made and which have already been tried and reversed — and a few code comments

@@ -77,12 +77,6 @@ export function letterForUsageId(usageId: number): string | undefined {
   return String.fromCharCode(97 + (usageId - LETTER_USAGE_FIRST));
 }
 
-export function usageIdForLetter(letter: string): number | undefined {
-  const code = letter.toLowerCase().charCodeAt(0) - 97;
-  if (code < 0 || code > 25) return undefined;
-  return LETTER_USAGE_FIRST + code;
-}
-
 /** The letters of a layout, in reading order, punctuation dropped. */
 export function lettersOf(layout: AlphaLayout): string {
   return layout.rows.join("").replace(/[^a-z]/g, "");
@@ -96,30 +90,4 @@ export function lettersOf(layout: AlphaLayout): string {
  */
 export function detectAlphaLayout(letters: string): AlphaLayout | undefined {
   return ALPHA_LAYOUTS.find((layout) => lettersOf(layout) === letters);
-}
-
-/**
- * The letter each position should carry after switching layouts.
- *
- * `positions` must be the letter-bearing key positions in the same reading
- * order the sequence was collected in — position *i* currently holds the
- * source layout's *i*th letter, so it takes the target layout's *i*th letter.
- */
-export function remapAlphas(
-  positions: readonly number[],
-  from: AlphaLayout,
-  to: AlphaLayout,
-): Map<number, string> {
-  const source = lettersOf(from);
-  const target = lettersOf(to);
-  const result = new Map<number, string>();
-
-  if (source.length !== target.length) return result;
-
-  positions.forEach((position, index) => {
-    const letter = target[index];
-    if (letter && letter !== source[index]) result.set(position, letter);
-  });
-
-  return result;
 }

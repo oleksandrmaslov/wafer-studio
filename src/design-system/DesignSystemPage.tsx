@@ -1,324 +1,324 @@
 // Copyright 2026 Oleksandr Maslov
 // SPDX-License-Identifier: Apache-2.0
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { createBoardFixture } from "../boards";
+import { boardShape } from "../studio/geometry";
+import { film } from "../studio/light/engine";
+import { Film } from "../studio/light/Film";
+import { Split } from "../studio/light/Split";
 import {
-  Bluetooth,
-  Layers,
-  Search as SearchIcon,
-  Sparkles,
-} from "lucide-react";
-import { DispersionField } from "./DispersionField.tsx";
-import { useDispersionPulse } from "./dispersionContext.ts";
-import { ActionRow } from "./ActionRow.tsx";
-import { SearchField } from "./SearchField.tsx";
-import { SegmentedControl } from "./SegmentedControl.tsx";
+  EASE,
+  installSprings,
+  SPRING,
+  trackOrigin,
+  type SpringName,
+} from "../studio/light/motion";
+import type { KeyView } from "../studio/model/view";
+import { Board } from "../studio/view/Board";
+import { Choice } from "../studio/view/Choice";
+import { Button, Kbd } from "../studio/view/kit";
+import { Cap } from "../studio/view/parts";
+import { fitShape } from "../studio/view/shape";
+import { Gesture, type GestureKind } from "../studio/workshop/gestures";
+import "../studio/view/kit.css";
+import "../studio/view/view.css";
+import "./design-page.css";
 
-/**
- * The design system reference.
- *
- * Everything on this page is lit by the same light — the mark, the section
- * rules, the swatch edges and every control. That is the point of the page: one
- * gradient in viewport space, and every edge a window onto it, so you can watch
- * the whole interface disperse as a single surface rather than as a thousand
- * separately-styled parts.
- *
- * There is no material inspector any more, and no canvas. The WebGL metal and
- * aberration shaders this page used to demonstrate now live in `deprecated/`.
+/*
+ * The design system as it is, made of the parts the app is made of. Nothing
+ * here is drawn again, so it cannot say something else than the app does.
  */
 
-const SUBSTRATE = [
-  { token: "--surface-canvas", label: "Canvas" },
-  { token: "--surface-panel", label: "Panel" },
-  { token: "--surface-raised", label: "Raised" },
-  { token: "--surface-hover", label: "Hover" },
-  { token: "--surface-selected", label: "Selected" },
+const fixture = createBoardFixture("corne");
+const layout =
+  fixture.physicalLayouts.find(({ keys }) => keys.length === 42) ??
+  fixture.physicalLayouts[0];
+const shape = fitShape(boardShape(layout));
+const LEGENDS = [
+  ..."⇥QWERTYUIOP⌫",
+  "Ctrl",
+  ..."ASDFGHJKL;'",
+  "Shift",
+  ..."ZXCVBNM,./",
+  "Esc",
+  "Super",
+  "Lower",
+  "Space",
+  "Enter",
+  "Raise",
+  "Alt",
 ];
+const keys = LEGENDS.map((main) => ({
+  view: {
+    kind: "press",
+    main,
+    char: [...main].length === 1,
+    title: main,
+  } as KeyView,
+}));
 
-const SPECTRUM = [
-  { token: "--spectral-cyan", label: "Cyan" },
-  { token: "--spectral-azure", label: "Azure" },
-  { token: "--spectral-violet", label: "Violet" },
-  { token: "--spectral-magenta", label: "Magenta" },
-];
-
-const DISPERSION_STEPS = [
-  { token: "--dispersion-inert", label: "Inert", use: "At rest" },
-  { token: "--dispersion-latent", label: "Latent", use: "Hover" },
-  { token: "--dispersion-engaged", label: "Engaged", use: "Focus, open" },
+const STATES = [
   {
-    token: "--dispersion-committed",
-    label: "Committed",
-    use: "Selected, bound",
+    id: "rest",
+    label: "At rest",
+    text: "Black, flat, the same in every light.",
   },
+  { id: "selected", label: "Chosen", text: "The film lies under the word." },
+  { id: "changed", label: "Changed", text: "A film edge, until it is saved." },
+  {
+    id: "live",
+    label: "Live",
+    text: "Melt: your real keyboard is doing this.",
+  },
+  { id: "lit", label: "Found", text: "Look: it is here, hold those." },
+  { id: "heard", label: "Works", text: "Tested keys join the film for good." },
+] as const;
+
+const SURFACES = [
+  ["--bg", "The room"],
+  ["--surface", "A panel"],
+  ["--fill-4", "A quiet field"],
+  ["--fill-2", "Under the pointer"],
+  ["--inverted", "The next thing to do"],
+  ["--label", "Words"],
+  ["--label-2", "More words"],
+  ["--on-film", "Words on the film"],
+  ["--light", "The light in the gap"],
+  ["--melt", "Your keyboard, live"],
+  ["--look", "Look at this"],
+] as const;
+
+const SPRINGS: Record<SpringName, string> = {
+  key: "A key, a tick, anything small",
+  die: "The pill, a message, anything that travels",
+  sheet: "A panel, anything large",
+};
+
+const GESTURES: readonly [GestureKind, string][] = [
+  ["tap", "Press"],
+  ["tap-hold", "Tap and hold"],
+  ["sticky", "Next key"],
+  ["toggle", "On and off"],
+  ["stay", "Go there"],
+  ["combo", "Together"],
+  ["tap-dance", "Taps"],
+  ["macro", "In a row"],
 ];
 
-function Section({
+function Part({
   title,
-  law,
+  text,
   children,
 }: {
   title: string;
-  law: string;
-  children: React.ReactNode;
+  text: string;
+  children: ReactNode;
 }) {
   return (
-    // Every divider on the page is a slice of the same spectrum field, so
-    // scrolling reads as moving down one continuous surface rather than past a
-    // stack of unrelated rules.
-    <section className="grid gap-3">
-      <hr aria-hidden="true" className="wafer-rule" />
-      <div className="grid gap-1 pt-3">
-        <h2 className="text-sm font-bold tracking-wide text-ink">{title}</h2>
-        <p className="max-w-prose text-xs leading-relaxed text-muted">{law}</p>
-      </div>
-      {children}
+    <section className="ds-part">
+      <header>
+        <h2>{title}</h2>
+        <p>{text}</p>
+      </header>
+      <div>{children}</div>
     </section>
   );
 }
 
-function Specimens() {
-  const [query, setQuery] = useState("");
-  const [density, setDensity] = useState<"compact" | "comfortable">("compact");
-  const [selected, setSelected] = useState("momentary");
-  const pulse = useDispersionPulse();
-
+function Spring({ name }: { name: SpringName }) {
+  const [isThere, setThere] = useState(false);
+  const { duration, easing } = EASE[name];
   return (
-    <div className="grid gap-8">
-      <Section
-        title="Substrate"
-        law="Achromatic. Value carries hierarchy; hue never touches a fill, because split light only reads as split light against neutral."
+    <button
+      type="button"
+      className="ds-spring"
+      onClick={() => setThere((before) => !before)}
+    >
+      <span
+        data-there={isThere ? "" : undefined}
+        style={{ transition: `translate ${duration}ms ${easing}` }}
       >
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {SUBSTRATE.map((swatch) => (
-            <div key={swatch.token} className="grid gap-1.5">
-              <div
-                className="wafer-dispersive h-14 rounded-surface border border-line-subtle"
-                style={
-                  {
-                    background: `rgb(var(${swatch.token}))`,
-                    "--dispersion": "var(--dispersion-latent)",
-                  } as CSSProperties
-                }
-              />
-              <div className="grid">
-                <span className="text-[0.6875rem] font-semibold text-ink">
-                  {swatch.label}
-                </span>
-                <span className="font-mono text-[0.5625rem] text-tertiary">
-                  {swatch.token}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section
-        title="Spectrum"
-        law="The dispersion ramp, in the order light splits — and deliberately the cool half of the spread only. A warm stop in a one-pixel edge stops reading as dispersion and starts reading as a glow, which is why there is no orange in it."
-      >
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {SPECTRUM.map((swatch) => (
-            <div key={swatch.token} className="grid gap-1.5">
-              <div
-                className="wafer-dispersive h-14 rounded-surface"
-                style={
-                  {
-                    background: `rgb(var(${swatch.token}))`,
-                    "--dispersion": "var(--dispersion-committed)",
-                  } as CSSProperties
-                }
-              />
-              <div className="grid">
-                <span className="text-[0.6875rem] font-semibold text-ink">
-                  {swatch.label}
-                </span>
-                <span className="font-mono text-[0.5625rem] text-tertiary">
-                  {swatch.token}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section
-        title="Dispersion scale"
-        law="The system's fourth axis, alongside colour, type, and space. An element sits on a step according to how live it is. Move your pointer across these tiles: each one samples the same light from its own position, so they never show the same hue at once."
-      >
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {DISPERSION_STEPS.map((step) => (
-            <div
-              key={step.token}
-              className="wafer-dispersive grid min-h-24 content-end gap-0.5 rounded-surface border border-line-subtle bg-raised/60 p-3"
-              style={{ "--dispersion": `var(${step.token})` } as CSSProperties}
-            >
-              <span className="text-[0.6875rem] font-semibold text-ink">
-                {step.label}
-              </span>
-              <span className="text-[0.625rem] text-tertiary">{step.use}</span>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section
-        title="Controls"
-        law="Dispersion confirms state; it never carries it alone. Every selected, focused, and disabled state below stays fully legible with the effect switched off."
-      >
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="grid content-start gap-2">
-            <SearchField
-              ariaLabel="Search actions"
-              value={query}
-              placeholder="Search actions"
-              onChange={setQuery}
-            />
-            <SegmentedControl
-              ariaLabel="Density"
-              value={density}
-              options={[
-                { id: "compact", label: "Compact" },
-                { id: "comfortable", label: "Comfortable" },
-              ]}
-              onChange={setDensity}
-            />
-            <div className="flex gap-2">
-              <button type="button" className="wafer-button wafer-dispersive">
-                Secondary
-              </button>
-              <button
-                type="button"
-                data-intent="primary"
-                className="wafer-button wafer-dispersive"
-                onClick={(event) => pulse(event)}
-              >
-                <Sparkles aria-hidden="true" className="size-3.5" />
-                Commit
-              </button>
-            </div>
-          </div>
-
-          <div className="grid content-start gap-0.5">
-            {[
-              {
-                id: "momentary",
-                icon: Layers,
-                title: "Momentary layer",
-                description: "Open a layer while held.",
-              },
-              {
-                id: "bluetooth",
-                icon: Bluetooth,
-                title: "Bluetooth profile",
-                description: "Select or clear a saved host.",
-              },
-              {
-                id: "find",
-                icon: SearchIcon,
-                title: "Disabled example",
-                description: "Unavailable on this firmware.",
-                disabled: true,
-              },
-            ].map((row) => (
-              <ActionRow
-                key={row.id}
-                icon={row.icon}
-                title={row.title}
-                description={row.description}
-                disabled={row.disabled}
-                selected={selected === row.id}
-                onPress={() => setSelected(row.id)}
-              />
-            ))}
-          </div>
-        </div>
-      </Section>
-
-      <Section
-        title="Keys"
-        law="The keyboard is the one genuinely physical object in the interface, and the only place a literal shadow is allowed. Everything else is light on a flat plane."
-      >
-        <div className="flex flex-wrap gap-1.5">
-          {["Q", "W", "E", "R", "T", "⇧", "␣"].map((cap, index) => (
-            <button
-              key={cap}
-              type="button"
-              data-interactive="true"
-              data-selected={index === 2}
-              className="wafer-key relative grid size-14 place-items-center text-xs font-semibold"
-            >
-              {cap}
-            </button>
-          ))}
-        </div>
-      </Section>
-    </div>
+        <Film free />
+      </span>
+      <b>{SPRINGS[name]}</b>
+      <code>
+        --spring-{name}, k {SPRING[name].k}, z {SPRING[name].z}, {duration} ms
+      </code>
+    </button>
   );
 }
 
 export function DesignSystemPage() {
+  const [state, setState] = useState<(typeof STATES)[number]["id"]>("selected");
+  const [chosen, setChosen] = useState<ReadonlySet<number>>(
+    new Set([14, 15, 16, 17]),
+  );
+  const [light, setLight] = useState<"auto" | "light" | "dark">("auto");
+  useEffect(() => {
+    installSprings();
+    const stop = trackOrigin();
+    const press = (event: PointerEvent) =>
+      film.touch(event.clientX, event.clientY, 0.6);
+    window.addEventListener("pointerdown", press, true);
+    return () => {
+      stop();
+      window.removeEventListener("pointerdown", press, true);
+    };
+  }, []);
+  useEffect(() => {
+    if (light === "auto") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = light;
+  }, [light]);
+
   return (
-    <DispersionField>
-      <div className="wafer-substrate grid h-full grid-rows-[auto_minmax(0,1fr)] bg-canvas">
-        <header className="flex items-center justify-between gap-4 border-b border-line-subtle bg-panel/80 px-4 py-2.5">
-          <div className="flex items-center gap-3">
-            {/* The mark is the system's proof: an achromatic tile catching the
-                same light as everything else, wearing the same spectral ring at
-                full commitment. It is not a logo with an effect on it. */}
-            <span
-              aria-hidden="true"
-              className="wafer-dispersive wafer-mark-tile block size-9 rounded-[22%] bg-raised"
-              style={{
-                backgroundImage: "var(--wafer-light-field)",
-                backgroundAttachment: "fixed",
-              }}
-            />
-            <span className="leading-none">
-              <span className="block text-sm font-extrabold tracking-[0.14em] text-ink">
-                WAFER
-              </span>
-              <span className="mt-1 block text-[0.625rem] font-medium uppercase tracking-[0.18em] text-tertiary">
-                Design system
-              </span>
-            </span>
-          </div>
-        </header>
+    <div className="v-lab ds">
+      <header className="ds-top">
+        <h1>Wafer Studio, design system</h1>
+        <Choice
+          label="Light"
+          options={[
+            { id: "auto", label: "System" },
+            { id: "light", label: "Bright" },
+            { id: "dark", label: "Dark" },
+          ]}
+          value={light}
+          onChange={setLight}
+        />
+      </header>
 
-        <main className="min-h-0 overflow-y-auto">
-          <div className="relative">
-            {/* Achromatic, and painted in viewport space like every other
-                specular surface here, so the hero is lit by the same source as
-                the controls further down rather than carrying its own art. */}
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 -z-10"
-              style={{
-                backgroundImage: "var(--wafer-light-field)",
-                backgroundAttachment: "fixed",
-                opacity: 0.12,
-              }}
-            />
-            <div className="grid min-h-64 content-end gap-2 p-6 pt-24">
-              <h1 className="max-w-lg text-2xl font-bold leading-tight text-ink">
-                Dispersion, as a law rather than a texture.
-              </h1>
-              <p className="max-w-prose text-xs leading-relaxed text-muted">
-                One light source for the whole interface. Distance from it sets
-                brightness, bearing from it sets hue, and how live an element is
-                decides how much of that hue reaches its edge. Nothing here is a
-                bevel, and nothing here is a shader — it is one gradient, and
-                every edge on the page is a window onto it.
-              </p>
-            </div>
+      <Part
+        title="Film"
+        text="The only accent, and the same as in the launch film: a layer of oxide on silicon. There is one, as large as the window, and everything that wears it is a hole through which it shows. Words lie on its deep colours, where white can be read. It drifts, it leans with the pointer, and a touch sends a ring through it."
+      >
+        <div className="ds-film">
+          <Film free />
+        </div>
+        <div className="ds-words">
+          <div>
+            <Film />
+            <span>Words lie on deep colours</span>
           </div>
+          <div>
+            <Film edge />
+            <span>Not saved</span>
+          </div>
+        </div>
+      </Part>
 
-          <div className="grid gap-8 p-6 pt-0">
-            <Specimens />
-          </div>
-        </main>
-      </div>
-    </DispersionField>
+      <Part
+        title="The split"
+        text="The largest piece, on the first screen. The light runs down and stays in the gap, as in the launch film. What this is on one side, what to do on the other."
+      >
+        <Split left={<h3>One film.</h3>} right={<h3>Two sides.</h3>} />
+      </Part>
+
+      <Part
+        title="Keys"
+        text="What a key looks like is what is true about it. Click keys to give them the state."
+      >
+        <Choice
+          label="State"
+          options={STATES}
+          value={state}
+          onChange={setState}
+        />
+        <p className="ds-say">{STATES.find(({ id }) => id === state)?.text}</p>
+        <div className="ds-board">
+          <Board
+            shape={shape}
+            keys={keys}
+            label="Keys"
+            {...(state === "rest" ? {} : { [state]: chosen })}
+            searching={state === "lit"}
+            onPick={(position) =>
+              setChosen((before) => {
+                const next = new Set(before);
+                if (!next.delete(position)) next.add(position);
+                return next;
+              })
+            }
+          />
+        </div>
+      </Part>
+
+      <Part
+        title="Gestures"
+        text="How a key works, before you read a word. A dot is a tap, a bar is a hold, an outline is another key."
+      >
+        <ul className="ds-gestures">
+          {GESTURES.map(([kind, label]) => (
+            <li key={kind}>
+              <Gesture kind={kind} />
+              <span>{label}</span>
+            </li>
+          ))}
+        </ul>
+      </Part>
+
+      <Part
+        title="Movement"
+        text="From the dongle and the launch film. Everything comes from somewhere, light brings the news, things have mass, and a key turns over like a die. Click one."
+      >
+        <div className="ds-springs">
+          {(Object.keys(SPRING) as SpringName[]).map((name) => (
+            <Spring key={name} name={name} />
+          ))}
+        </div>
+      </Part>
+
+      <Part
+        title="Colour"
+        text="Black, white and one grey in steps. Everything with a colour means something."
+      >
+        <ul className="ds-colours">
+          {SURFACES.map(([token, label]) => (
+            <li key={token}>
+              <i style={{ background: `var(${token})` }} />
+              <span>{label}</span>
+              <code>{token}</code>
+            </li>
+          ))}
+        </ul>
+      </Part>
+
+      <Part
+        title="Words"
+        text="Onest in two weights. It has Cyrillic, so a legend never falls back to another font."
+      >
+        <div className="ds-type">
+          <p style={{ fontSize: 24, lineHeight: "32px" }}>Practise, 24</p>
+          <p style={{ fontSize: 16, lineHeight: "24px" }}>
+            The name of what is open, 16
+          </p>
+          <p>Everything you can press, 14</p>
+          <p style={{ fontSize: 13, color: "var(--label-2)" }}>
+            What it does, in one sentence, 13
+          </p>
+          <code>&amp;kp for people who know ZMK, 12</code>
+        </div>
+      </Part>
+
+      <Part
+        title="Controls"
+        text="One filled button at a time: the next thing to do. Corners are nested, 32 around a panel, 16 inside it, 12 inside that."
+      >
+        <div className="ds-row">
+          <Button kind="fill" size="m">
+            Print
+          </Button>
+          <Button kind="tinted" size="m">
+            Open a file
+          </Button>
+          <Button>Try</Button>
+          <Button kind="tinted" disabled>
+            All saved
+          </Button>
+          <Kbd>Enter</Kbd>
+          <Cap text="A" />
+          <Cap text="Z" film={1} />
+        </div>
+      </Part>
+    </div>
   );
 }
