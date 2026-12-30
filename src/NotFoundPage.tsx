@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { Download, Keyboard } from "lucide-react";
+import { Scrollbars } from "./studio/view/Scrollbars";
 import { Split } from "./studio/light/Split";
 import { Way } from "./studio/view/Hello";
 import { Logo } from "./studio/view/Mark";
@@ -33,6 +34,7 @@ export function NotFound() {
 
   return (
     <div className="v-lab">
+      <Scrollbars />
       <section className="hello" aria-label="Page not found">
         <header className="hello-top">
           <Logo />

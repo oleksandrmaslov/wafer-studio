@@ -12,6 +12,7 @@ import {
 } from "@fortawesome/free-brands-svg-icons";
 import { Download as DownloadIcon, Github, Globe } from "lucide-react";
 import releaseData from "./data/release-data.json";
+import { Scrollbars } from "./studio/view/Scrollbars";
 import { Split } from "./studio/light/Split";
 import { Way } from "./studio/view/Hello";
 import { Logo } from "./studio/view/Mark";
@@ -124,6 +125,7 @@ export const Download = () => {
 
   return (
     <div className="v-lab">
+      <Scrollbars />
       <section className="hello" aria-label="Download">
         <header className="hello-top">
           <Logo />
