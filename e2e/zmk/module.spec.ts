@@ -28,6 +28,29 @@ test("a locked keyboard says how to unlock it, and then tells everything", async
   await expect(page.locator(".code-lines")).toContainText("&email");
 });
 
+test("the timing of a hold is the one in the firmware", async ({
+  keyboard,
+  studio,
+}) => {
+  await keyboard.start(program("module"));
+  await connect(studio);
+  await expect(studio.panel).toContainText("Press the unlock key");
+  await keyboard.unlock();
+  await expect(studio.panel.locator(".rooms")).toBeVisible();
+  await studio.room("Firmware");
+  await expect(studio.panel).toContainText("180 ms, balanced");
+
+  await studio.choose(16);
+  await studio.way("Tap and hold");
+  await studio.panel.locator(".hands .tile").first().click();
+  await expect(studio.button("Fine tuning")).toContainText("180 ms");
+  await studio.button("Fine tuning").click();
+  await expect(
+    studio.panel.getByRole("radio", { name: "After a whole tap" }),
+  ).toBeChecked();
+  await expect(studio.panel).not.toContainText("does not tell its timing");
+});
+
 test("the board follows the layer that is held", async ({
   keyboard,
   page,

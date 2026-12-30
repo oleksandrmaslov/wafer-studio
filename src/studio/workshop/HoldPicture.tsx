@@ -210,7 +210,7 @@ export function HoldPicture({
           onTerm(Math.max(60, Math.min(600, termMs + step)));
         }}
       >
-        {termMs} ms
+        <span>{termMs} ms</span>
       </button>
       <ol>
         {scenes.map(({ id, title, events, hopes }) => (

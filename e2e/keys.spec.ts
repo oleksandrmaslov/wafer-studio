@@ -197,7 +197,98 @@ test("the light lies right under what is chosen", async ({ page, studio }) => {
 
 test("tips come with the keyboard as well", async ({ page, studio }) => {
   await studio.choose(F);
-  await studio.way("Press");
+  await studio.panel.locator(".way").first().focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.locator(".tip")).toBeVisible();
+});
+
+test("a key says itself what it does", async ({ page, studio }) => {
+  const mark = studio.key(F).locator(".face:not([data-old]) .way-mark");
+  await studio.choose(F);
+  await expect(mark).toHaveCount(0);
+  await studio.way("Next key");
+  await expect(mark).toHaveAttribute("data-way", "next");
+  await studio.way("Stays down");
+  await expect(mark).toHaveAttribute("data-way", "toggle");
+
+  // The line under the letter belongs to the hold alone.
+  await studio.way("Tap and hold");
+  await studio.panel.locator(".hands .tile").first().click();
+  await expect(mark).toHaveCount(0);
+  await expect(studio.key(F).locator(".face:not([data-old]) .sub")).toHaveText(
+    "Shift",
+  );
+
+  // No bubble on the keys around it, however long you stay.
+  await studio.key(F).hover();
+  await page.waitForTimeout(900);
+  await expect(page.locator(".tip")).toHaveCount(0);
+});
+
+test("what has no room on a small key stands under the keyboard", async ({
+  page,
+  studio,
+}) => {
+  await page.setViewportSize({ width: 700, height: 560 });
+  await expect(page.locator(".board[data-small]")).toBeVisible();
+  const thumb = page.locator(".key", { has: page.locator(".sub") }).first();
+  await thumb.hover();
+  const tip = page.locator(".tip");
+  await expect(tip).toContainText("hold for");
+  const [board, box] = [
+    await page.locator(".board").boundingBox(),
+    await tip.boundingBox(),
+  ];
+  expect(box!.y).toBeGreaterThanOrEqual(board!.y + board!.height);
+  await expect(studio.key(0)).not.toHaveAttribute("title");
+});
+
+test("another timing for one hold, for every Shift, and back", async ({
+  page,
+  studio,
+}) => {
+  const waiting = page.locator(".board .key[data-later]");
+  const about = studio.panel.locator(".tuning [role=status]");
+  const code = page.locator(".code-lines");
+  await studio.tuning();
+  await expect(about, "said before anything is changed").toContainText(
+    "new behavior. It works after your next firmware",
+  );
+  await expect(waiting).toHaveCount(0);
+
+  await studio.panel.getByRole("slider").first().press("PageDown");
+  await expect(about).toContainText("Hold on F is a new behavior");
+  await expect(waiting).toHaveCount(1);
+  await page.locator(".code-open").click();
+  await expect(code).toContainText("tapping-term-ms = <150>");
+  await expect(code).toContainText("&hold_on_f LSHFT F");
+  await page.locator(".code-open").click();
+
+  // Another tap on the same key: the line in the file goes with it.
+  await studio.button("Back to the hold").click();
+  await studio.panel.locator(".halves button").first().click();
+  await studio.tile("G").click();
+  await page.locator(".code-open").click();
+  await expect(code).toContainText("&hold_on_f LSHFT G");
+  await page.locator(".code-open").click();
+
+  // Enter holds Shift as well.
+  await studio.panel.locator(".halves button").nth(1).click();
+  await studio.button("Fine tuning").click();
+  await studio.panel.getByRole("radio", { name: "Every Shift" }).click();
+  await studio.panel
+    .getByRole("radio", { name: "After a whole tap of another key" })
+    .click();
+  await expect(about).toContainText("Hold for Shift is a new behavior");
+  await expect(waiting).toHaveCount(2);
+
+  await studio.button("Next firmware").click();
+  await expect(studio.panel).toContainText("For your next firmware");
+  await expect(studio.panel.locator(".w-waiting")).toHaveText("Hold for Shift");
+
+  await studio.choose(F);
+  await studio.panel.locator(".halves button").nth(1).click();
+  await studio.button("Fine tuning").click();
+  await studio.button("Remove it").click();
+  await expect(waiting).toHaveCount(0);
 });

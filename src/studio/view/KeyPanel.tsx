@@ -36,12 +36,15 @@ import {
 } from "../model/ways";
 import type { StudioModel } from "../useStudio";
 import { Gesture } from "../workshop/gestures";
+import type { OnPickKeys } from "../workshop/KeysField";
+import { useTuning, type TuningModel } from "../workshop/useTuning";
 import { keyActions } from "./actions";
 import { withArrows } from "./arrows";
 import { Button } from "./kit";
 import { KeyPicker } from "./KeyPicker";
 import { Cap, Tools } from "./parts";
 import { Pill } from "./Pill";
+import { TuningPage, TuningRow } from "./Tuning";
 import { CodeLines, FamilyValues, LayerTiles } from "./Values";
 import { sayHalves } from "./words";
 
@@ -71,7 +74,13 @@ function differs(
  * Everything about the chosen key, in the order ZMK thinks: what kind of thing
  * it does, how it does it, and with which value.
  */
-export function KeyPanel({ studio }: { studio: StudioModel }) {
+export function KeyPanel({
+  studio,
+  onPickKeys,
+}: {
+  studio: StudioModel;
+  onPickKeys: OnPickKeys;
+}) {
   const {
     apply,
     at,
@@ -80,7 +89,6 @@ export function KeyPanel({ studio }: { studio: StudioModel }) {
     intentAt,
     listening,
     onDragKey,
-    placed,
     primary,
     primaryIntent = NOTHING,
     selected,
@@ -183,6 +191,29 @@ export function KeyPanel({ studio }: { studio: StudioModel }) {
   const listens = listening !== undefined;
   const listen = () => setListening(listens ? undefined : "one");
 
+  const tuning = useTuning(studio);
+  // Stays open from key to key, to go through a whole row.
+  const [isTuning, setTuning] = useState(false);
+  if (tuning && isTuning) {
+    return (
+      <>
+        <KeyHead studio={studio} mixed={mixed} />
+        <TuningPage
+          key={JSON.stringify(tuning.spots)}
+          studio={studio}
+          tuning={tuning}
+          onBack={() => {
+            setTuning(false);
+            // Where it was opened, also after a look at another key.
+            setGone({ here, family: "type", way: "hold-tap" });
+            setTarget("hold");
+          }}
+          onPickKeys={onPickKeys}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <KeyHead studio={studio} mixed={mixed} />
@@ -256,12 +287,16 @@ export function KeyPanel({ studio }: { studio: StudioModel }) {
           <>
             {way?.kind === "hold-tap" && <Halves studio={studio} />}
             {way?.kind === "hold-tap" && target === "hold" ? (
-              <HoldPicker studio={studio} intent={intent} />
+              <HoldPicker
+                studio={studio}
+                intent={intent}
+                tuning={tuning}
+                onTune={() => setTuning(true)}
+              />
             ) : (
               <KeyPicker
                 computer={context.computer}
                 usage={tapOf(intent)}
-                placed={placed}
                 anchor={spot}
                 listens={listens}
                 onListen={listen}
@@ -446,9 +481,13 @@ const HANDS = [
 function HoldPicker({
   studio,
   intent,
+  tuning,
+  onTune,
 }: {
   studio: StudioModel;
   intent: Intent;
+  tuning?: TuningModel;
+  onTune: () => void;
 }) {
   const { apply, catalog, computer, context, layers, selected } = studio;
   const hold = holdOf(intent);
@@ -466,6 +505,7 @@ function HoldPicker({
 
   return (
     <div className="scroll">
+      {tuning && <TuningRow tuning={tuning} onOpen={onTune} />}
       <Pill
         chosen=".tile[aria-pressed=true]"
         now={JSON.stringify(hold ?? null)}

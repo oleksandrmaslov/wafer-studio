@@ -21,6 +21,7 @@ export function Cap({
   large?: boolean;
 }) {
   const empty = view?.kind === "through" || view?.kind === "none";
+  const second = view?.sub ?? view?.how;
   const main =
     text ??
     (view?.kind === "through"
@@ -38,7 +39,7 @@ export function Cap({
     >
       <span>{main}</span>
       {film !== undefined && <Film />}
-      {view?.sub && !empty && text === undefined && <small>{view.sub}</small>}
+      {second && !empty && text === undefined && <small>{second}</small>}
     </span>
   );
 }

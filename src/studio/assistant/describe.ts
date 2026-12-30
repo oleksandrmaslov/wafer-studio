@@ -113,7 +113,7 @@ export function drawPicture(
             entry?.view.kind === "through" ? entry.below : entry?.view;
           const legend = legends?.get(position) ?? {
             main: view?.main ?? "",
-            sub: view?.sub,
+            sub: view?.sub ?? view?.how,
           };
           return {
             x: round(key.x - bounds.x),

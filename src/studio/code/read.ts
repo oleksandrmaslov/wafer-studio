@@ -162,14 +162,24 @@ export function readCode(
     layer.texts.forEach((text, key) => {
       const binding = layer.bindings[key];
       if (!binding) {
-        const isKnown = before.absent?.some(
+        const isKnown = [...(before.absent ?? []), ...plain.later].some(
           (entry) =>
             entry.layerId === id && entry.key === key && entry.text === text,
         );
         if (!isKnown) later.push({ layerId: id, key, text });
         return;
       }
-      if (bindings[key] && bindingEquals(bindings[key], binding)) return;
+      if (bindings[key] && bindingEquals(bindings[key], binding)) {
+        const isTuned = plain.later.some(
+          (entry) => entry.layerId === id && entry.key === key,
+        );
+        if (isTuned) {
+          problems.push(
+            `Layer ${index}, key ${key} has a timing of its own. Take it away in the panel of the key, under Hold.`,
+          );
+        }
+        return;
+      }
       const refusal = pointsAhead(next, binding)
         ? undefined
         : editor.refusal(binding);

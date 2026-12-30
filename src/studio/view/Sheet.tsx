@@ -78,10 +78,12 @@ function SheetBoard({
         const through = entry.view.kind === "through";
         const view = through ? entry.below ?? entry.view : entry.view;
         const empty = through || view.kind === "none";
+        // Paper has room for a word, and nobody to ask what a picture means.
+        const second = view.sub ?? view.how;
         const main = view.char
-          ? { lines: [view.main], size: corners ? 27 : view.sub ? 28 : 32 }
+          ? { lines: [view.main], size: corners ? 27 : second ? 28 : 32 }
           : fit(view.main, corners ? 16 : 19);
-        const middle = key.h / 2 - (view.sub && !corners ? 9 : 0);
+        const middle = key.h / 2 - (second && !corners ? 9 : 0);
         return (
           <g
             key={position}
@@ -112,9 +114,9 @@ function SheetBoard({
                 </text>
               ))}
             </g>
-            {view.sub && (
+            {second && (
               <text x={key.w / 2} y={key.h - 15} fontSize="13" fill={ink.ash}>
-                {view.sub}
+                {second}
               </text>
             )}
             {corners?.map((layer, index) => {

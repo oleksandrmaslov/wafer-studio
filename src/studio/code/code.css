@@ -232,8 +232,8 @@
 .v-lab .board .key[data-later]::after {
   position: absolute;
   z-index: 3;
-  top: 10%;
-  right: 10%;
+  top: 14%;
+  left: 14%;
   width: max(5px, 9%);
   aspect-ratio: 1;
   border: 1.5px solid currentcolor;

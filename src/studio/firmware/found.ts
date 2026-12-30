@@ -13,6 +13,7 @@ import {
 } from "../model/keymapSource";
 import { layerName, viewBinding, type ViewContext } from "../model/view";
 import type { GestureKind } from "../workshop/gestures";
+import { STOCK } from "../workshop/tuning";
 
 /** Something that is in the firmware and that ZMK Studio never tells. */
 export interface Found {
@@ -59,11 +60,6 @@ export function readTree(text: string): Tree {
   };
 }
 
-/** Timing as ZMK has it, so only what somebody changed is worth a line. */
-const STOCK: Readonly<Record<string, { term: number; flavor: string }>> = {
-  mt: { term: 200, flavor: "hold-preferred" },
-  lt: { term: 200, flavor: "tap-preferred" },
-};
 /** Comes with ZMK, nobody has built it. */
 const STOCK_MORPHS = new Set(["gresc"]);
 
@@ -156,8 +152,9 @@ export function findIn(
     if (isOf(node, "zmk,behavior-hold-tap")) {
       const [term] = numbers(node, "tapping-term-ms");
       const flavor = textOf(node, "flavor") ?? "hold-preferred";
+      // Timing as ZMK has it. Only what somebody changed is worth a line.
       const stock = STOCK[label];
-      if (stock && stock.term === term && stock.flavor === flavor) return [];
+      if (stock && stock.termMs === term && stock.flavor === flavor) return [];
       return [
         {
           id,

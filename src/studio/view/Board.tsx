@@ -21,6 +21,7 @@ import {
   type Point,
 } from "../light/motion";
 import type { KeyView } from "../model/view";
+import { WayMark } from "../workshop/gestures";
 
 const MAX_KEY = 88;
 /** Under this a key has room for one word. */
@@ -41,7 +42,7 @@ const seen = ({ view, below }: BoardKey) =>
 /** Two keys that look the same are the same. */
 const look = (key: BoardKey | undefined) =>
   key
-    ? `${key.view.kind === "through"}|${key.view.kind === "none"}|${seen(key).main}|${seen(key).sub ?? ""}`
+    ? `${key.view.kind === "through"}|${key.view.kind === "none"}|${seen(key).main}|${seen(key).sub ?? ""}|${seen(key).way ?? ""}`
     : "";
 
 function Face({ entry, old }: { entry: BoardKey; old?: boolean }) {
@@ -60,6 +61,7 @@ function Face({ entry, old }: { entry: BoardKey; old?: boolean }) {
         } as CSSProperties
       }
     >
+      {view.way && <WayMark way={view.way} />}
       <span className="main">{view.main}</span>
       {view.sub && <span className="sub">{view.sub}</span>}
     </span>
@@ -393,6 +395,7 @@ export function Board(props: BoardProps & WaveProps) {
   }, [bounds, shape.keys]);
   const origin = board.current?.getBoundingClientRect();
   const flag = (on: boolean | undefined) => (on ? "" : undefined);
+  const isSmall = unit < SMALL_KEY / 100;
 
   return (
     <div className="stage" onPointerDown={onPointerDown}>
@@ -404,7 +407,7 @@ export function Board(props: BoardProps & WaveProps) {
         data-searching={flag(searching)}
         data-placing={flag(placing)}
         data-still={flag(still)}
-        data-small={flag(unit < SMALL_KEY / 100)}
+        data-small={flag(isSmall)}
         onPointerLeave={() => {
           light.current?.over(undefined);
           onHover?.(undefined);
@@ -431,6 +434,13 @@ export function Board(props: BoardProps & WaveProps) {
           const isDrying = Boolean(drying?.has(position)) && !isChanged;
           const was = wave.was.get(position);
           const title = through ? `See-through: ${shown.title}` : view.title;
+          const later = isPreview ? undefined : entry.later;
+          // A key says itself what it does. Only what has no room on it is left.
+          const hint = later
+            ? `Later: ${later}`
+            : isSmall && (shown.sub ?? shown.how)
+              ? title
+              : undefined;
           return (
             <button
               key={position}
@@ -445,13 +455,13 @@ export function Board(props: BoardProps & WaveProps) {
               data-live={flag(live?.has(position))}
               data-heard={flag(heard?.has(position))}
               data-lit={flag(lit?.has(position))}
-              data-later={flag(Boolean(entry.later) && !isPreview)}
+              data-later={flag(Boolean(later))}
               data-via={flag(via?.has(position))}
               data-drop={flag(drag?.over === position)}
-              aria-label={`Key ${position + 1}: ${title}${isChanged ? ", not saved" : ""}`}
+              aria-label={`Key ${position + 1}: ${title}${isChanged ? ", not saved" : ""}${later ? `. Later: ${later}` : ""}`}
               aria-pressed={onPick ? isSelected : undefined}
               tabIndex={onPick && (tabStop ?? 0) === position ? 0 : -1}
-              title={`${title}${isChanged && !isPreview ? ". Not saved yet" : ""}${entry.later && !isPreview ? `. Later: ${entry.later}` : ""}`}
+              title={hint}
               // A screen reader clicks without a pointer. Real clicks are handled
               // by the board, together with dragging.
               onClick={(event) => {

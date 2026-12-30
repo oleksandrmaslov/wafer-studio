@@ -8,7 +8,7 @@ import {
   usageForChar,
   type Computer,
 } from "../model/computer";
-import type { LayerMode, PressMode } from "../model/intent";
+import type { Hold, LayerMode, PressMode } from "../model/intent";
 import { layerName, type ViewContext } from "../model/view";
 import type { GestureKind } from "./gestures";
 import { shortcutName } from "./shortcuts";
@@ -148,6 +148,12 @@ export type Others =
   | { kind: "other-hand" }
   | { kind: "these"; positions: number[] };
 
+/** For whom a timing is, when it was made for holds that are on keys already. */
+export type Target =
+  | { kind: "keys"; keys: { layerId: number; key: number }[] }
+  | { kind: "hold"; hold: Hold }
+  | { kind: "all" };
+
 export interface HoldTap extends Base {
   kind: "hold-tap";
   hold: Half;
@@ -165,6 +171,8 @@ export interface HoldTap extends Base {
   isEager: boolean;
   /** The keys of each hand, taken from the shape of the keyboard. */
   hands?: Hands;
+  /** See tuning.ts. */
+  on?: Target;
 }
 
 export interface Hands {
@@ -495,6 +503,8 @@ export function saysMods(
     .join(` ${glue} `);
 }
 
+export const UNNAMED = "My hold";
+
 /** A name for those who do not want to think of one. */
 export function autoName(recipe: Recipe, words: Words): string {
   const say = (doing: Doing | undefined) => sayDoing(doing, words);
@@ -520,7 +530,7 @@ export function autoName(recipe: Recipe, words: Words): string {
         ? `${say(recipe.plain)} or ${say(recipe.other)}`
         : "Different with Shift";
     case "hold-tap":
-      return "My hold";
+      return UNNAMED;
     case "conditional":
       return recipe.openId === undefined
         ? "Third layer"
@@ -752,7 +762,12 @@ const slot = (serial: string | undefined) =>
   `wafer.workshop.${serial ?? "any"}`;
 const KINDS = new Set<string>(STARTS.map(({ id }) => id));
 
+/** Where the browser keeps nothing. It lives until the tab is closed. */
+const kept = new Map<string, Recipe[]>();
+
 export function readRecipes(serial: string | undefined): Recipe[] {
+  const here = kept.get(slot(serial));
+  if (here) return here;
   try {
     const raw = localStorage.getItem(slot(serial));
     const data = raw ? (JSON.parse(raw) as { recipes?: Recipe[] }) : undefined;
@@ -781,7 +796,7 @@ export function storeRecipes(serial: string | undefined, recipes: Recipe[]) {
       );
     }
   } catch {
-    // Private window. It lives until the tab is closed.
+    kept.set(slot(serial), recipes);
   }
   changes += 1;
   listeners.forEach((listener) => listener());

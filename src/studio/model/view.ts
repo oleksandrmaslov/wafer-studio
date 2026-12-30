@@ -8,7 +8,13 @@ import type {
 } from "@zmkfirmware/zmk-studio-ts-client/keymap";
 import { normalizeName } from "../../behaviors/behaviorKinds";
 import { legendForUsage, type Computer } from "./computer";
-import { readIntent, type Catalog, type Hold, type Intent } from "./intent";
+import {
+  readIntent,
+  type Catalog,
+  type Hold,
+  type Intent,
+  type LayerMode,
+} from "./intent";
 
 export type ProfileNames = Readonly<Record<number, string>>;
 
@@ -23,8 +29,12 @@ export interface KeyView {
   kind: Intent["kind"];
   /** The large legend. */
   main: string;
-  /** What a hold does, or how a layer key works. */
+  /** The second thing it does, or what it belongs to. */
   sub?: string;
+  /** Pressed in another way than usual: a small picture in the corner. */
+  way?: LayerMode;
+  /** The same in words, where there is no room for pictures. */
+  how?: string;
   /** Characters are set large, words small. */
   char: boolean;
   /** The key in one sentence, for lists, tooltips and screen readers. */
@@ -138,7 +148,7 @@ export function viewIntent(intent: Intent, context: ViewContext): KeyView {
         kind: "press",
         main: legend.text,
         char: legend.char,
-        sub: how,
+        ...(how && { how, way: intent.mode === "next" ? "next" : "toggle" }),
         title: how ? `${legend.name}, ${how}` : legend.name,
       };
     }
@@ -173,7 +183,8 @@ export function viewIntent(intent: Intent, context: ViewContext): KeyView {
       return {
         kind: "layer",
         main: name,
-        sub: how,
+        how,
+        way: intent.mode,
         char: false,
         title: sentence,
       };

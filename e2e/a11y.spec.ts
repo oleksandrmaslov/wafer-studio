@@ -9,6 +9,7 @@ const WALKS: [name: string, walk: (studio: Studio) => Promise<unknown>][] = [
   ["layers", async () => undefined],
   ["a new layer", (studio) => studio.startLayer("Arrows")],
   ["a key", (studio) => studio.choose(13)],
+  ["the timing of a hold", (studio) => studio.tuning()],
   ["firmware", (studio) => studio.room("Firmware")],
   ["changes", (studio) => studio.room("Changes")],
   ["the keyboard", (studio) => studio.page.locator(".name").click()],

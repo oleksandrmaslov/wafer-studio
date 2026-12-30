@@ -81,6 +81,13 @@ export class Studio {
     await expect(this.changedKeys).toHaveCount(0);
   }
   /** Opens the page of a ready-made layer. */
+  /** Shift on the F of the WAFER, and how it is told from an F. */
+  async tuning() {
+    await this.choose(13);
+    await this.way("Tap and hold");
+    await this.panel.locator(".hands .tile").first().click();
+    await this.button("Fine tuning").click();
+  }
   async startLayer(title: string) {
     await this.panel
       .locator(".purposes button")

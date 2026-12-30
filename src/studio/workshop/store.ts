@@ -19,6 +19,7 @@ import {
   type Recipe,
   type Words,
 } from "./model";
+import { namesOf } from "./tuning";
 
 /**
  * Everything built for one keyboard, for whoever writes a file: the exported
@@ -73,10 +74,7 @@ export function stateOf(recipe: Recipe, words: Words): RecipeState {
 
 /** What the keyboard will call it when it reports it. */
 export function namesInStudio(recipe: Recipe, words: Words): string[] {
-  const name = nameOf(recipe, words);
-  return recipe.kind === "hold-tap" && recipe.others.kind === "other-hand"
-    ? [`${name}, left`, `${name}, right`]
-    : [name];
+  return recipe.kind === "hold-tap" ? namesOf(recipe) : [nameOf(recipe, words)];
 }
 
 /** The recipes of this keyboard, kept in the browser. */
@@ -108,14 +106,17 @@ export function useWorkshop(studio: StudioModel) {
     [context, keyLabel, recipes, reading],
   );
 
+  // Whoever shows the files hears of it at once, so it is not done while React
+  // renders. Two changes in a row build on each other.
+  const latest = useRef(recipes);
+  latest.current = recipes;
   const change = useCallback(
-    (make: (recipes: Recipe[]) => Recipe[]) =>
-      setRecipes((before) => {
-        const next = make(before);
-        const named = withNodes(next, makeWords(context, next, keyLabel));
-        storeRecipes(serial, named);
-        return named;
-      }),
+    (make: (recipes: Recipe[]) => Recipe[]) => {
+      const next = make(latest.current);
+      latest.current = withNodes(next, makeWords(context, next, keyLabel));
+      storeRecipes(serial, latest.current);
+      setRecipes(latest.current);
+    },
     [context, keyLabel, serial],
   );
 

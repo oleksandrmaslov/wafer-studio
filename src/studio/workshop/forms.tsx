@@ -541,13 +541,44 @@ function ModMorphForm({ recipe, words, isNew, onChange }: FormProps<ModMorph>) {
 
 type HalfKind = "key" | "layer" | "doing";
 
-function HoldTapForm({
+function HoldTapForm(props: FormProps<HoldTap>) {
+  const { recipe, words, onChange } = props;
+  const { hold, tap } = recipe;
+  return (
+    <>
+      <HoldRules {...props} />
+      {!recipe.on && (
+        <More title="What it holds and taps">
+          <HalfField
+            label="Hold"
+            half={hold}
+            kinds={["key", "layer", "doing"]}
+            words={words}
+            self={recipe.id}
+            onChange={(next) => onChange({ hold: next })}
+          />
+          <HalfField
+            label="Tap"
+            half={tap}
+            kinds={["key", "doing"]}
+            words={words}
+            self={recipe.id}
+            onChange={(next) => onChange({ tap: next })}
+          />
+        </More>
+      )}
+    </>
+  );
+}
+
+/** How a hold is told from a tap. Also for a hold that is on a key already. */
+export function HoldRules({
   recipe,
   words,
   onChange,
   onPickKeys,
-}: FormProps<HoldTap>) {
-  const { hold, tap, flavor, others } = recipe;
+}: Omit<FormProps<HoldTap>, "isNew">) {
+  const { flavor, others } = recipe;
   const box = useRef<HTMLDivElement>(null);
   const pick = (index: number) => {
     onChange({ flavor: FLAVORS[index] });
@@ -679,24 +710,6 @@ function HoldTapForm({
             onChange={(onRelease) => onChange({ onRelease })}
           />
         )}
-      </More>
-      <More title="What it holds and taps">
-        <HalfField
-          label="Hold"
-          half={hold}
-          kinds={["key", "layer", "doing"]}
-          words={words}
-          self={recipe.id}
-          onChange={(next) => onChange({ hold: next })}
-        />
-        <HalfField
-          label="Tap"
-          half={tap}
-          kinds={["key", "doing"]}
-          words={words}
-          self={recipe.id}
-          onChange={(next) => onChange({ tap: next })}
-        />
       </More>
     </>
   );

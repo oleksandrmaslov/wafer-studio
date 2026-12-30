@@ -79,6 +79,7 @@ const build = (name: string): Walk => {
     await studio.panel.locator(".w-starts button", { hasText: name }).click();
   };
 };
+const tuning: Walk = (studio) => studio.tuning();
 const keyboard: Walk = (studio) => studio.page.locator(".name").click();
 const ask: Walk = (studio) => studio.page.locator(".ask").click();
 
@@ -88,6 +89,8 @@ const SCREENS: [name: string, most: number, walk: Walk][] = [
   ["new layer, arrows", 0, newLayer("Arrows")],
   ["new layer, symbols", 0, newLayer("Symbols")],
   ["new layer, mouse", 1, newLayer("Mouse")],
+  // What it needs, said before anything is changed, and three situations.
+  ["the timing of a hold", 5, tuning],
   ["new layer, second alphabet", 0, newLayer("Second alphabet")],
   ["a complete set", 1, (studio) => studio.panel.locator(".whole").click()],
   ["a key, type", 0, family("Type")],

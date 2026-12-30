@@ -310,14 +310,20 @@
 }
 /* When a key changes it turns over like a die, and the light turns with it. */
 .v-lab .face {
-  backface-visibility: hidden;
+  position: relative;
   display: flex;
-  max-width: calc(88 * var(--u));
+  width: 100%;
+  height: 100%;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;
   grid-area: 1 / 1;
   pointer-events: none;
   text-align: center;
+}
+.v-lab .face :is(.main, .sub) {
+  max-width: calc(88 * var(--u));
 }
 .v-lab .face .main {
   font-size: max(var(--least, 11px), calc(var(--fs) * var(--u) * 1.04));
@@ -336,12 +342,22 @@
   font-size: max(10.5px, calc(var(--ss) * var(--u)));
   line-height: 1.15;
 }
+/* How it is pressed, when it is not pressed like always. The line under the word
+   belongs to what a hold does. */
+.v-lab .way-mark {
+  position: absolute;
+  top: calc(13 * var(--u));
+  right: calc(12 * var(--u));
+  width: max(15px, calc(23 * var(--u)));
+  height: auto;
+  color: var(--key-sub);
+}
 /* Keys the size of a fingertip or less: one word, as big as it fits. The panel
    says the rest. */
 .v-lab .board[data-small] {
   --least: 6px;
 }
-.v-lab .board[data-small] .face .sub {
+.v-lab .board[data-small] .face :is(.sub, .way-mark) {
   display: none;
 }
 .v-lab .key:hover .cap-body {
@@ -358,7 +374,7 @@
 .v-lab .key:is([data-through], [data-none]):hover .cap-body {
   background: var(--through-over);
 }
-.v-lab .key[data-through] .sub {
+.v-lab .key[data-through] :is(.sub, .way-mark) {
   color: inherit;
 }
 
@@ -367,7 +383,7 @@
   z-index: 1;
   color: var(--on-film);
 }
-.v-lab .key[data-selected] .sub {
+.v-lab .key[data-selected] :is(.sub, .way-mark) {
   color: var(--on-film-2);
 }
 
@@ -375,7 +391,7 @@
 .v-lab [data-preview] .key[data-changed] {
   color: var(--on-film);
 }
-.v-lab [data-preview] .key[data-changed] .sub {
+.v-lab [data-preview] .key[data-changed] :is(.sub, .way-mark) {
   color: var(--on-film-2);
 }
 .v-lab [data-preview] .key:not([data-changed], [data-via]) .cap-body {
@@ -442,7 +458,7 @@
   background: var(--melt) !important;
   animation: lab-wait 1.1s var(--out) infinite alternate;
 }
-.v-lab .key[data-live] .sub {
+.v-lab .key[data-live] :is(.sub, .way-mark) {
   color: inherit;
 }
 @keyframes lab-wait {
@@ -461,7 +477,10 @@
 .v-lab .board[data-searching] .key:not([data-lit], [data-via]) .cap-body {
   background: var(--through);
 }
-.v-lab .board[data-searching] .key:not([data-lit], [data-via]) .sub {
+.v-lab
+  .board[data-searching]
+  .key:not([data-lit], [data-via])
+  :is(.sub, .way-mark) {
   color: inherit;
 }
 .v-lab .key[data-lit] {
@@ -470,7 +489,7 @@
 .v-lab .key[data-lit] .cap-body {
   background: var(--look) !important;
 }
-.v-lab .key[data-lit] .sub {
+.v-lab .key[data-lit] :is(.sub, .way-mark) {
   color: inherit;
 }
 .v-lab .key[data-via] .cap-body {
@@ -731,6 +750,37 @@
 
 .v-lab .halves {
   margin-top: 8px;
+}
+.v-lab .tuning-row {
+  display: grid;
+  width: 100%;
+  height: 48px;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  grid-template-columns: 40px 1fr auto auto;
+  padding: 0 8px 0 12px;
+  border-radius: var(--r-m);
+  text-align: left;
+  transition: background-color 120ms;
+}
+.v-lab .tuning-row:hover {
+  background: var(--fill-4);
+}
+.v-lab .tuning-row > span:last-of-type,
+.v-lab .tuning-row > svg:last-child {
+  color: var(--label-2);
+}
+.v-lab .tuning .w-form {
+  padding-bottom: 24px;
+}
+.v-lab .tuning .w-care {
+  margin: 8px 0 4px;
+  background: var(--fill-4);
+}
+.v-lab .tuning .w-care > div {
+  display: flex;
+  gap: 8px;
 }
 .v-lab .halves > button {
   display: grid;
@@ -1235,7 +1285,7 @@
 .v-lab .key[data-heard] {
   color: var(--on-film);
 }
-.v-lab .key[data-heard] .sub {
+.v-lab .key[data-heard] :is(.sub, .way-mark) {
   color: var(--on-film-2);
 }
 .v-lab .tape {

@@ -14,6 +14,7 @@
  */
 
 import type { CSSProperties, ReactNode } from "react";
+import type { LayerMode } from "../model/intent";
 import "./gestures.css";
 
 export type GestureKind =
@@ -127,8 +128,9 @@ const PICTURES: Record<GestureKind, ReactNode> = {
   ),
   stay: (
     <>
-      <Line x={4} to={40} />
+      <Line x={4} to={37} />
       <Dot x={4} />
+      <path className="g-mark" d="m33.5 4.5 3.5 3.5-3.5 3.5" />
     </>
   ),
   "tap-dance": (
@@ -233,6 +235,45 @@ export function Gesture({
       data-kind={kind}
     >
       {PICTURES[kind]}
+    </svg>
+  );
+}
+
+/** The same pictures for the corner of a key: only what is not like always. */
+const MARKS: Record<LayerMode, ReactNode> = {
+  hold: <Bar x={4} y={4} to={16} />,
+  next: (
+    <>
+      <Dot x={4} y={4} />
+      <Dot x={16} y={4} other />
+    </>
+  ),
+  toggle: (
+    <>
+      <Line x={4} y={4} to={16} />
+      <Dot x={4} y={4} />
+      <Dot x={16} y={4} />
+    </>
+  ),
+  switch: (
+    <>
+      <Line x={4} y={4} to={18} />
+      <Dot x={4} y={4} />
+      <path className="g-mark" d="m15.5.75 3.25 3.25-3.25 3.25" />
+    </>
+  ),
+};
+
+export function WayMark({ way }: { way: LayerMode }) {
+  return (
+    <svg
+      className="gesture way-mark"
+      viewBox="0 0 20 8"
+      fill="none"
+      aria-hidden="true"
+      data-way={way}
+    >
+      {MARKS[way]}
     </svg>
   );
 }

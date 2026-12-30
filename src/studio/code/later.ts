@@ -12,6 +12,9 @@ import { viewBinding, type KeyView, type ViewContext } from "../model/view";
 import type { OwnCode } from "./own";
 
 const SOON = "Works after the next firmware build";
+
+/** The key stays as it is, only its hold is told from its tap in another way. */
+export const sayTuned = (name: string) => `another timing, ${name}. ${SOON}`;
 /** Mouse buttons, for a firmware that was built without a mouse. */
 const CLICKS: Readonly<Record<string, string>> = {
   LCLK: "Left click",

@@ -244,7 +244,7 @@ export default function View({
         ) : isPrinting ? (
           <SheetPanel studio={studio} state={sheet} />
         ) : isKey ? (
-          <KeyPanel studio={studio} />
+          <KeyPanel studio={studio} onPickKeys={setPicking} />
         ) : bench === "find" ? (
           <FindPanel
             studio={studio}

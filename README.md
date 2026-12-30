@@ -41,7 +41,8 @@ finished keyboard.
   at one shows it on the board.
 - **Build combos, macros and tap dances.** Also mod-morphs, your own hold timing,
   conditional layers and knobs. Studio writes the code for your next firmware,
-  and you can try the timing with your fingers first.
+  and you can try the timing with your fingers first. A hold that is on a key already
+  can be tuned right there: for that key, for every Shift, or for every modifier.
 - **Say what you want, to your own chatbot.** Ask for "arrows where my right hand
   rests" or "a macro with my address". Keys light up on the board, code writes itself
   into the `.keymap` under it, and only you can take and save it. It works with the

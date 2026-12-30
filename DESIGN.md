@@ -99,6 +99,11 @@ Each way a key can work has a small picture: a dot is a tap, a bar is a hold, an
 outline is another key. They stand where the word stands, never instead of it, and
 play when you point at them. Code: `src/studio/workshop/gestures.tsx`.
 
+In the corner of a key they stand alone, and there are only four: held, for the next key, on
+and off, go there. They mean how the key is pressed. A key that is simply pressed has none,
+and one with a tap and a hold has none either, its second word says it. The line under the
+word belongs to the hold. A ring in the other corner waits for the next firmware.
+
 ## Surfaces, sizes, words
 
 Surfaces, fills, corners and shadows follow [Lab UI](https://github.com/Labpics-Team/labui)

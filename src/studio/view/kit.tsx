@@ -164,9 +164,17 @@ export function Menu({
 
 const WAIT = 500;
 
+/** What already stands there is not said again. */
+const isWritten = (element: HTMLElement, text: string) => {
+  const plain = (words: string) =>
+    ` ${words.replace(/\s+/g, " ").trim().toLocaleLowerCase()} `;
+  return plain(element.innerText).includes(plain(text));
+};
+
 /**
  * Turns every title inside the app into a readable tip. The first one waits,
- * the next ones come at once while you look around.
+ * the next ones come at once while you look around. A tip for a key stands under
+ * the keyboard, so that it never lies on another key.
  */
 export function Tips() {
   const [tip, setTip] = useState<{ text: string; box: DOMRect }>();
@@ -209,10 +217,11 @@ export function Tips() {
       const text = next.title;
       next.dataset.tip = text;
       next.title = "";
-      if (!text || next.matches(".cap")) return;
+      if (!text || next.matches(".cap") || isWritten(next, text)) return;
       const show = () => {
         isShown = true;
-        setTip({ text, box: next.getBoundingClientRect() });
+        const lies = next.closest(".board") ?? next;
+        setTip({ text, box: lies.getBoundingClientRect() });
       };
       if (performance.now() - closedAt < 200) show();
       else timer = window.setTimeout(show, WAIT);

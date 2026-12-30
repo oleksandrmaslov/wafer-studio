@@ -9,6 +9,7 @@ import { fileName } from "../download";
 import type { ViewContext } from "../model/view";
 import { writeKeymapFile, type Spot } from "../model/keymapFile";
 import { workshopFor } from "../workshop/store";
+import { isSpot, tunedKeys } from "../workshop/tuning";
 import { declaredRows } from "../../keyboard/typeThrough";
 import type { OwnCode } from "./own";
 
@@ -27,6 +28,8 @@ export interface Files {
   built: string;
   /** What that part needs. */
   includes: readonly string[];
+  /** The keys that say something else than the keyboard does. */
+  later: OwnCode["later"];
 }
 
 export interface Desk {
@@ -45,9 +48,19 @@ export function writeFiles(
   own: OwnCode,
 ): Files {
   const name = device?.name ?? "keyboard";
-  const built = workshopFor(device?.serial).write(context, {
+  const workshop = workshopFor(device?.serial);
+  const built = workshop.write(context, {
     layerNumber: (id) => keymap.layers.findIndex((layer) => layer.id === id),
   });
+  const tuned = tunedKeys(workshop.recipes, keymap, context.catalog).map(
+    ({ key, layerId, text }) => ({ key, layerId, text }),
+  );
+  const waiting = [
+    ...tuned.filter(
+      (entry) => !own.later.some((other) => isSpot(entry, other)),
+    ),
+    ...own.later,
+  ];
   const later = new Map<number, Map<number, string>>();
   const isGone = (layerId: number, key: number) => {
     const id = keymap.layers.find((layer) => layer.id === layerId)?.bindings[
@@ -58,7 +71,7 @@ export function writeFiles(
   const absent = (own.absent ?? []).filter(({ key, layerId }) =>
     isGone(layerId, key),
   );
-  for (const { layerId, key, text } of [...absent, ...own.later]) {
+  for (const { layerId, key, text } of [...absent, ...waiting]) {
     const keys = later.get(layerId) ?? new Map<number, string>();
     later.set(layerId, keys.set(key, text));
   }
@@ -83,6 +96,7 @@ export function writeFiles(
     guessed: file.guessed,
     built: built.nodes,
     includes: built.includes,
+    later: waiting,
     keymap: {
       name: names?.keymap ?? `${fileName(name)}.keymap`,
       text: file.text,

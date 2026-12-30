@@ -64,8 +64,13 @@ import {
 } from "./code/own";
 import { aroundConfig, includesIn, readBeside } from "./code/beside";
 import { patchConf, patchKeymap } from "./code/patch";
-import { countRecipeChanges, onRecipeChange } from "./workshop/model";
-import { viewLater } from "./code/later";
+import {
+  countRecipeChanges,
+  onRecipeChange,
+  readRecipes,
+} from "./workshop/model";
+import { isSpot, tunedKeys } from "./workshop/tuning";
+import { sayTuned, viewLater } from "./code/later";
 import { useGitHub } from "./github/useGitHub";
 import { readKeymapFile } from "./model/keymapFile";
 import {
@@ -244,6 +249,18 @@ export function useStudio() {
     return { ...editor.catalog, refs };
   }, [editor.catalog, firmware.tree, own.head]);
 
+  // What is built in the Firmware tab is part of the files, and kept there.
+  const built = useSyncExternalStore(onRecipeChange, countRecipeChanges);
+  /** Holds that get another timing with the next firmware. */
+  const tuned = useMemo(
+    () =>
+      editor.keymap
+        ? tunedKeys(readRecipes(serial), editor.keymap, catalog)
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [built, catalog, editor.keymap, serial],
+  );
+
   const patchOwn = useCallback(
     (part: Partial<OwnCode>) =>
       setKept((before) => {
@@ -363,6 +380,10 @@ export function useStudio() {
         if (next && planned) return { view: next, later: next.title };
         const view = viewBinding(binding, shownContext);
         if (next) return { view, later: next.title };
+        const tuning = tuned.find(
+          (entry) => entry.layerId === layerId && entry.key === position,
+        );
+        if (tuning) return { view, later: sayTuned(tuning.name) };
         if (view.kind !== "through") return { view };
         const under = resolve(shownReading, index, position);
         return {
@@ -377,6 +398,7 @@ export function useStudio() {
     [
       shape.keys,
       shown,
+      tuned,
       shownContext,
       shownReading,
       own,
@@ -454,20 +476,6 @@ export function useStudio() {
     },
     [computer, context, layers, reading, togetherOf],
   );
-
-  const placed = useMemo(() => {
-    const usages = new Set<number>();
-    reading.intents.forEach((entry, index) => {
-      if (!reading.paths[index]) return;
-      entry.forEach((intent) => {
-        const tap = tapOf(intent);
-        if (tap !== undefined) usages.add(tap);
-        const hold = holdOf(intent);
-        if (hold?.kind === "modifier") usages.add(hold.usage);
-      });
-    });
-    return usages;
-  }, [reading]);
 
   const findings = useMemo(
     () => (keymap ? check(keymap, reading, catalog, computer) : []),
@@ -971,8 +979,6 @@ export function useStudio() {
     },
     [catalog, filesOf, keymap, layout?.keys.length],
   );
-  // What is built in the Firmware tab is part of the files, and kept there.
-  const built = useSyncExternalStore(onRecipeChange, countRecipeChanges);
   const written = useMemo(
     () => (keymap ? filesOf(keymap, own) : undefined),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -989,7 +995,7 @@ export function useStudio() {
             catalog,
             keyCount: layout?.keys.length,
             keymap,
-            later: own.later,
+            later: written.later,
             room: own.spare,
             source,
             written,
@@ -1011,7 +1017,6 @@ export function useStudio() {
       layout?.keys.length,
       own.conf,
       own.head,
-      own.later,
       own.spare,
       written,
     ],
@@ -1054,19 +1059,28 @@ export function useStudio() {
           source,
           new Set(includesIn(filesOf(keymap, NOTHING).keymap.text)),
         );
-        const later = result.layers.flatMap(({ bindings, texts }, index) =>
-          bindings.flatMap((binding, key) =>
-            binding || !keymap.layers[index]
-              ? []
-              : [
-                  {
-                    layerId: keymap.layers[index].id,
-                    key,
-                    text: texts[key],
-                  },
-                ],
-          ),
-        );
+        const later = result.layers
+          .flatMap(
+            ({ bindings, texts }, index) =>
+              bindings.flatMap((binding, key) =>
+                binding || !keymap.layers[index]
+                  ? []
+                  : [
+                      {
+                        layerId: keymap.layers[index].id,
+                        key,
+                        text: texts[key],
+                      },
+                    ],
+              ),
+            // A timing made here is still here, and says for itself where it goes.
+          )
+          .filter(
+            (entry) =>
+              !tuned.some(
+                (other) => isSpot(entry, other) && entry.text === other.text,
+              ),
+          );
         const inside = result.layers.flatMap(({ inside: text }, index) =>
           text && keymap.layers[index]
             ? [{ layerId: keymap.layers[index].id, text }]
@@ -1103,6 +1117,7 @@ export function useStudio() {
       leaveTools,
       own,
       setOwn,
+      tuned,
     ],
   );
 
@@ -1733,7 +1748,6 @@ export function useStudio() {
     order,
     pick,
     place,
-    placed,
     placing,
     pointing,
     preview,
@@ -1769,6 +1783,7 @@ export function useStudio() {
     setPreview,
     own,
     setOwn,
+    tuned,
     newFirmware,
     /** Lines that are not in the firmware yet. Unknown when it does not tell. */
     hasOwnCode:

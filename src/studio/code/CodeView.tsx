@@ -398,7 +398,7 @@ const Pieces = ({ text }: { text: string }) => (
 
 /** What is left to do, when some of it is only in the file. */
 function Next({ studio }: { studio: StudioModel }) {
-  const { catalog, editor, keymap, own, setOwn } = studio;
+  const { catalog, editor, keymap, own, setOwn, tuned } = studio;
   const ready = useMemo(() => {
     if (!keymap) return [];
     return own.later.flatMap((entry) => {
@@ -449,7 +449,8 @@ function Next({ studio }: { studio: StudioModel }) {
       </footer>
     );
   }
-  if (!own.head && !own.conf && own.later.length === 0) return null;
+  const isWaiting = own.head || own.conf || own.later.length + tuned.length > 0;
+  if (!isWaiting) return null;
   return (
     <footer className="code-next">
       <p>Some of this needs a new firmware.</p>

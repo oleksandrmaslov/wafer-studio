@@ -887,15 +887,19 @@
   touch-action: none;
   translate: -50% 0;
 }
-.v-lab .w-term::before {
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  width: 60px;
+.v-lab .w-term > span {
+  width: 100%;
   height: 24px;
   border-radius: 12px;
   background: var(--inverted);
-  content: "";
+}
+/* The line under it belongs to the button. The ring goes around the number. */
+.v-lab .w-shop .w-term:focus-visible {
+  outline: 0;
+}
+.v-lab .w-term:focus-visible > span {
+  outline: 2px solid var(--label);
+  outline-offset: 2px;
 }
 .v-lab .w-term::after {
   position: absolute;

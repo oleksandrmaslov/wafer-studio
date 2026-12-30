@@ -31,13 +31,11 @@ const keepFocus = (event: { preventDefault: () => void }) =>
 export function Tile({
   entry,
   isOn,
-  isPlaced,
   onUse,
   onCarry,
 }: {
   entry: Entry;
   isOn: boolean;
-  isPlaced?: boolean;
   onUse: () => void;
   onCarry?: (event: PointerEvent) => void;
 }) {
@@ -49,7 +47,7 @@ export function Tile({
       data-char={entry.char ? "" : undefined}
       aria-pressed={isOn}
       aria-label={entry.name}
-      title={isPlaced ? `${entry.name}, already on your keyboard` : entry.name}
+      title={entry.name}
       // The board keeps the focus, so the arrow keys go on working.
       onMouseDown={keepFocus}
       onPointerDown={onCarry}
@@ -65,7 +63,6 @@ export function Tile({
 export function KeyPicker({
   computer,
   usage,
-  placed,
   anchor,
   listens,
   onListen,
@@ -75,7 +72,6 @@ export function KeyPicker({
   computer: Computer;
   /** What is there now. */
   usage?: number;
-  placed?: ReadonlySet<number>;
   /** Scrolls to the chosen tile again when this changes. */
   anchor: unknown;
   listens: boolean;
@@ -141,7 +137,6 @@ export function KeyPicker({
         key={plain.id}
         entry={entry}
         isOn={own !== undefined && own === usage}
-        isPlaced={own !== undefined && placed?.has(own)}
         onUse={() => use(entry)}
         onCarry={onCarry && ((event) => onCarry(entry.intent, event))}
       />

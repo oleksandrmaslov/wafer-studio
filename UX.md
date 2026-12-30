@@ -29,6 +29,12 @@ Everything else goes. What helps some people once, like how Caps word ends, is a
 comes when you point at the control or reach it with Tab. A heading is a name, not a
 question and not a sentence about the page. The same fact stands in one place.
 
+**A tip never says what already stands there, and never lies on another key.** A key on
+the board says itself what it does: the large word is the tap, the small one under it is
+the hold and nothing else, and a picture in the corner tells how it is pressed when that is
+not like always. Only what has no room on it, on a small board or for the next firmware,
+comes as a tip, and then under the keyboard.
+
 `e2e/words.spec.ts` counts. A screen that starts to explain itself does not get through.
 
 ## Two ways onto the keyboard
@@ -68,6 +74,24 @@ between, and the steps in the Firmware tab stay the same three.
 - **Two versions are a question,** never a guess: on GitHub, or in Studio.
 - **The build is in the same place.** It says when it is running, where it stopped, and
   gives the firmware.
+
+## The timing of a hold
+
+A key that is tapped and held has "Fine tuning" next to its hold: how long a hold takes,
+what makes it one, and whom it is for. That is this key, every Shift, or every modifier.
+
+- In ZMK a timing belongs to a behavior, so another timing is another behavior and needs a
+  firmware. That stands there **before** anything is changed, and the key gets a ring on
+  the board until the firmware has it.
+- The key stays what it is on the keyboard. Studio keeps only the timing and for whom it
+  is, and writes the line for the file from both. So it follows another letter, a layer that
+  moves and an undo.
+- The numbers it begins with are the ones in the firmware, or in the opened `.keymap`. When
+  neither tells them, they are ZMK's own, and Studio says so.
+- **With the module in `protocol/` the numbers are the real ones. The change still needs a
+  firmware**, because the module only reads. The day it can also set them, the sentence goes
+  and the change is there at once, see
+  [What comes next](./protocol/README.md#what-comes-next).
 
 ## Layers
 
@@ -119,7 +143,7 @@ Then Studio offers a layer that is there, or makes room for four with the next f
 | Move from another keyboard           | Open its `.keymap` file. What does not fit is named.                    |
 | Press two keys for Esc               | Firmware, Two keys together, click them on the board.                   |
 | Write an address with one key        | Firmware, A row of keys in one go.                                      |
-| Home row holds that do not misfire   | Firmware, then try the timing with your own fingers.                    |
+| Home row holds that do not misfire   | Hold, Fine tuning, and try it with your own fingers.                    |
 | Know what changed before saving      | Changed keys have a film edge. Changes lists before and after.          |
 | Try it without keeping it            | Try. The keyboard forgets it when it is unplugged.                      |
 | Go back to last week                 | Changes, Versions. Pointing at a version shows it on the board.         |

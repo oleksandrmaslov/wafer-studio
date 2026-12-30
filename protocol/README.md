@@ -152,6 +152,7 @@ is built. The numbers 10 to 19 in the messages are kept free for it.
    `/behaviors/mod_tap`, `tapping-term-ms`, `<180>`. The keyboard answers with one of
    three: it works now, after a restart, or only with a new firmware. So an app needs no
    list of what can be changed, and what cannot is still written to the `.keymap`.
+   Fine tuning in Studio waits for this one: with "it works now" its warning goes away.
 2. **Behaviors that read from memory** instead of constants. Hold-taps, combos, macros
    and tap dances each need a version of their own for that. Modules by others do it for
    some of them already, in the same envelope, and are the first place to look.
