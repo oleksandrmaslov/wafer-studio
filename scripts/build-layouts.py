@@ -246,6 +246,17 @@ def meaning(name: str, values: list[str], made: dict, depth: int = 0) -> list[st
     return [f"?{name}"]
 
 
+def real(token: str, count: int) -> str:
+    """A key for a layer that is not there does nothing, whatever the file says."""
+    ref, _, rest = token.partition(":")
+    layer, _, usage = rest.partition(":")
+    if ref not in ("mo", "lt", "to", "tog", "sl") or int(layer, 16) < count:
+        return token
+    if ref != "lt":
+        return "."
+    return usage[-2:] if re.fullmatch(r"700[0-9a-f]{2}", usage) else f"kp:{usage}"
+
+
 def key(name: str, value: str, made: dict) -> str:
     found = meaning(name, words(value), made)
     tap = found[0]
@@ -367,6 +378,7 @@ def read(cache: Path, include: list[str], line: str):
         layers.pop()
     if len(layers) < 2:
         return "one layer"
+    layers = [(title, [real(token, len(layers)) for token in row]) for title, row in layers]
     flat = [token for _, row in layers for token in row]
     base = layers[0][1]
     held = sum(token.startswith("mt:") for token in

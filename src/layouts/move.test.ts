@@ -89,6 +89,13 @@ describe("the gallery", () => {
     for (const layout of layouts) {
       const opened = openLayout(layout, blocks);
       opened.keymap.layers.forEach((_, index) => {
+        const { layers } = opened.keymap;
+        for (const binding of layers[index].bindings) {
+          const intent = readIntent(binding, opened.catalog);
+          const to = intent.kind === "hold-tap" ? intent.hold : intent;
+          if (to.kind !== "layer") continue;
+          expect(to.layerId, layout.repo).toBeLessThan(layers.length);
+        }
         for (const { view } of viewsOf(opened, index)) {
           if (view.kind === "through" || view.kind === "none") continue;
           expect(view.main, `${layout.repo}: ${view.title}`).not.toBe("");
