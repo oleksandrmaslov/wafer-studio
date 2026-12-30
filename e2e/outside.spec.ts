@@ -11,12 +11,11 @@
 import { readFolder, startGitHub } from "../assistants/test/github.mjs";
 import { Chat } from "../assistants/test/helpers.mjs";
 import { ARROWS } from "./fixtures/arrows.ts";
+import { DOORS } from "./fixtures/ports.ts";
 import { expect, test, type Studio } from "./parts.ts";
 
 test.describe.configure({ mode: "default" });
 
-/** Where the page looks for the add-on. */
-const DOORS = "47310,47311,47312,47313,47314";
 const GITHUB_PORT = 4611;
 const CONFIG = "e2e/fixtures/zmk-config";
 const KEYMAP = "config/corne.keymap";
@@ -25,10 +24,45 @@ const RUN = {
   html_url: "https://github.com/alex/zmk-config/actions/runs/7",
 };
 
+async function letIn(studio: Studio) {
+  await studio.open("corne");
+  await studio.page.locator(".ask").click();
+  await studio.button("ChatGPT desktop").click();
+  await studio.button("Let it in").click();
+}
+
 /*
  * The real add-on, started like a chat app starts it, and the real page. Only
  * the model is missing.
  */
+test("the first question works when a chat starts or restarts after Studio", async ({
+  page,
+  studio,
+}) => {
+  // Start just after a missed check. Waiting for "Connected" here would hide
+  // the timeout that the first tool call can hit.
+  const missed = () =>
+    page.waitForEvent("requestfailed", {
+      predicate: (request) =>
+        request.url() === `http://127.0.0.1:${DOORS.split(",")[0]}/page`,
+    });
+  let next = missed();
+  await letIn(studio);
+  for (const stage of ["first start", "restart"]) {
+    await next;
+    const chat = new Chat({ ports: DOORS });
+    try {
+      await chat.hello();
+      const { result } = await chat.use("read_keyboard");
+      expect(result.content[0].text, stage).toContain("Keyboard: Corne");
+      await expect(studio.panel).toContainText("Connected");
+      if (stage === "first start") next = missed();
+    } finally {
+      await chat.close();
+    }
+  }
+});
+
 test("a chat app reads the keyboard, proposes, and cannot take", async ({
   page,
   studio,
@@ -45,10 +79,7 @@ test("a chat app reads the keyboard, proposes, and cannot take", async ({
     const nobody = await chat.use("read_keyboard");
     expect(nobody.result.content[0].text).toContain("Wafer Studio");
 
-    await studio.open("corne");
-    await page.locator(".ask").click();
-    await studio.button("ChatGPT desktop").click();
-    await studio.button("Let it in").click();
+    await letIn(studio);
     await expect(studio.panel).toContainText("Connected", { timeout: 20_000 });
 
     const read = await chat.use("read_keyboard");

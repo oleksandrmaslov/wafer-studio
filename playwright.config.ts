@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { defineConfig, devices } from "@playwright/test";
+import { DOORS } from "./e2e/fixtures/ports.ts";
 
 /*
  * The whole app in a browser, built like the site.
@@ -47,7 +48,11 @@ export default defineConfig({
     url: `http://localhost:${PORT}/`,
     reuseExistingServer: !isCI,
     timeout: 180_000,
-    env: { VITE_GITHUB_API: GITHUB, VITE_GITHUB_CLIENT_ID: "Iv1.stand-in" },
+    env: {
+      VITE_GITHUB_API: GITHUB,
+      VITE_GITHUB_CLIENT_ID: "Iv1.stand-in",
+      VITE_WAFER_STUDIO_PORTS: DOORS,
+    },
   },
   projects: [
     { name: "chrome", testIgnore: /zmk\//, use: chrome },
