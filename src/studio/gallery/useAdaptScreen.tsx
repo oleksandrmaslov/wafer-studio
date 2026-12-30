@@ -303,7 +303,9 @@ export function useAdaptScreen(
                       setShown({ ...showLost(it), lit: undefined })
                     }
                   >
-                    <Cap view={view} />
+                    <Cap
+                      text={[view.main, view.sub].filter(Boolean).join(" ")}
+                    />
                   </button>
                 </li>
               );

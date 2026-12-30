@@ -452,10 +452,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The tip has all of it, and why. */
-.v-lab .g-lost .cap > small {
-  display: none;
-}
 .v-lab .g-lost button:is(:hover, :focus-visible) .cap {
   background: #fff;
   color: #0b0b0d;
