@@ -59,12 +59,14 @@ interface Incoming {
 
 // The browser tests use their own ports, like the add-on they start.
 const testPorts: string | undefined = import.meta.env?.VITE_WAFER_STUDIO_PORTS;
-export const PORTS = testPorts?.split(",").map(Number) ?? [
-  47310, 47311, 47312, 47313, 47314,
-];
+export const PORTS = testPorts
+  ? testPorts.split(",").map(Number)
+  : [47310, 47311, 47312, 47313, 47314];
 /** A server gives a sign of life every 15 seconds. */
 const SILENT_MS = 50_000;
 const PING_MS = 30_000;
+/** How often to look for a chat while there is none. */
+const LOOK_MS = 2_000;
 /** How long somebody may think about the question of the browser. */
 const ASK_MS = 60_000;
 /** Of two windows the one that was opened last has the word. */
@@ -213,8 +215,10 @@ export function connectLocal(options: LinkOptions): () => void {
       if (!door.line) return;
       door.line.close();
       changed();
+      // Not at once: a server with too many windows lets one go for each that comes,
+      // and without a pause they would push each other out all the time.
       round = 0;
-      look();
+      again();
     }
 
     source.onerror = close;
@@ -253,12 +257,17 @@ export function connectLocal(options: LinkOptions): () => void {
     window.clearTimeout(timer);
     if (isStopped || !isLooking || lines().length) return;
     lastLook = Date.now();
-    // Check the other ports once a minute in case the first one is in use.
+    // The others once a minute, in case the first one is in use.
     if (round % 30 === 0) PORTS.forEach(knock);
     else knock(PORTS[0]);
     round += 1;
-    // The add-on waits four seconds for a page on the first tool call.
-    timer = window.setTimeout(look, 2_000);
+    again();
+  }
+
+  /** The add-on waits four seconds for a page on the first tool call. */
+  function again() {
+    window.clearTimeout(timer);
+    if (!isStopped) timer = window.setTimeout(look, LOOK_MS);
   }
 
   /** Somebody comes back to this window, perhaps from the chat. */

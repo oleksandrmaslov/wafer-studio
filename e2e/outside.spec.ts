@@ -24,10 +24,6 @@ const RUN = {
   html_url: "https://github.com/alex/zmk-config/actions/runs/7",
 };
 
-/*
- * The real add-on, started like a chat app starts it, and the real page. Only
- * the model is missing.
- */
 async function letIn(studio: Studio) {
   await studio.open("corne");
   await studio.page.locator(".ask").click();
@@ -35,6 +31,10 @@ async function letIn(studio: Studio) {
   await studio.button("Let it in").click();
 }
 
+/*
+ * The real add-on, started like a chat app starts it, and the real page. Only
+ * the model is missing.
+ */
 test("the first question works when a chat starts or restarts after Studio", async ({
   page,
   studio,

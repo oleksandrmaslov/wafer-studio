@@ -198,6 +198,18 @@ test("keeps looking for the first chat, and stops when switched off", async (t) 
   assert.deepEqual(knocks, []);
 });
 
+test("more windows than there is room for take turns, and not all the time", async () => {
+  await chat();
+  // The server keeps eight and lets the oldest go when one more comes.
+  for (let count = 0; count < 9; count++) {
+    const { now } = connect(async () => ({ text: "" }));
+    await until(() => now().state !== "searching");
+  }
+  knocks.length = 0;
+  await new Promise((resolve) => setTimeout(resolve, 1_500));
+  assert.ok(knocks.length < 30, `${knocks.length} in a second and a half`);
+});
+
 test("the address of the relay", () => {
   const secret = makeSecret();
   assert.match(secret, /^[\w-]{32}$/);
