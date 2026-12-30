@@ -56,6 +56,19 @@ for (const [width, height, board] of SIZES) {
 
     await studio.open(board);
     await expect.poll(sticksOut, "layers").toEqual(fits);
+    await studio.panel.locator(".others").click();
+    await gallery.names.nth(1).click();
+    await expect(gallery.root.locator(".travel")).toHaveAttribute("data-here");
+    for (const part of [".over-sheet", ".g-plan", ".g-plan > .g-scroll"]) {
+      expect(
+        await page
+          .locator(part)
+          .evaluate((it) => it.scrollWidth > it.clientWidth),
+        `${part} of the sheet`,
+      ).toBe(false);
+    }
+    await page.getByRole("button", { name: "Close" }).click();
+    await expect(gallery.sheet).toHaveCount(0);
     await studio.choose(10);
     await expect.poll(sticksOut, "a key").toEqual(fits);
     await page.keyboard.press("Escape");

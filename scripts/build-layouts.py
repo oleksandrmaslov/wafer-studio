@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Writes the gallery of layouts, src/layouts/layouts.json, from src/layouts/list.txt.
 
-    python3 scripts/build-layouts.py path/to/zmk path/to/an/empty/folder
+    python3 scripts/build-layouts.py path/to/zmk path/to/an/empty/folder [stars.json]
 
 The list has one line for each layout: a repository on GitHub and the .keymap in it.
 Each repository is fetched once into the folder. Every keymap goes through the C
@@ -12,6 +12,11 @@ that somebody made are followed to what they do. Nothing of it is run.
 
 A layout only gets in when its author allows it: with a licence for the repository, or
 with a line in the file itself. Whoever is left out, and why, is printed.
+
+How popular one is, is the number of stars of its repository. It comes from a file like
+{"owner/name": {"stars": 12}}, and stays as it was without one:
+
+    gh api repos/owner/name --jq '{(.full_name): {stars: .stargazers_count}}'
 
 Needs Python 3.10, git and cpp.
 """
@@ -428,7 +433,16 @@ def main() -> None:
             print(f"- {line}: {result}")
         else:
             kept.append(result)
-    kept.sort(key=lambda entry: entry["by"].lower())
+    stars = {}
+    if OUT.exists():
+        stars = {entry["repo"]: entry.get("stars", 0)
+                 for entry in json.loads(OUT.read_text())["layouts"]}
+    if len(sys.argv) > 3:
+        stars |= {repo: entry["stars"]
+                  for repo, entry in json.loads(Path(sys.argv[3]).read_text()).items()}
+    for entry in kept:
+        entry["stars"] = stars.get(entry["repo"], 0)
+    kept.sort(key=lambda entry: (-entry["stars"], entry["by"].lower()))
     about = ("Layouts by the people named in them, each under its own licence. "
              "Written by scripts/build-layouts.py, do not edit.")
     used = {(entry["board"], entry["shape"]) for entry in kept}

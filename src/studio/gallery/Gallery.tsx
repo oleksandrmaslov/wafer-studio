@@ -1,7 +1,7 @@
 // Copyright 2026 Oleksandr Maslov
 // SPDX-License-Identifier: Apache-2.0
 
-import { ArrowLeft, Code, Keyboard, Plus, Search } from "lucide-react";
+import { ArrowLeft, Code, Keyboard, Plus, Search, Star } from "lucide-react";
 import {
   useDeferredValue,
   useEffect,
@@ -24,37 +24,31 @@ import {
 } from "../../layouts";
 import { boardShape } from "../geometry";
 import { film } from "../light/engine";
+import type { Point } from "../light/motion";
 import { drawSplit, type SplitState } from "../light/split";
 import { bindingText } from "../model/keymapFile";
+import type { StudioModel } from "../useStudio";
+import { Choice } from "../view/Choice";
 import { DrawnBoard, type Ink } from "../view/DrawnBoard";
 import { Way } from "../view/Hello";
 import { Button } from "../view/kit";
 import { Logo } from "../view/Mark";
 import { fitShape } from "../view/shape";
+import { useAdaptScreen } from "./useAdaptScreen";
 import { Fit } from "./Fit";
+import { FILM, PAGE } from "./inks";
+import { Over, type OverHandle } from "./Over";
+import type { Plan } from "./useAdapt";
 import "./gallery.css";
 
 const ADD =
   "https://github.com/oleksandrmaslov/wafer-studio/blob/main/src/layouts/list.txt";
 
-/** On the page. The keys are black in the light and in the dark, as everywhere. */
-const PAGE: Ink = {
-  key: "var(--key)",
-  edge: "none",
-  hole: "var(--through)",
-  legend: "#fff",
-  faint: "var(--label-2)",
-  ash: "var(--key-sub)",
-};
-/** On the film a key without anything is a hole in it. */
-const FILM: Ink = {
-  key: "#0b0b0d",
-  edge: "none",
-  hole: "rgb(11 11 13 / 0.72)",
-  legend: "#fff",
-  faint: "rgb(255 255 255 / 0.7)",
-  ash: "#b0b0b9",
-};
+const SORTS = [
+  { id: "popular", label: "Popular" },
+  { id: "name", label: "A to Z" },
+] as const;
+type Sort = (typeof SORTS)[number]["id"];
 
 const SIZES: { id: string; label: string; test: (keys: number) => boolean }[] =
   [
@@ -80,26 +74,36 @@ const keysOf = ({ layers }: Layout) => layers[0][1].split(" ").length;
 const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? "" : "s"}`;
 
+type Use = (opened: Opened) => void;
+type Take = (plan: Plan) => void;
+
 /**
  * How other people set up their keyboards. A list of names on one side, on the other a
  * piece of the film with one name on it. No cards, no pictures of people, no hearts:
  * what there is to see is what they have on their keys.
+ *
+ * Without a keyboard it is a page. Over the editor it is a sheet, and there every layout
+ * is one for the keyboard that is open.
  */
 export function Gallery({
-  keyboard,
+  studio,
   start,
   onClose,
   onOpened,
+  onTake,
   onUse,
 }: {
-  /** The one that is connected. */
-  keyboard?: { name: string; count: number };
+  /** With a keyboard. */
+  studio?: StudioModel;
   /** Whose layout to begin with. */
   start?: string;
   onClose: () => void;
   onOpened?: (by: string | undefined) => void;
-  onUse: (opened: Opened) => void;
+  onTake: Take;
+  onUse: Use;
 }) {
+  const over = useRef<OverHandle>(null);
+  const [sort, setSort] = useState<Sort>("popular");
   const [all, setAll] = useState<Collection>();
   const [query, setQuery] = useState("");
   const [size, setSize] = useState<string>();
@@ -152,11 +156,11 @@ export function Gallery({
         [...traits].every((trait) => has.includes(trait))
       );
     });
-    if (!keyboard) return list;
-    // What was made for a keyboard like yours comes first.
-    const far = (layout: Layout) => Math.abs(keysOf(layout) - keyboard.count);
-    return [...list].sort((left, right) => far(left) - far(right));
-  }, [all, keyboard, letters, query, size, traits]);
+    // They come in the order of their stars.
+    return sort === "popular"
+      ? list
+      : [...list].sort((left, right) => left.by.localeCompare(right.by));
+  }, [all, letters, query, size, sort, traits]);
 
   const show = (next: Layout | undefined) => {
     if (next) {
@@ -181,11 +185,15 @@ export function Gallery({
       ?.focus({ preventScroll: true });
   }, [open]);
 
+  /** A sheet goes back to where it came from. */
+  const leave = (then: () => void, to?: Point) =>
+    over.current ? over.current.leave(then, to) : then();
+  const close = () => leave(onClose);
   const back = useRef<() => void>();
   back.current = () => {
     if (open) show(undefined);
     else if (query) setQuery("");
-    else onClose();
+    else close();
   };
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -209,26 +217,30 @@ export function Gallery({
     setTraits(next);
   };
 
-  return (
-    <section ref={page} className="gallery" aria-label="Layouts">
+  const isSheet = Boolean(studio);
+  const content = (
+    <section
+      ref={page}
+      className="gallery"
+      aria-label="Layouts"
+      data-sheet={isSheet ? "" : undefined}
+    >
       <header>
-        <Logo />
-        <Button onClick={onClose}>Close</Button>
+        {isSheet ? <h1>Layouts by other people</h1> : <Logo />}
+        <Button onClick={close}>Close</Button>
       </header>
-
-      <div className="g-side">
-        {open ? (
-          <>
-            <div className="g-tools">
-              <Button
-                kind="tinted"
-                className="g-back"
-                onClick={() => show(undefined)}
-              >
-                <ArrowLeft size={18} aria-hidden="true" />
-                All layouts
-              </Button>
-            </div>
+      {open && opened?.layout === open && studio ? (
+        <Adapting
+          key={open.repo}
+          studio={studio}
+          opened={opened}
+          onBack={() => show(undefined)}
+          onTake={(plan) => leave(() => onTake(plan), boardOf())}
+        />
+      ) : open ? (
+        <>
+          <div className="g-side">
+            <Back onUse={() => show(undefined)} />
             <div
               className="g-scroll"
               ref={scroller}
@@ -238,9 +250,18 @@ export function Gallery({
             >
               {opened?.layout === open && <Layers opened={opened} />}
             </div>
-          </>
-        ) : (
-          <>
+          </div>
+          <Block
+            isOpen
+            top={<Fit>{open.by}</Fit>}
+            bottom={
+              opened?.layout === open && <Facts opened={opened} onUse={onUse} />
+            }
+          />
+        </>
+      ) : (
+        <>
+          <div className="g-side">
             <div className="g-tools">
               <label className="input">
                 <Search size={18} aria-hidden="true" />
@@ -253,6 +274,15 @@ export function Gallery({
                 />
                 <span aria-live="polite">{all ? found.length : ""}</span>
               </label>
+              <Choice
+                label="Order"
+                options={SORTS}
+                value={sort}
+                onChange={(next) => {
+                  setSort(next);
+                  scroller.current?.scrollTo(0, 0);
+                }}
+              />
               <div className="g-filters">
                 <Chips
                   label="Keys"
@@ -298,33 +328,103 @@ export function Gallery({
                 </div>
               )}
             </div>
-          </>
-        )}
-      </div>
-
-      <Block
-        isOpen={Boolean(open)}
-        name={shown?.by}
-        picture={
-          opened &&
-          shown &&
-          !open && <Picture opened={opened} index={0} ink={FILM} />
-        }
-      >
-        {open
-          ? opened?.layout === open && (
-              <Facts opened={opened} keyboard={keyboard} onUse={onUse} />
-            )
-          : !shown && (
-              <Way
-                icon={<Plus size={22} aria-hidden="true" />}
-                title="Add yours"
-                href={ADD}
-                isAway
-              />
-            )}
-      </Block>
+          </div>
+          <Block
+            top={
+              pointed ? (
+                <Fit>{pointed.by}</Fit>
+              ) : (
+                <h1>How others set up their keyboards</h1>
+              )
+            }
+            middle={
+              opened &&
+              pointed && <Picture opened={opened} index={0} ink={FILM} />
+            }
+            bottom={
+              !pointed && (
+                <Way
+                  icon={<Plus size={22} aria-hidden="true" />}
+                  title="Add yours"
+                  href={ADD}
+                  isAway
+                />
+              )
+            }
+          />
+        </>
+      )}
     </section>
+  );
+  return isSheet ? (
+    <Over ref={over} label="Layouts by other people" onClose={close}>
+      {content}
+    </Over>
+  ) : (
+    content
+  );
+}
+
+/** The middle of the board behind the sheet. What is taken goes there. */
+function boardOf(): Point | undefined {
+  const box = document.querySelector(".board")?.getBoundingClientRect();
+  return box && { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+}
+
+const Back = ({ onUse }: { onUse: () => void }) => (
+  <div className="g-tools">
+    <Button kind="tinted" className="g-back" onClick={onUse}>
+      <ArrowLeft size={18} aria-hidden="true" />
+      All layouts
+    </Button>
+  </div>
+);
+
+/** One of them, on its way to the keyboard that is open. */
+function Adapting({
+  studio,
+  opened,
+  onBack,
+  onTake,
+}: {
+  studio: StudioModel;
+  opened: Opened;
+  onBack: () => void;
+  onTake: Take;
+}) {
+  const screen = useAdaptScreen(studio, opened, onTake);
+  return (
+    <>
+      <div className="g-side g-plan">
+        <Back onUse={onBack} />
+        <div className="g-scroll">
+          <h2>{opened.layout.by}</h2>
+          {screen ? (
+            screen.panel
+          ) : (
+            <p>
+              Studio can&apos;t find the letters on your keyboard, so it does
+              not know where these keys belong.
+            </p>
+          )}
+        </div>
+        {screen && <footer>{screen.foot}</footer>}
+      </div>
+      {screen ? (
+        <Block
+          isOpen
+          top={screen.top}
+          middle={screen.board}
+          bottom={screen.lost}
+        />
+      ) : (
+        <Block
+          isOpen
+          top={<Fit>{opened.layout.by}</Fit>}
+          middle={<Picture opened={opened} index={0} ink={FILM} />}
+        />
+      )}
+    </>
   );
 }
 
@@ -396,6 +496,10 @@ function Names({
             <b>{layout.by}</b>
             <span>{layout.letters || "Own letters"}</span>
             <span>{plural(keysOf(layout), "key")}</span>
+            <span title="Stars on GitHub">
+              {layout.stars}
+              <Star size={14} aria-hidden="true" />
+            </span>
           </button>
         </li>
       ))}
@@ -403,40 +507,42 @@ function Names({
   );
 }
 
-/** A piece of the film, as on the start screen, with one name on it. */
+/**
+ * A piece of the film, as on the start screen. It is dark where something is written.
+ * Keys are black, so the film around them can stay bright.
+ */
 function Block({
-  name,
+  top,
+  middle,
+  bottom,
   isOpen,
-  picture,
-  children,
 }: {
-  name?: string;
-  isOpen: boolean;
-  /** Its keys are black, so the film around them can stay bright. */
-  picture: ReactNode;
-  children: ReactNode;
+  top: ReactNode;
+  middle?: ReactNode;
+  bottom?: ReactNode;
+  isOpen?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const top = useRef<HTMLDivElement>(null);
-  const bottom = useRef<HTMLDivElement>(null);
+  const first = useRef<HTMLDivElement>(null);
+  const last = useRef<HTMLDivElement>(null);
   const state = useRef<SplitState>({ sides: [], isWhole: true });
   useEffect(() => {
     const element = canvas.current;
     if (!element) return undefined;
-    state.current.sides = [top.current, bottom.current];
+    state.current.sides = [first.current, last.current];
     return drawSplit(element, state.current);
   }, []);
-  // It gets dark where something is written, also when nothing else moves.
-  useEffect(() => film.wake(), [children, name]);
+  // Also when nothing else moves.
+  useEffect(() => film.wake(), [bottom, top]);
   return (
     <div className="g-block split" data-open={isOpen ? "" : undefined}>
       <canvas ref={canvas} aria-hidden="true" />
-      <div ref={top} className="g-title">
-        {name ? <Fit>{name}</Fit> : <h1>How others set up their keyboards</h1>}
+      <div ref={first} className="g-title">
+        {top}
       </div>
-      {picture}
-      <div ref={bottom} className="g-rest">
-        {children}
+      {middle}
+      <div ref={last} className="g-rest">
+        {bottom}
       </div>
     </div>
   );
@@ -514,15 +620,7 @@ function LayerRow({ opened, index }: { opened: Opened; index: number }) {
   );
 }
 
-function Facts({
-  opened,
-  keyboard,
-  onUse,
-}: {
-  opened: Opened;
-  keyboard?: { name: string };
-  onUse: (opened: Opened) => void;
-}) {
+function Facts({ opened, onUse }: { opened: Opened; onUse: Use }) {
   const { layout, physical } = opened;
   const { combos, layers, letters, licence, repo, whose } = layout;
   const facts = [
@@ -541,7 +639,7 @@ function Facts({
       <Way
         isMain
         icon={<Keyboard size={22} aria-hidden="true" />}
-        title={keyboard ? `Put it on ${keyboard.name}` : "Open in Studio"}
+        title="Open in Studio"
         onUse={() => onUse(opened)}
       />
       <Way

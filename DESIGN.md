@@ -83,13 +83,15 @@ room for the word the W stands alone, and on an icon it leaves through the top e
 
 ## Movement
 
-From the dongle and the launch film. Four rules carry over:
+From the dongle and the launch film. Five rules carry over:
 
 1. **Everything comes from somewhere.** A layer opens out of the key that opens
    it. A change starts where you caused it and reaches the far keys later.
 2. **Light brings the news.** It arrives first, then the key changes.
 3. **Things have mass.** Springs, no curves.
-4. **A key is a die.** When it changes it turns over, and on the way it shows the
+4. **A key is one thing.** When a layout moves to another keyboard its keys travel, each to
+   its new place. One that becomes a part of another goes into it.
+5. **A key is a die.** When it changes it turns over, and on the way it shows the
    film on its back. A layer change is a wave of dies that starts at the key which
    opens the layer. One key may shine when it turns, a whole layer does it quietly.
 
@@ -130,6 +132,9 @@ by Labpics. The values live in `src/design-system/tokens.css`, the controls in
   another font. Sizes: 24, 16, 14, 13, 12.
 - Where a name is all there is to say it is a title: 36 in a list, and as wide as the line
   on the film. So the gallery of layouts needs no pictures and no cards.
+- Something large over the editor is a sheet: 32 around it, 24 from the edges of the
+  window, the editor dark behind it. It opens out of what was pressed and goes back into
+  it, or into the board when something is taken there.
 - One scroll bar for everything, `src/studio/view/Scrollbars.tsx`. Six pixels, twelve
   under the pointer, and it is there only while the pointer is over something longer than
   its place. Held, it wears the film. Touch screens keep their own.

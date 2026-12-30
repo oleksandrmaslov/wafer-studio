@@ -315,18 +315,6 @@ export function useAssistant(studio: StudioModel) {
     [],
   );
 
-  /** Something that is ready, from anywhere but a chat. It is decided the same way. */
-  const offer = useCallback(
-    (what: Pick<Proposal, "title" | "keys" | "newLayers" | "renames">) => {
-      const parts = partsOf(now.current, what);
-      const next: Proposal = { ...what, id: newId(), parts, state: "waiting" };
-      setProposal(next);
-      now.current.goTo("ready");
-      show(next, parts[0]?.index);
-    },
-    [setProposal, show],
-  );
-
   const settle = useCallback(
     (state: "taken" | "left", taken?: Proposal["taken"]) => {
       const current = proposalRef.current;
@@ -405,6 +393,20 @@ export function useAssistant(studio: StudioModel) {
     settle("taken", { keys, made, own, steps: count - steps, count });
     return undefined;
   }, [settle]);
+
+  /**
+   * Something that is decided already, from anywhere but a chat. It is one step like
+   * everything else that is taken, with the same way back.
+   */
+  const accept = useCallback(
+    (what: Pick<Proposal, "title" | "keys" | "newLayers" | "renames">) => {
+      const parts = partsOf(now.current, what);
+      setProposal({ ...what, id: newId(), parts, state: "waiting" });
+      now.current.goTo("ready");
+      return take();
+    },
+    [setProposal, take],
+  );
 
   /** Whether the last thing that happened to the keyboard was this one. */
   const canTakeBack = ({ taken }: Proposal) =>
@@ -839,6 +841,7 @@ export function useAssistant(studio: StudioModel) {
   }, []);
 
   return {
+    accept,
     again,
     ask,
     builtCount,
@@ -852,7 +855,6 @@ export function useAssistant(studio: StudioModel) {
     leave,
     lookAt,
     note,
-    offer,
     page,
     proposal,
     provider,

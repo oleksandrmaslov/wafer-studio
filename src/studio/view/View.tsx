@@ -95,7 +95,7 @@ export default function View({
   const sheet = useSheet();
   const assistant = useAssistant(studio);
   const links = useLinks(studio, assistant.run);
-  const { use } = useGallery(studio, assistant);
+  const { onTake, onUse } = useGallery(studio, assistant);
   const [menu, setMenu] = useState<{
     on: "key" | "layer";
     x: number;
@@ -137,19 +137,20 @@ export default function View({
   const isTurning = lastLayer !== boardLayer;
   useEffect(() => setLastLayer(boardLayer), [boardLayer]);
 
-  if (studio.gallery && !connection.isConnecting) {
-    const name = connection.device?.name ?? "your keyboard";
+  const others = studio.gallery && (
+    <Gallery
+      studio={isReady ? studio : undefined}
+      start={studio.gallery.by}
+      onOpened={(by) => studio.setGallery({ by })}
+      onClose={() => studio.setGallery(undefined)}
+      onTake={onTake}
+      onUse={onUse}
+    />
+  );
+  if (others && isOffline && !connection.isConnecting) {
     return (
       <div className="v-lab">
-        <Gallery
-          keyboard={
-            isReady ? { name, count: studio.shape.keys.length } : undefined
-          }
-          start={studio.gallery.by}
-          onOpened={(by) => studio.setGallery({ by })}
-          onClose={() => studio.setGallery(undefined)}
-          onUse={use}
-        />
+        {others}
         <Scrollbars />
         <Tips />
       </div>
@@ -346,6 +347,7 @@ export default function View({
         open={studio.notices}
         onClose={() => studio.setNotices(false)}
       />
+      {isReady && others}
       {carried && (
         <div className="carried" style={{ left: carried.x, top: carried.y }}>
           <Cap view={viewIntent(carried.intent, context)} film={0} />

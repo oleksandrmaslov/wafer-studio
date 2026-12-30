@@ -156,3 +156,15 @@ test("the gallery does not explain itself", async ({
   // Its licence, which has to stand next to it.
   expect(explaining(await read(studio)).length).toBeLessThanOrEqual(1);
 });
+
+test("a layout for the own keyboard does not explain itself", async ({
+  gallery,
+  studio,
+}) => {
+  await studio.open("cradio");
+  await studio.panel.locator(".others").click();
+  await gallery.search.fill("akitaonrails");
+  await gallery.names.first().click();
+  await expect(gallery.root.locator(".travel")).toHaveAttribute("data-here");
+  expect(explaining(await read(studio))).toEqual([]);
+});

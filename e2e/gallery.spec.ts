@@ -47,32 +47,96 @@ test("from the start screen to a layout that is open in Studio", async ({
   await expect(page).not.toHaveURL(/layouts/);
 });
 
-test("somebody's layout goes onto a keyboard and comes off again", async ({
+test("the most popular come first, or they stand by name", async ({
   gallery,
+  page,
+}) => {
+  await page.goto("?layouts");
+  const stars = async () =>
+    (await gallery.names.locator("span:last-child").allTextContents()).map(
+      Number,
+    );
+  await expect(gallery.names.first()).toBeVisible();
+  const popular = await stars();
+  expect(popular[0]).toBeGreaterThan(50);
+  expect(popular).toEqual([...popular].sort((left, right) => right - left));
+  await gallery.root.getByRole("radio", { name: "A to Z" }).click();
+  const names = await gallery.names.locator("b").allTextContents();
+  expect(names).toEqual(
+    [...names].sort((left, right) => left.localeCompare(right)),
+  );
+});
+
+test("a layout for a larger keyboard goes onto a small one and off again", async ({
+  gallery,
+  page,
   studio,
 }) => {
-  await studio.open("sofle");
+  await studio.open("cradio");
   const before = await studio.layers.locator(".layer").allTextContents();
-  await expect(studio.face(15)).toContainText("E");
   await studio.panel.locator(".others").click();
-  await gallery.filter("Colemak-DH");
-  // What was made for as many keys comes first.
-  await expect(gallery.names.first().locator("span").last()).toHaveText(
-    /^(58|60) keys$/,
-  );
+  await expect(gallery.sheet).toBeVisible();
+  // The editor behind it cannot be reached.
+  await expect(page.locator("main")).toHaveAttribute("inert");
+  await gallery.search.fill("akitaonrails");
   await gallery.names.first().click();
-  await gallery.root.getByRole("button", { name: /^Put it on/ }).click();
 
-  await expect(studio.island).toContainText(/^Layout by/);
-  await expect(studio.face(15)).toContainText("F");
-  await studio.decide("Take it");
+  // Their 42 keys are there first, then 34 of them travel to the own ones.
+  const board = gallery.root.locator(".travel");
+  await expect(board).toHaveAttribute("data-here");
+  await expect(gallery.which("Yours")).toBeChecked();
+
+  // Shift had its own key. Now it is held on the home row, and that can be refused.
+  const shift = gallery.root.getByRole("checkbox", { name: /^Shift/ });
+  await expect(shift).toContainText("Hold F or J");
+  const place = page.getByRole("group", { name: "No place on your keyboard" });
+  await expect(place).toHaveCount(0);
+  await shift.click();
+  await expect(shift).not.toBeChecked();
+  await expect(place.getByRole("button", { name: /Shift/ })).toBeVisible();
+  await shift.click();
+  await expect(place).toHaveCount(0);
+
+  // What this firmware cannot do is named, with the reason and where it was.
+  const missing = page.getByRole("group", { name: "Not in your firmware" });
+  await missing.getByRole("button").first().hover();
+  await expect(gallery.which("Theirs")).toBeChecked();
+  await expect(page.locator(".tip")).toContainText("on raise.");
+  await page.mouse.move(2, 2);
+  await expect(gallery.which("Yours")).toBeChecked();
+
+  await gallery.root.getByRole("button", { name: /^Put it on/ }).click();
+  await expect(gallery.sheet).toHaveCount(0);
+  await expect(studio.island).toContainText("Layout by akitaonrails");
   await expect(studio.island).toContainText("Not saved yet");
-  await expect(studio.face(15)).toContainText("F");
-  await expect(studio.changedKeys).not.toHaveCount(0);
+  await expect(studio.face(13)).toContainText("Shift");
+  await expect(studio.layer("raise")).toBeVisible();
   await studio.decide("Undo");
-  await expect(studio.face(15)).toContainText("E");
   await expect(studio.changedKeys).toHaveCount(0);
   await expect(studio.layers.locator(".layer")).toHaveText(before);
+});
+
+test("only some layers, on the own first one", async ({ gallery, studio }) => {
+  await studio.open("corne");
+  const count = await studio.layers.locator(".layer").count();
+  const base = await studio.key(1).getAttribute("aria-label");
+  await studio.panel.locator(".others").click();
+  await gallery.search.fill("rayduck");
+  await gallery.names.first().click();
+  const layers = gallery.root.getByRole("group", { name: "Layers" });
+  const all = layers.getByRole("checkbox");
+  const total = await all.count();
+  for (let index = 0; index < total; index++) {
+    if (index === 1) continue;
+    const layer = all.nth(index);
+    if ((await layer.getAttribute("aria-checked")) === "true") {
+      await layer.click();
+    }
+  }
+  await gallery.root.getByRole("button", { name: /^Put it on/ }).click();
+  await expect(studio.layers.locator(".layer")).toHaveCount(count + 1);
+  await studio.layers.locator(".layer").first().click();
+  await expect(studio.key(1)).toHaveAttribute("aria-label", base!);
 });
 
 test("the gallery with the keyboard alone", async ({ gallery, page }) => {
@@ -110,6 +174,7 @@ test("keys do nothing to the keyboard while the gallery is open", async ({
   await page.keyboard.press("Delete");
   await page.keyboard.press("Control+d");
   await page.getByRole("button", { name: "Close" }).click();
+  await expect(gallery.sheet).toHaveCount(0);
   await studio.isSaved();
 });
 

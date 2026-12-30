@@ -37,6 +37,8 @@ export interface Layout {
   letters: string;
   has: Trait[];
   combos: number;
+  /** Of its repository on GitHub, when the list was made. They are sorted by it. */
+  stars: number;
   /** Name, and what is on the keys. */
   layers: [string, string][];
 }
@@ -131,8 +133,10 @@ export function openLayout(
 export function viewsOf(
   { catalog, keymap: { layers } }: Opened,
   index: number,
+  /** Legends as on this computer. */
+  computer: Computer = US,
 ): BoardKey[] {
-  const context: ViewContext = { catalog, computer: US, layers, profiles: {} };
+  const context: ViewContext = { catalog, computer, layers, profiles: {} };
   return layers[index].bindings.map((binding, key) => {
     const view = viewBinding(binding, context);
     if (view.kind !== "through") return { view };

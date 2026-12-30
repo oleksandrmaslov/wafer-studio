@@ -1,13 +1,8 @@
 // Copyright 2026 Oleksandr Maslov
 // SPDX-License-Identifier: Apache-2.0
 
-import type {
-  Keymap,
-  PhysicalLayout,
-} from "@zmkfirmware/zmk-studio-ts-client/keymap";
+import type { PhysicalLayout } from "@zmkfirmware/zmk-studio-ts-client/keymap";
 import { boardShape } from "../studio/geometry";
-import { readIntent, writeIntent, type Catalog } from "../studio/model/intent";
-import { bindingText } from "../studio/model/keymapFile";
 import type { Grid } from "../studio/model/ready";
 import type { Opened } from ".";
 
@@ -65,22 +60,89 @@ export function placesOf(
     put(`number ${c}`, near(top.cx * 2 - under.cx, top.cy - 100));
   }
 
-  // Everything that is lower than the fingers belongs to a thumb, from the inside out.
-  const bottom = Math.max(
-    ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => at(2, c)?.cy ?? -Infinity),
+  thumbsOf({ keys }, grid).forEach((thumbs, side) =>
+    thumbs
+      .filter((key) => !used.has(key))
+      .forEach((key, index) =>
+        put(`${side ? "right" : "left"} thumb ${index}`, key),
+      ),
   );
-  const lefts = shape.map(({ cx }) => cx);
-  const middle = (Math.min(...lefts) + Math.max(...lefts)) / 2;
+  return places;
+}
+
+/**
+ * Everything that is lower than the fingers belongs to a thumb. For the left and the
+ * right one, from the inside out.
+ */
+export function thumbsOf(
+  { keys }: Pick<PhysicalLayout, "keys">,
+  grid: Grid,
+): [left: number[], right: number[]] {
+  const shape = boardShape({ name: "", keys }).keys;
+  const bottom = Math.max(
+    ...(grid[2] ?? []).map((key) =>
+      key === undefined ? -Infinity : shape[key].cy,
+    ),
+  );
+  const xs = shape.map(({ cx }) => cx);
+  const middle = (Math.min(...xs) + Math.max(...xs)) / 2;
   const thumbs = shape
     .map(({ cx, cy }, key) => ({ key, cx, cy, far: Math.abs(cx - middle) }))
-    .filter(({ cy, key }) => !used.has(key) && cy > bottom + 20)
+    .filter(({ cy }) => cy > bottom + 20)
     .sort((left, right) => left.far - right.far);
-  for (const side of ["left", "right"]) {
-    thumbs
-      .filter(({ cx }) => cx < middle === (side === "left"))
-      .forEach(({ key }, index) => put(`${side} thumb ${index}`, key));
-  }
-  return places;
+  const side = (isLeft: boolean) =>
+    thumbs.filter(({ cx }) => cx < middle === isLeft).map(({ key }) => key);
+  return [side(true), side(false)];
+}
+
+/**
+ * The thirty places, also where the own layout has something else than the letters it
+ * was found by.
+ */
+export function wholeGrid(
+  { keys }: Pick<PhysicalLayout, "keys">,
+  grid: Grid,
+): Grid {
+  const shape = boardShape({ name: "", keys }).keys;
+  const used = new Set(grid.flat().filter((key) => key !== undefined));
+  const at = (r: number, c: number) => {
+    const key = grid[r]?.[c];
+    return key === undefined ? undefined : shape[key];
+  };
+  return [0, 1, 2].map((r) =>
+    Array.from({ length: 10 }, (_, c) => {
+      const there = grid[r]?.[c];
+      if (there !== undefined) return there;
+      // One step on from two others in the same row or the same column.
+      const guesses = [
+        [at(r, c - 1), at(r, c - 2)],
+        [at(r, c + 1), at(r, c + 2)],
+        [at(r - 1, c), at(r - 2, c)],
+        [at(r + 1, c), at(r + 2, c)],
+      ].flatMap(([near, next]) =>
+        near && next
+          ? [{ x: near.cx * 2 - next.cx, y: near.cy * 2 - next.cy }]
+          : [],
+      );
+      const above = [at(r - 1, c), at(r + 1, c)];
+      if (above[0] && above[1]) {
+        guesses.unshift({
+          x: (above[0].cx + above[1].cx) / 2,
+          y: (above[0].cy + above[1].cy) / 2,
+        });
+      }
+      for (const { x, y } of guesses) {
+        const key = shape.findIndex(
+          ({ cx, cy }, index) =>
+            !used.has(index) && Math.hypot(cx - x, cy - y) < 55,
+        );
+        if (key < 0) continue;
+        used.add(key);
+        return key;
+      }
+      return undefined;
+    }),
+  );
 }
 
 /** For each key of the first keyboard, the one on the second. */
@@ -99,79 +161,4 @@ export function moves(from: Opened, to: PhysicalLayout, grid: Grid) {
       return target === undefined ? [] : [[key, target] as const];
     }),
   );
-}
-
-export interface Moved {
-  keys: { layer: number; key: number; binding: string }[];
-  /** Layers that the keyboard does not have yet. */
-  newLayers: string[];
-  /** Layers that are there and get another name. */
-  renames: { layer: number; name: string }[];
-  /** Layers it has no room for. */
-  left: number;
-}
-
-/** What would have to change on a keyboard to be like this layout. */
-export function moveTo(
-  from: Opened,
-  keymap: Keymap,
-  physical: PhysicalLayout,
-  grid: Grid,
-): Moved {
-  const ways = moves(from, physical, grid);
-  const { layers } = from.keymap;
-  const room = Math.min(
-    layers.length,
-    keymap.layers.length + keymap.availableLayers,
-  );
-  const names = layers.map(({ name }, index) =>
-    (name || `Layer ${index + 1}`).slice(
-      0,
-      (keymap.maxLayerNameLength || 21) - 1,
-    ),
-  );
-  const keys = layers.slice(0, room).flatMap(({ bindings }, layer) =>
-    bindings.flatMap((binding, key) => {
-      const target = ways.get(key);
-      const kept = within(from.catalog, binding, room);
-      if (target === undefined || !kept) return [];
-      return [
-        {
-          layer,
-          key: target,
-          binding: bindingText(kept, from.catalog, layers),
-        },
-      ];
-    }),
-  );
-  return {
-    keys,
-    newLayers: names.slice(keymap.layers.length, room),
-    renames: names
-      .slice(0, Math.min(room, keymap.layers.length))
-      .map((name, layer) => ({ layer, name }))
-      .filter(({ layer, name }) => keymap.layers[layer].name !== name),
-    left: layers.length - room,
-  };
-}
-
-/** A key that opens a layer without room keeps what a tap does. */
-function within(
-  catalog: Catalog,
-  binding: Keymap["layers"][0]["bindings"][0],
-  room: number,
-) {
-  const intent = readIntent(binding, catalog);
-  if (intent.kind === "layer" && intent.layerId >= room) return undefined;
-  if (
-    intent.kind === "hold-tap" &&
-    intent.hold.kind === "layer" &&
-    intent.hold.layerId >= room
-  ) {
-    return writeIntent(
-      { kind: "press", usage: intent.tap, mode: "normal" },
-      catalog,
-    );
-  }
-  return binding;
 }

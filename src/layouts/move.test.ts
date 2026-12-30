@@ -4,20 +4,15 @@
 /* Every layout of the gallery can be read, and goes onto every demo keyboard. */
 import type { Keymap } from "@zmkfirmware/zmk-studio-ts-client/keymap";
 import { describe, expect, it } from "vitest";
-import { BOARDS, createBoardFixture, layoutOf } from "../boards";
+import { createBoardFixture, layoutOf } from "../boards";
 import { boardShape } from "../studio/geometry";
-import {
-  buildCatalog,
-  readIntent,
-  tapOf,
-  type Catalog,
-} from "../studio/model/intent";
-import { bindingText, readBindingText } from "../studio/model/keymapFile";
+import { buildCatalog, readIntent, type Catalog } from "../studio/model/intent";
+import { bindingText } from "../studio/model/keymapFile";
 import { read } from "../studio/model/reach";
 import { readGrid } from "../studio/model/ready";
 import { openLayout, viewsOf, type Collection } from ".";
 import data from "./layouts.json";
-import { moves, moveTo, placesOf } from "./move";
+import { moves, placesOf } from "./move";
 
 const { blocks, layouts } = data as unknown as Collection;
 const FREE = ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC", "0BSD", "CC0-1.0"];
@@ -56,6 +51,7 @@ describe("the gallery", () => {
     for (const layout of layouts) {
       expect(FREE, layout.repo).toContain(layout.licence);
       expect(layout.at).toMatch(/^[0-9a-f]{40}$/);
+      expect(layout.stars).toBeGreaterThanOrEqual(0);
       const { keymap, physical } = openLayout(layout, blocks);
       for (const { bindings, name } of keymap.layers) {
         expect(bindings, `${layout.repo} ${name}`).toHaveLength(
@@ -125,36 +121,6 @@ describe("on another keyboard", () => {
     expect(lily.get("number 0")).toBe(1);
     expect(lily.get("0 0")).toBe(13);
     expect(names("cradio").has("left 0")).toBe(false);
-  });
-
-  it("puts letters on letters and thumbs under thumbs", () => {
-    const layout = layouts.find(
-      ({ board, letters, shape }) =>
-        board === "corne" && shape === 1 && letters === "Colemak-DH",
-    )!;
-    const opened = openLayout(layout, blocks);
-    for (const { id } of BOARDS) {
-      const { catalog, grid, keymap, physical } = keyboard(id);
-      // Number pads have no place for letters.
-      if (!grid) continue;
-      const { keys, left, newLayers, renames } = moveTo(
-        opened,
-        keymap,
-        physical,
-        grid,
-      );
-      const room = keymap.layers.length + keymap.availableLayers;
-      expect(left).toBe(Math.max(0, layout.layers.length - room));
-      expect(newLayers.length + renames.length).toBeGreaterThan(0);
-      const q = keys.find(
-        ({ key, layer }) => layer === 0 && key === grid[0][1],
-      );
-      const read = readBindingText(q!.binding, keymap, catalog);
-      expect(read && tapOf(readIntent(read, catalog)), id).toBe(0x7001a);
-      const taken = keys.map(({ key, layer }) => `${layer} ${key}`);
-      expect(new Set(taken).size, "one thing for each key").toBe(taken.length);
-      expect(keys.every(({ key }) => key < physical.keys.length)).toBe(true);
-    }
   });
 
   it("leaves nothing behind on the keyboard it was made for", () => {
