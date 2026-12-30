@@ -381,7 +381,6 @@
   overflow: hidden auto;
   max-height: 268px;
   overscroll-behavior: contain;
-  scrollbar-width: none;
 }
 .v-lab .w-found {
   padding: 0 6px 6px;
@@ -670,7 +669,6 @@
   border-radius: var(--r-m);
   background: var(--fill-4);
   color: var(--label-2);
-  scrollbar-width: thin;
   tab-size: 4;
   user-select: text;
 }

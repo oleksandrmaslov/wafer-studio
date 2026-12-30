@@ -375,7 +375,10 @@ export function useAssistant(studio: StudioModel) {
       now.current.setPreview(undefined);
       now.current.editor.write(current.title, changes);
     }
-    for (const { layer, name } of current.code?.renames ?? []) {
+    for (const { layer, name } of [
+      ...(current.renames ?? []),
+      ...(current.code?.renames ?? []),
+    ]) {
       await now.current.editor.renameLayer(layer, name);
       await settled();
     }
@@ -390,6 +393,20 @@ export function useAssistant(studio: StudioModel) {
     settle("taken", { keys, made, own, steps: count - steps, count });
     return undefined;
   }, [settle]);
+
+  /**
+   * Something that is decided already, from anywhere but a chat. It is one step like
+   * everything else that is taken, with the same way back.
+   */
+  const accept = useCallback(
+    (what: Pick<Proposal, "title" | "keys" | "newLayers" | "renames">) => {
+      const parts = partsOf(now.current, what);
+      setProposal({ ...what, id: newId(), parts, state: "waiting" });
+      now.current.goTo("ready");
+      return take();
+    },
+    [setProposal, take],
+  );
 
   /** Whether the last thing that happened to the keyboard was this one. */
   const canTakeBack = ({ taken }: Proposal) =>
@@ -824,6 +841,7 @@ export function useAssistant(studio: StudioModel) {
   }, []);
 
   return {
+    accept,
     again,
     ask,
     builtCount,

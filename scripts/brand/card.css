@@ -1,0 +1,59 @@
+/* Copyright 2026 Oleksandr Maslov. SPDX-License-Identifier: Apache-2.0 */
+
+body {
+  margin: 0;
+}
+.v-lab.card {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 1200px;
+  height: 630px;
+}
+/* It goes over the edges, so that no round corner shows. */
+.card > .split {
+  position: absolute;
+  top: -40px;
+  left: -40px;
+  width: 1740px;
+  height: 710px;
+}
+.card .split-side {
+  padding: 0;
+}
+/* The logo is drawn, the name of the product is written. */
+.card-name {
+  position: absolute;
+  top: 88px;
+  left: 88px;
+  color: #fff;
+}
+.card-name svg {
+  display: block;
+  width: auto;
+  height: 292px;
+  fill: currentColor;
+}
+.card-name > b {
+  display: block;
+  margin: 62px 0 0 -9px;
+  font-size: 176px;
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  line-height: 176px;
+}
+.card-line {
+  position: absolute;
+  bottom: 82px;
+  left: 984px;
+  width: 236px;
+}
+.card-line > p {
+  margin: 0;
+  color: #fff;
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 38px;
+  text-wrap: balance;
+}

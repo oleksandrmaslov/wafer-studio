@@ -29,7 +29,7 @@ export function Top({
   return (
     <header className="top">
       <span className="mark">
-        <Mark height={20} />
+        <Mark />
       </span>
       <Button
         className="name"

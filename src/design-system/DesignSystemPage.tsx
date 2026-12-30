@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useState, type ReactNode } from "react";
-import { createBoardFixture } from "../boards";
+import { BOARDS, createBoardFixture } from "../boards";
 import { boardShape } from "../studio/geometry";
 import { Film } from "../studio/light/Film";
 import { Split } from "../studio/light/Split";
@@ -18,6 +18,7 @@ import { Board } from "../studio/view/Board";
 import { Choice } from "../studio/view/Choice";
 import { Button, Kbd } from "../studio/view/kit";
 import { Cap } from "../studio/view/parts";
+import { Scrollbars } from "../studio/view/Scrollbars";
 import { fitShape } from "../studio/view/shape";
 import { Gesture, type GestureKind } from "../studio/workshop/gestures";
 import "../studio/view/kit.css";
@@ -165,6 +166,7 @@ export function DesignSystemPage() {
 
   return (
     <div className="v-lab ds">
+      <Scrollbars />
       <header className="ds-top">
         <h1>Wafer Studio, design system</h1>
         <Choice
@@ -279,6 +281,15 @@ export function DesignSystemPage() {
         text="Onest in two weights. It has Cyrillic, so a legend never falls back to another font."
       >
         <div className="ds-type">
+          <p
+            style={{
+              fontSize: 36,
+              letterSpacing: "-0.04em",
+              lineHeight: "44px",
+            }}
+          >
+            A name that is all there is, 36
+          </p>
           <p style={{ fontSize: 24, lineHeight: "32px" }}>Practise, 24</p>
           <p style={{ fontSize: 16, lineHeight: "24px" }}>
             The name of what is open, 16
@@ -310,6 +321,17 @@ export function DesignSystemPage() {
           <Cap text="A" />
           <Cap text="Z" film={1} />
         </div>
+      </Part>
+
+      <Part
+        title="What scrolls"
+        text="One bar for all of it. It is there while the pointer is over something longer than its place, and wears the film while you hold it."
+      >
+        <ol className="ds-long" tabIndex={0} aria-label="Demo keyboards">
+          {BOARDS.map(({ id, name }) => (
+            <li key={id}>{name}</li>
+          ))}
+        </ol>
       </Part>
     </div>
   );

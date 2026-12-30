@@ -3,6 +3,7 @@
 
 import {
   ArrowRight,
+  ChevronRight,
   CornerDownLeft,
   FileDown,
   FileUp,
@@ -153,6 +154,14 @@ function FirstLayer({ studio, onPeek }: { studio: StudioModel; onPeek: Peek }) {
       <section>
         <h3>Add a layer</h3>
         <Purposes studio={studio} />
+        <button
+          type="button"
+          className="others"
+          onClick={() => studio.setGallery({})}
+        >
+          Layouts by other people
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
       </section>
       <section>
         <h3>Change the letters</h3>

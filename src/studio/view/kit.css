@@ -258,6 +258,66 @@
   color: var(--on-inverted);
 }
 
+/* ---- What scrolls ------------------------------------------------------------
+ *
+ * One bar for all of it, see Scrollbars.tsx. A touch screen keeps its own.
+ */
+@media (hover: hover) and (pointer: fine) {
+  .v-lab * {
+    scrollbar-width: none;
+  }
+}
+.v-lab dialog,
+.v-lab dialog * {
+  scrollbar-color: var(--label-3) transparent;
+  scrollbar-width: thin;
+}
+.v-lab .scroll-thumb {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  left: 0;
+  width: 16px;
+  opacity: 0;
+  pointer-events: none;
+  touch-action: none;
+  transition: opacity 160ms;
+}
+.v-lab .scroll-thumb[data-axis="x"] {
+  width: auto;
+  height: 16px;
+}
+.v-lab .scroll-thumb[data-on] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.v-lab .scroll-thumb > i {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--label) 28%, transparent);
+  inset: 0 0 0 calc(100% - 6px);
+  isolation: isolate;
+  transition:
+    background-color 120ms,
+    inset var(--spring-key-ms, 240ms) var(--spring-key, ease-out);
+}
+.v-lab .scroll-thumb[data-axis="x"] > i {
+  inset: calc(100% - 6px) 0 0;
+}
+.v-lab .scroll-thumb:is(:hover, [data-held]) > i {
+  background: color-mix(in srgb, var(--label) 56%, transparent);
+  inset: 0 0 0 calc(100% - 12px);
+}
+.v-lab .scroll-thumb[data-axis="x"]:is(:hover, [data-held]) > i {
+  inset: calc(100% - 12px) 0 0;
+}
+@media print {
+  .v-lab .scroll-thumb {
+    display: none;
+  }
+}
+
 /* ---- Menu and tip: the only two things that lie over others, so only they are glass */
 .v-lab .menu {
   position: fixed;

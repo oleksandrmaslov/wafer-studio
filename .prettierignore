@@ -8,3 +8,4 @@ src/keyboard-and-consumer-usage-tables.json
 CHANGELOG.md
 # Has its own narrow layout: all of it goes through a chat.
 assistants/server/board.html
+src/layouts/layouts.json

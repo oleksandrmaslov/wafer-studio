@@ -19,6 +19,10 @@ headers, so macros and own behaviors were followed to what they do. A layer coun
 arrows with all four of them, for numbers from 9 digits, for symbols from 9 signs, for F
 keys from 9. A random sample was compared by hand.
 
+**To look at.** 302 of the 519 have a licence that allows others to use their keymap. Those
+that fit a keyboard Studio can draw are in the gallery, `src/layouts/`. Of the 725
+repositories 570 have no licence at all, so theirs are only counted here.
+
 **What it is not.** People who publish and get stars know what they do and like small
 keyboards: 323 of the 519 have 44 keys or fewer. It says what works for them, not what everybody needs.
 

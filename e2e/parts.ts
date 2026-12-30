@@ -108,7 +108,35 @@ export class Studio {
   }
 }
 
-export const test = base.extend<{ studio: Studio }>({
+/** The layouts of other people. */
+export class Gallery {
+  readonly root: Locator;
+  readonly names: Locator;
+  readonly search: Locator;
+  /** Whose it is, or what this is. */
+  readonly title: Locator;
+  /** Over the editor. */
+  readonly sheet: Locator;
+
+  constructor(page: Page) {
+    this.sheet = page.getByRole("dialog", { name: "Layouts by other people" });
+    this.root = page.locator(".gallery");
+    this.names = this.root.locator(".g-names button");
+    this.search = this.root.getByRole("searchbox");
+    this.title = this.root.getByRole("heading", { level: 1 });
+  }
+
+  which = (name: "Theirs" | "Yours") =>
+    this.root.getByRole("radio", { name, exact: true });
+  filter = (name: string) =>
+    this.root
+      .locator(".g-filters")
+      .getByRole("button", { name, exact: true })
+      .click();
+}
+
+export const test = base.extend<{ gallery: Gallery; studio: Studio }>({
+  gallery: async ({ page }, use) => use(new Gallery(page)),
   studio: async ({ page }, use) => {
     const studio = new Studio(page);
     await use(studio);
