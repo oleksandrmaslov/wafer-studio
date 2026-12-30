@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.6.0](https://github.com/oleksandrmaslov/wafer-studio/compare/v0.5.0...v0.6.0) (2026-12-30)
+
+
+### Features
+
+* **ask:** what a chatbot changes, before and after, and how things stand ([a0b75f9](https://github.com/oleksandrmaslov/wafer-studio/commit/a0b75f9f838deebcb13b40b1624e310c6438a94f))
+* continue with ChatGPT, on the plan people already have ([8555f0e](https://github.com/oleksandrmaslov/wafer-studio/commit/8555f0e26ff52b011b57570bbc4cc1225ec28865))
+* **github:** the config on GitHub, from the board to the firmware ([2b395cd](https://github.com/oleksandrmaslov/wafer-studio/commit/2b395cd1246200de24ff8545a5f81d8d33b4ae5b))
+* **keys:** a key says itself what it does, and each hold can be tuned ([31ffa0e](https://github.com/oleksandrmaslov/wafer-studio/commit/31ffa0e6398ca396c05ab5ad3d2923c92dac7d99))
+* **light:** the wafer of the launch film, down to its circuits ([4e07dc9](https://github.com/oleksandrmaslov/wafer-studio/commit/4e07dc9831617697bd998e691db6df6c53b17d91))
+* **protocol:** let a keyboard tell its whole devicetree ([112c41c](https://github.com/oleksandrmaslov/wafer-studio/commit/112c41c53c4ca918c01d56360329bd99ab9b4699))
+* rework Studio around the keyboard, with chatbots and live code ([33d0170](https://github.com/oleksandrmaslov/wafer-studio/commit/33d0170d8a4ef821da9d1e5994754d534fa17bb9))
+* rework Studio around the keyboard, with chatbots and live code ([cc4f0df](https://github.com/oleksandrmaslov/wafer-studio/commit/cc4f0df297fd3c673ff0f7a312faefbbe9ade704))
+* **studio:** a name and a picture are enough ([01432da](https://github.com/oleksandrmaslov/wafer-studio/commit/01432dafeb6c1536db7b255205ca34cb7b4d37db))
+* **studio:** layers by purpose, and Save or firmware made clear ([15866f3](https://github.com/oleksandrmaslov/wafer-studio/commit/15866f350c0b3a8cbfa449ec79e138132a6010cd))
+* **studio:** layers the way experienced people build them ([8f1421b](https://github.com/oleksandrmaslov/wafer-studio/commit/8f1421bf6f94e7aa6b78b0b82a9e8caf9d04b351))
+
+
+### Bug Fixes
+
+* build the desktop app with current Rust on Linux ([90d16c1](https://github.com/oleksandrmaslov/wafer-studio/commit/90d16c108aa9f5e8e7a5910da8def2df6f3960af))
+* **layers:** the light lies under the open layer again, with a test for it ([05b32ac](https://github.com/oleksandrmaslov/wafer-studio/commit/05b32ac06a727a57a509c9b1091e33ffa0fb894c))
+* **protocol:** build with the module switched off ([b810a13](https://github.com/oleksandrmaslov/wafer-studio/commit/b810a13b766dbd01ca01bd682e3543a7030f5b32))
+* **start:** Firefox reaches a keyboard by cable since version 151 ([a5a88d8](https://github.com/oleksandrmaslov/wafer-studio/commit/a5a88d8dd158503ccf5e88cb0ada76e0a07d4133))
+* **studio:** what the new tests found ([835a38d](https://github.com/oleksandrmaslov/wafer-studio/commit/835a38db92cab7cf08bea0a490279158e3d8f944))
+
+
+### Performance Improvements
+
+* **light:** one picture for all keys, and a calmer wafer ([0718229](https://github.com/oleksandrmaslov/wafer-studio/commit/0718229d2a53e60eb5f2b19e9851f702cdc8d379))
+
 ## [0.5.0](https://github.com/oleksandrmaslov/wafer-studio/compare/v0.4.0...v0.5.0) (2026-08-06)
 
 
