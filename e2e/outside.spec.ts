@@ -63,7 +63,7 @@ test("a chat app reads the keyboard, proposes, and cannot take", async ({
     // The model has the number of its own proposal, and that is not enough.
     await chat.use("decide", { proposal: proposal.id, take: true });
     await expect(studio.save).toHaveText(/^All saved/);
-    await studio.button("Take it").click();
+    await studio.decide("Take it");
     await expect(studio.save).toHaveText(/^Save 4 keys/);
 
     const macro = await chat.use("build_recipe", {

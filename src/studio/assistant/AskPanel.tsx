@@ -2,22 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, Check, Plug, Square, X } from "lucide-react";
-import { layerName, viewBinding } from "../model/view";
+import { ArrowUp, ChevronRight, Plug, Square, X } from "lucide-react";
 import type { StudioModel } from "../useStudio";
-import { Button } from "../view/kit";
-import { Cap } from "../view/parts";
-import { viewLater } from "../code/later";
 import { Film } from "../light/Film";
-import { readProposal, withNewLayers, type Proposal } from "./proposal";
+import { Button } from "../view/kit";
 import { ManageUsage } from "./ChatGpt";
 import { Connect } from "./Connect";
+import { Offer } from "./Offer";
 import type { AccountId } from "./providers";
 import type { Assistant } from "./useAssistant";
 import type { Links } from "./useLinks";
 import "./ask.css";
-
-const MOST_CAPS = 10;
 
 interface Props {
   studio: StudioModel;
@@ -126,7 +121,8 @@ function Talk({
 }: Pick<Props, "studio" | "assistant" | "onBuilt"> & {
   onSignIn: () => void;
 }) {
-  const { ask, doing, isBusy, proposal, provider, stop, talk } = assistant;
+  const { ask, doing, isBusy, proposal, provider, saying, stop, talk } =
+    assistant;
   const { pointing } = studio;
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
@@ -135,7 +131,7 @@ function Talk({
 
   useLayoutEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
-  }, [doing, talk.length, proposal?.id, pointing?.say]);
+  }, [doing, saying, talk.length, proposal?.id, pointing?.say]);
   useEffect(() => line.current?.focus({ preventScroll: true }), []);
   useLayoutEffect(() => {
     const field = line.current;
@@ -189,9 +185,13 @@ function Talk({
               />
             )}
             {said.built && (
-              <Button kind="tinted" onClick={onBuilt}>
-                See “{said.built}” in Firmware
-              </Button>
+              <button type="button" className="offer built" onClick={onBuilt}>
+                <span>
+                  <b>{said.built}</b>
+                  <small>Added to Firmware</small>
+                </span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
             )}
           </div>
         ))}
@@ -200,15 +200,20 @@ function Talk({
             <p>{pointing.say}</p>
           </div>
         )}
-        {proposal && !isListed && !isBusy && (
+        {proposal && !isListed && (
           <div className="said" data-role="assistant">
-            {proposal.why && <p>{proposal.why}</p>}
+            {(saying || proposal.why) && <p>{saying || proposal.why}</p>}
             <Offer studio={studio} assistant={assistant} proposal={proposal} />
           </div>
         )}
+        {isBusy && saying && (isListed || !proposal) && (
+          <div className="said" data-role="assistant">
+            <p>{saying}</p>
+          </div>
+        )}
         {isBusy && (
-          <p className="doing" role="status">
-            <i aria-hidden="true">
+          <p className="doing" aria-hidden="true">
+            <i>
               <Film die />
             </i>
             {doing}
@@ -264,121 +269,5 @@ function Talk({
         </p>
       )}
     </>
-  );
-}
-
-/** What would change, as keys, and the two things to do about it. */
-function Offer({
-  studio,
-  assistant,
-  proposal,
-}: {
-  studio: StudioModel;
-  assistant: Assistant;
-  proposal: Proposal;
-}) {
-  const { leave, show, take } = assistant;
-  const [problem, setProblem] = useState<string>();
-  const [isTaking, setTaking] = useState(false);
-  const { context, keymap } = studio;
-  if (!keymap) return null;
-  const layers = withNewLayers(keymap, proposal.newLayers).layers;
-  const isWaiting = proposal.state === "waiting";
-  const { changes } = readProposal(studio, proposal.keys, proposal.newLayers);
-  const later = (proposal.code?.own.later ?? []).filter(
-    ({ key, layerId, text }) =>
-      !isWaiting ||
-      !studio.own.later.some(
-        (entry) =>
-          entry.key === key && entry.layerId === layerId && entry.text === text,
-      ),
-  );
-  return (
-    <div className="offer" data-state={proposal.state}>
-      <b>{proposal.title}</b>
-      {[...changes].map(([id, keys]) => (
-        <div key={id} className="offer-layer">
-          <span>
-            {layers.findIndex((layer) => layer.id === id) >=
-            keymap.layers.length
-              ? `New layer: ${layers.find((layer) => layer.id === id)?.name}`
-              : layerName(layers, id)}
-          </span>
-          <div>
-            {[...keys].slice(0, MOST_CAPS).map(([key, binding]) => (
-              <Cap
-                key={key}
-                view={viewBinding(binding, { ...context, layers })}
-              />
-            ))}
-            {keys.size > MOST_CAPS && <span>+{keys.size - MOST_CAPS}</span>}
-          </div>
-        </div>
-      ))}
-      {later.length > 0 && (
-        <div className="offer-layer">
-          <span>After your next firmware build</span>
-          <div>
-            {later.slice(0, MOST_CAPS).map(({ key, layerId, text }) => (
-              <Cap
-                key={`${layerId}:${key}`}
-                view={viewLater(text, proposal.code!.own, {
-                  ...context,
-                  layers,
-                })}
-              />
-            ))}
-            {later.length > MOST_CAPS && (
-              <span>+{later.length - MOST_CAPS}</span>
-            )}
-          </div>
-        </div>
-      )}
-      {proposal.code && !studio.isCodeOpen && (
-        <Button kind="tinted" size="m" onClick={() => studio.setCodeOpen(true)}>
-          Show the code
-        </Button>
-      )}
-      {isWaiting ? (
-        <div className="offer-do">
-          <Button
-            kind="fill"
-            size="m"
-            className="take"
-            disabled={isTaking}
-            onPointerEnter={() => !studio.preview && show(proposal)}
-            onClick={() => {
-              setTaking(true);
-              void take().then((reason) => {
-                setProblem(reason);
-                setTaking(false);
-              });
-            }}
-          >
-            <Film />
-            <span>Take it</span>
-          </Button>
-          <Button kind="tinted" size="m" disabled={isTaking} onClick={leave}>
-            Leave it
-          </Button>
-        </div>
-      ) : (
-        <p className="offer-done">
-          {proposal.state === "taken" ? (
-            <>
-              <Check size={16} aria-hidden="true" />{" "}
-              {proposal.code?.needsBuild
-                ? proposal.keys.length > 0
-                  ? "Taken. Save the keys and build the firmware for the code."
-                  : "In your file. It works after your next firmware build."
-                : "On the board, not saved yet."}
-            </>
-          ) : (
-            "Not taken"
-          )}
-        </p>
-      )}
-      {problem && <p data-problem="">{problem}</p>}
-    </div>
   );
 }

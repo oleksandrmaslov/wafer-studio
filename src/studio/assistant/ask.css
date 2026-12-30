@@ -62,57 +62,137 @@
   z-index: 0;
 }
 
-/* ---- A proposal ------------------------------------------------------------------ */
+/* ---- A proposal: what each key does now, and what it would do ---------------------- */
 .v-lab .offer {
-  display: grid;
   width: 100%;
-  gap: 12px;
-  padding: 14px;
   border-radius: var(--r-l);
   box-shadow: inset 0 0 0 1px var(--line);
   white-space: normal;
 }
-.v-lab .offer > b {
-  font-weight: 500;
+.v-lab .offer-head,
+.v-lab .offer.built {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--r-l);
+  text-align: left;
 }
-.v-lab .offer-layer {
+.v-lab :is(.offer-head, .offer.built) > span:first-child {
   display: grid;
-  gap: 6px;
+  min-width: 0;
+  flex: 1;
 }
-.v-lab .offer-layer > span {
+.v-lab .offer b {
+  font-weight: 500;
+  text-wrap: pretty;
+}
+.v-lab .offer small {
+  color: var(--label-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+}
+.v-lab .offer-head > svg {
+  flex: none;
+  color: var(--label-2);
+  rotate: -90deg;
+  transition: rotate 160ms;
+}
+.v-lab .offer-head[aria-expanded="true"] > svg {
+  rotate: 0deg;
+}
+/* The same signs as on the keys: all of the light is a proposal, only the edge
+   is taken and not saved. */
+.v-lab .offer-standing {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
   color: var(--label-2);
   font-size: 13px;
+  white-space: nowrap;
 }
-.v-lab .offer-layer > div {
+.v-lab .offer-standing > i {
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border-radius: 4px;
+  background: var(--fill-2);
+}
+.v-lab .offer[data-standing="waiting"] .offer-standing {
+  color: var(--label);
+}
+.v-lab .offer[data-standing="waiting"] .offer-standing > i {
+  background: var(--film-edge);
+}
+.v-lab .offer[data-standing="unsaved"] .offer-standing > i {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--key) 0 0) padding-box,
+    var(--film-edge) border-box;
+}
+.v-lab .offer-body {
+  display: grid;
+  gap: 14px;
+  padding: 4px 14px 14px;
+}
+.v-lab .offer-body > section {
+  display: grid;
+  gap: 8px;
+}
+.v-lab .offer-layer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: var(--r-m);
+  margin: 0 -8px;
+  text-align: left;
+  transition: background-color 120ms;
+}
+.v-lab .offer-layer:hover,
+.v-lab .offer-layer[aria-current] {
+  background: var(--fill-3);
+}
+.v-lab .offer-layer > svg {
+  width: 84px;
+  max-height: 40px;
+  flex: none;
+}
+.v-lab .offer-layer > span {
+  display: grid;
+}
+.v-lab .offer-keys {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 3px;
+  gap: 4px;
 }
-.v-lab .offer-layer > div > span:not(.cap) {
-  padding-left: 6px;
-  color: var(--label-2);
-}
-.v-lab .offer-do {
-  display: grid;
-  gap: var(--gap);
-  grid-template-columns: 1fr 1fr;
-}
-.v-lab .offer .button.take[data-kind] {
-  overflow: hidden;
-  background: none;
-  box-shadow: none;
-  color: var(--on-film);
-  isolation: isolate;
-}
-.v-lab .offer-done {
+.v-lab .offer-keys > button:not(.button) {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--r-s);
+  transition: background-color 120ms;
+}
+.v-lab .offer-keys > button:not(.button):hover {
+  background: var(--fill-2);
+}
+.v-lab .offer-keys svg {
+  flex: none;
   color: var(--label-2);
 }
-.v-lab .offer[data-state="left"] {
+/* What was there steps back. */
+.v-lab .offer-keys .cap:has(+ svg) {
   opacity: 0.6;
+}
+.v-lab
+  .offer:is([data-standing="left"], [data-standing="replaced"])
+  .offer-head {
+  color: var(--label-2);
 }
 
 /* ---- The line ------------------------------------------------------------------------ */

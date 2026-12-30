@@ -102,7 +102,8 @@ export function CompleteSet({
     if (!shown?.opener) return;
     setPreview({
       label: shown.purpose.title,
-      newLayer: shown.purpose.name,
+      newLayers: [shown.purpose.name],
+      openNew: 0,
       changes: new Map([[NOT_YET, shown.keys]]),
       via: shown.opener.keys.map(({ position }) => position),
     });

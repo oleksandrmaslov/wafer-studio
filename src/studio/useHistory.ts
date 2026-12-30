@@ -76,12 +76,15 @@ export function useHistory() {
     redraw((count) => count + 1);
   }, []);
 
+  /** How many steps can be undone, right now. */
+  const count = useCallback(() => past.current.length, []);
+
   const undoLabel = past.current[past.current.length - 1]?.label;
   const redoLabel = future.current[0]?.label;
 
   return useMemo(
-    () => ({ run, undo, redo, clear, undoLabel, redoLabel }),
-    [run, undo, redo, clear, undoLabel, redoLabel],
+    () => ({ run, undo, redo, clear, count, undoLabel, redoLabel }),
+    [run, undo, redo, clear, count, undoLabel, redoLabel],
   );
 }
 

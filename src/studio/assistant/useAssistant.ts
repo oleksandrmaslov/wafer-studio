@@ -1,10 +1,14 @@
 // Copyright 2026 Oleksandr Maslov
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Keymap } from "@zmkfirmware/zmk-studio-ts-client/keymap";
+import type {
+  BehaviorBinding,
+  Keymap,
+} from "@zmkfirmware/zmk-studio-ts-client/keymap";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { viewBinding } from "../model/view";
 import { newLater, type StudioModel } from "../useStudio";
+import type { LayerChanges } from "../desk";
 import type { BoardPicture, RunTool, ToolResult } from "./contract";
 import { describeKeyboard, drawPicture } from "./describe";
 import { diffLines, shorten } from "../code/diff";
@@ -20,9 +24,13 @@ import {
 import { bindingEquals } from "../../keyboard/keymapDraft";
 import type { NextStep } from "./problem";
 import {
+  changesOf,
   isNotYet,
+  keyCount,
   NOT_YET,
+  partsOf,
   readProposal,
+  standingOf,
   withNewLayers,
   type Proposal,
   type ProposedKey,
@@ -47,6 +55,38 @@ export interface Said extends Message {
   isProblem?: boolean;
   /** What can be done about it. */
   next?: NextStep;
+}
+
+const DOING: Readonly<Record<string, string>> = {
+  read_keyboard: "Reading your keyboard",
+  propose_keys: "Changing keys",
+  read_code: "Reading the code",
+  write_code: "Writing code",
+  build_recipe: "Building it",
+  show_keys: "Looking for it",
+};
+
+/** The same keys, with the numbers that the new layers really got. */
+function withLayerIds(
+  changes: LayerChanges,
+  ids: readonly number[],
+): Map<number, Map<number, BehaviorBinding>> {
+  const real = (value: number) => ids[value - NOT_YET] ?? value;
+  return new Map(
+    [...changes].map(([layerId, keys]) => [
+      real(layerId),
+      new Map(
+        [...keys].map(([key, binding]) => [
+          key,
+          {
+            ...binding,
+            param1: real(binding.param1),
+            param2: real(binding.param2),
+          },
+        ]),
+      ),
+    ]),
+  );
 }
 
 const withRealLayers = (
@@ -123,9 +163,10 @@ const SLOT = "wafer.assistant";
 const newId = () => Math.random().toString(36).slice(2, 10);
 
 function readChoice(): Choice | undefined {
-  for (const store of [sessionStorage, localStorage]) {
+  // Where it is not allowed, already asking for it is an error.
+  for (const store of [() => sessionStorage, () => localStorage]) {
     try {
-      const raw = store.getItem(SLOT);
+      const raw = store().getItem(SLOT);
       if (raw) return JSON.parse(raw) as Choice;
     } catch {
       // Private windows have no storage. The key is asked for again.
@@ -161,13 +202,29 @@ export function useAssistant(studio: StudioModel) {
 
   const [proposal, setProposalState] = useState<Proposal>();
   const proposalRef = useRef<Proposal>();
+  const [talk, setTalk] = useState<Said[]>([]);
+  /** One at a time is open. The list of what was said keeps all of them. */
   const setProposal = useCallback((next: Proposal | undefined) => {
+    const last = proposalRef.current;
+    const old =
+      last?.state === "waiting" && last.id !== next?.id
+        ? { ...last, state: "replaced" as const }
+        : undefined;
     proposalRef.current = next;
     setProposalState(next);
+    setTalk((before) =>
+      before.map((entry) => {
+        const now = [old, next].find(
+          (other) => other && other.id === entry.proposal?.id,
+        );
+        return now ? { ...entry, proposal: now } : entry;
+      }),
+    );
   }, []);
-  const [talk, setTalk] = useState<Said[]>([]);
   const [isBusy, setIsBusy] = useState(false);
-  const [doing, setDoing] = useState<string>();
+  const [doing, setDoing] = useState("");
+  /** The answer as far as it is there. */
+  const [saying, setSaying] = useState("");
   /** Counts up when something new is in the Firmware tab. */
   const [builtCount, setBuiltCount] = useState(0);
   const stopper = useRef<AbortController>();
@@ -193,44 +250,77 @@ export function useAssistant(studio: StudioModel) {
 
   // ---- A proposal on the board --------------------------------------------------------
 
-  const show = useCallback((which: Proposal | undefined) => {
-    const { keymap, setPreview, setLayerIndex, at } = now.current;
+  const show = useCallback((which: Proposal | undefined, index?: number) => {
+    const { keymap, setPreview, setLayerIndex } = now.current;
     if (!which || which.state !== "waiting" || !keymap) {
       setPreview(undefined);
       return;
     }
-    const { changes } = readProposal(now.current, which.keys, which.newLayers);
-    const there = new Map([...changes].filter(([id]) => !isNotYet(id)));
-    const code = which.code?.own;
+    const parts = partsOf(now.current, which);
+    // Where most of it happens. It is the first thing people want to see.
+    const most = Math.max(...parts.map((part) => keyCount([part])));
+    const open =
+      index ?? parts.find((part) => keyCount([part]) === most)?.index;
+    const isNew = open !== undefined && open >= keymap.layers.length;
     setPreview({
       label: which.title,
-      changes: there,
+      // Only what is different is lit. The rest of it is there already.
+      changes: changesOf(parts),
+      newLayers: which.newLayers,
+      openNew: isNew ? open - keymap.layers.length : undefined,
       layers: withNewLayers(keymap, which.newLayers).layers,
-      own: code,
+      own: which.code?.own,
+      proposal: which.id,
     });
-    // Where most of it happens, unless the open layer has a part in it.
-    const counts = keymap.layers.map(
-      ({ id }) =>
-        (there.get(id)?.size ?? 0) + newLater(code, now.current.own, id).length,
-    );
-    if (!counts[at] && counts.some(Boolean)) {
-      const index = counts.indexOf(Math.max(...counts));
-      if (index >= 0) setLayerIndex(index);
-    }
+    if (open !== undefined && !isNew) setLayerIndex(open);
   }, []);
 
+  /** How it was, for as long as somebody wants to compare. */
+  const compare = useCallback((isBefore: boolean) => {
+    now.current.setPreview((before) =>
+      before?.proposal ? { ...before, isBefore } : before,
+    );
+  }, []);
+
+  /** Points at a key of it, on the layer where it is. */
+  const lookAt = useCallback(
+    (which: Proposal, index: number, key: number | undefined) => {
+      const { layers, setLayerIndex, setPointing, setPreview } = now.current;
+      if (which.state === "waiting") {
+        const isNew = index >= layers.length;
+        setPreview((before) =>
+          before?.proposal === which.id
+            ? {
+                ...before,
+                look: key,
+                openNew: isNew ? index - layers.length : undefined,
+              }
+            : before,
+        );
+        if (!isNew) setLayerIndex(index);
+        return;
+      }
+      // It is on the keyboard by now, and the layers may have moved.
+      const id = which.parts.find((part) => part.index === index)?.layerId;
+      const made = which.taken?.made[(id ?? 0) - NOT_YET];
+      const at = layers.findIndex((layer) => layer.id === (made ?? id));
+      if (at < 0) return;
+      setPointing(
+        key === undefined
+          ? undefined
+          : { layerIndex: at, keys: new Set([key]), say: "" },
+      );
+      setLayerIndex(at);
+    },
+    [],
+  );
+
   const settle = useCallback(
-    (state: "taken" | "left") => {
+    (state: "taken" | "left", taken?: Proposal["taken"]) => {
       const current = proposalRef.current;
       if (!current) return;
-      const done = { ...current, state };
-      setProposal(done);
+      setProposal({ ...current, state, taken });
       now.current.setPreview(undefined);
-      setTalk((before) =>
-        before.map((entry) =>
-          entry.proposal?.id === done.id ? { ...entry, proposal: done } : entry,
-        ),
-      );
     },
     [setProposal],
   );
@@ -240,31 +330,99 @@ export function useAssistant(studio: StudioModel) {
   const take = useCallback(async (): Promise<string | undefined> => {
     const current = proposalRef.current;
     if (!current || current.state !== "waiting") return undefined;
-    now.current.setPreview(undefined);
-    for (const name of current.newLayers) {
-      const index = await now.current.editor.addLayer();
-      // What is on the screen follows a moment later.
-      await new Promise((resolve) => window.setTimeout(resolve, 60));
-      if (index === undefined)
+    const { problems } = readProposal(
+      now.current,
+      current.keys,
+      current.newLayers,
+    );
+    if (problems.length > 0) return problems.join(" ");
+    const parts = partsOf(now.current, current);
+    const changes = changesOf(
+      parts.filter(({ keys: real }) => real.length > 0),
+    );
+    const { layers, preview, setLayerIndex } = now.current;
+    const { history } = now.current.editor;
+    const steps = history.count();
+    /** What is on the screen follows a moment later. */
+    const settled = () =>
+      new Promise((resolve) => window.setTimeout(resolve, 60));
+
+    const keys = new Map<number, ReadonlyMap<number, BehaviorBinding>>();
+    let made: readonly number[] = [];
+    if (current.newLayers.length > 0) {
+      // Layers and keys together, so one undo takes all of it back.
+      const first = await now.current.editor.addReadyLayers(
+        current.title,
+        current.newLayers,
+        (ids) => {
+          const real = withLayerIds(changes, ids);
+          made = [...ids];
+          keys.clear();
+          real.forEach((entry, layerId) => keys.set(layerId, entry));
+          return real;
+        },
+      );
+      if (first === undefined) {
         return "The keyboard has no room for this layer.";
-      await now.current.editor.renameLayer(index, name);
-      await new Promise((resolve) => window.setTimeout(resolve, 60));
+      }
+      now.current.setPreview(undefined);
+      if (preview?.openNew !== undefined || preview?.proposal !== current.id) {
+        setLayerIndex(layers.length + (preview?.openNew ?? 0));
+      }
+      await settled();
+    } else if (changes.size > 0) {
+      changes.forEach((entry, layerId) => keys.set(layerId, entry));
+      now.current.setPreview(undefined);
+      now.current.editor.write(current.title, changes);
     }
     for (const { layer, name } of current.code?.renames ?? []) {
       await now.current.editor.renameLayer(layer, name);
-      await new Promise((resolve) => window.setTimeout(resolve, 60));
+      await settled();
     }
-    const { changes, problems } = readProposal(now.current, current.keys, []);
-    if (problems.length > 0) return problems.join(" ");
-    if (changes.size > 0) now.current.editor.write(current.title, changes);
+    let own: OwnCode | undefined;
     if (current.code) {
       const { keymap, setOwn } = now.current;
       const first = (keymap?.layers.length ?? 0) - current.newLayers.length;
-      setOwn(withRealLayers(current.code.own, first, keymap));
+      own = withRealLayers(current.code.own, first, keymap);
+      setOwn(own);
     }
-    settle("taken");
+    const count = history.count();
+    settle("taken", { keys, made, own, steps: count - steps, count });
     return undefined;
   }, [settle]);
+
+  /** Whether the last thing that happened to the keyboard was this one. */
+  const canTakeBack = ({ taken }: Proposal) =>
+    taken !== undefined &&
+    now.current.editor.history.count() === taken.count &&
+    (taken.own ? now.current.own === taken.own : taken.steps > 0);
+
+  const takeBack = useCallback(
+    (which: Proposal) => {
+      if (!which.taken) return;
+      for (let step = 0; step < which.taken.steps; step++) {
+        now.current.editor.undo();
+      }
+      if (which.taken.own) now.current.undoOwn();
+      setProposal({ ...which, state: "left", taken: undefined });
+    },
+    [setProposal],
+  );
+
+  /** Once more on the board, as the keyboard is now. */
+  const again = useCallback(
+    (which: Proposal) => {
+      const next: Proposal = {
+        ...which,
+        state: "waiting",
+        taken: undefined,
+        parts: partsOf(now.current, which),
+      };
+      setProposal(next);
+      show(next);
+    },
+    [setProposal, show],
+  );
 
   // ---- The tools ------------------------------------------------------------------------
 
@@ -303,7 +461,7 @@ export function useAssistant(studio: StudioModel) {
         title: which.title,
         why: which.why,
         count: which.keys.length + (which.code?.own.later.length ?? 0),
-        state: which.state,
+        state: which.state === "replaced" ? "left" : which.state,
         needsBuild: which.code?.needsBuild || undefined,
       },
     };
@@ -312,11 +470,16 @@ export function useAssistant(studio: StudioModel) {
   const lastWord = () => {
     const current = proposalRef.current;
     if (!current) return undefined;
+    const { title } = current;
     return {
-      waiting: `Your proposal "${current.title}" is on the board and waits for the person.`,
-      taken: `The person took your proposal "${current.title}". It is not saved until they press Save.`,
-      left: `The person did not take your proposal "${current.title}".`,
-    }[current.state];
+      waiting: `Your proposal "${title}" is on the board and waits for the person.`,
+      unsaved: `The person took your proposal "${title}". It is not saved until they press Save.`,
+      saved: `The person took your proposal "${title}" and saved it.`,
+      "in-code": `The person took your proposal "${title}". It works after they have built their firmware with it.`,
+      undone: `The person took your proposal "${title}" and changed it back.`,
+      left: `The person did not take your proposal "${title}".`,
+      replaced: `Your proposal "${title}" was replaced by a newer one.`,
+    }[standingOf(now.current, current)];
   };
 
   const run = useCallback<RunTool>(
@@ -362,12 +525,32 @@ export function useAssistant(studio: StudioModel) {
               text: `Nothing is shown yet. Correct this and send the whole proposal again:\n${problems.slice(0, 20).join("\n")}`,
             };
           }
+          const parts = partsOf(model, { keys: wanted, newLayers });
+          const count = keyCount(parts);
+          const same = wanted.length - count;
+          if (count === 0 && newLayers.length === 0) {
+            // Nothing to decide, but people want to see where it is.
+            const [{ layer }] = wanted;
+            const lit = wanted.filter((entry) => entry.layer === layer);
+            model.setPlace("edit");
+            model.setPreview(undefined);
+            model.setBench("ask");
+            model.setPointing({
+              layerIndex: layer,
+              keys: new Set(lit.map(({ key }) => key)),
+              say: "",
+            });
+            return {
+              text: `The keyboard does all of this already, so there is nothing to change. The keys are lit on the board, on layer ${layer} "${model.layers[layer]?.name ?? ""}". Tell the person that it is there and how to reach it.`,
+            };
+          }
           const next: Proposal = {
             id: newId(),
             title: String(title || "A proposal").slice(0, 80),
             why: why ? String(why).slice(0, 400) : undefined,
             keys: wanted,
             newLayers,
+            parts,
             state: "waiting",
           };
           setProposal(next);
@@ -376,7 +559,7 @@ export function useAssistant(studio: StudioModel) {
           model.setBench("ask");
           show(next);
           return {
-            text: `It is on the board: "${next.title}", ${wanted.length} ${wanted.length === 1 ? "key" : "keys"}. The person decides. Tell them in one sentence what it does.`,
+            text: `It is on the board: "${next.title}", ${count} ${count === 1 ? "key" : "keys"}.${same > 0 ? ` ${same} of yours did this already.` : ""} Nothing is changed yet, the person decides. Tell them in one sentence what it would do.`,
             board: pictureOf(next),
           };
         }
@@ -450,8 +633,10 @@ export function useAssistant(studio: StudioModel) {
               renames: reading.renames,
               needsBuild: reading.needsBuild,
             },
+            parts: [],
             state: "waiting",
           };
+          next.parts = partsOf(model, next);
           setProposal(next);
           latest.current.proposal = next;
           model.setPlace("edit");
@@ -559,7 +744,8 @@ export function useAssistant(studio: StudioModel) {
       ];
       setTalk(history);
       setIsBusy(true);
-      setDoing("Reading your keyboard");
+      setSaying("");
+      setDoing("Reading your question");
       try {
         const answer = await provider.ask({
           system: `${system()}\n\nThe keyboard right now:\n${describeKeyboard(now.current, lastWord())}`,
@@ -567,18 +753,13 @@ export function useAssistant(studio: StudioModel) {
             .filter(({ isProblem }) => !isProblem)
             .map(({ role, text: said }) => ({ role, text: said || "(done)" })),
           signal: control.signal,
-          run: (name, input, signal) => {
-            setDoing(
-              {
-                read_keyboard: "Reading your keyboard",
-                propose_keys: "Putting it on the board",
-                read_code: "Reading the code",
-                write_code: "Writing code",
-                build_recipe: "Building it",
-                show_keys: "Looking for it",
-              }[name] ?? "Thinking",
-            );
-            return run(name, input, signal);
+          onText: (text) => setSaying(text),
+          run: async (name, input, signal) => {
+            setDoing(DOING[name] ?? "Working on it");
+            const result = await run(name, input, signal);
+            // It is told what does not fit, and sends the whole of it again.
+            setDoing(result.isError ? "Correcting it" : "Thinking");
+            return result;
           },
         });
         setTalk((before) => [
@@ -610,7 +791,8 @@ export function useAssistant(studio: StudioModel) {
       } finally {
         stopper.current = undefined;
         setIsBusy(false);
-        setDoing(undefined);
+        setDoing("");
+        setSaying("");
       }
     },
     [provider, run, system, talk],
@@ -642,23 +824,29 @@ export function useAssistant(studio: StudioModel) {
   }, []);
 
   return {
+    again,
     ask,
     builtCount,
+    canTakeBack,
     choice,
     clear,
+    compare,
     doing,
     forElsewhere,
     isBusy,
     leave,
+    lookAt,
     note,
     page,
     proposal,
     provider,
     run,
+    saying,
     setChoice,
     show,
     stop,
     take,
+    takeBack,
     talk,
   };
 }

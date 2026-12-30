@@ -81,11 +81,7 @@ export function Snackbar({
             : undefined;
 
   return (
-    <div
-      className="snack-place"
-      role={editor.problem ? "alert" : "status"}
-      aria-live="polite"
-    >
+    <div role={editor.problem ? "alert" : "status"} aria-live="polite">
       {now && (
         <div className="snackbar" key={now.text}>
           {"look" in now && now.look && <i className="look" />}

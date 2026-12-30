@@ -308,10 +308,11 @@ export function useStudio() {
 
   const shown = useMemo(() => {
     if (!keymap || !preview) return keymap;
-    const all =
-      preview.newLayer === undefined
-        ? keymap.layers
-        : withEmptyLayer(keymap, NOT_YET, preview.newLayer).layers;
+    const all = (preview.newLayers ?? []).reduce(
+      (wide, name, index) => withEmptyLayer(wide, NOT_YET + index, name),
+      keymap,
+    ).layers;
+    if (preview.isBefore) return { ...keymap, layers: all };
     return {
       ...keymap,
       layers: all.map((entry) => {
@@ -347,7 +348,8 @@ export function useStudio() {
           view: { kind: "press", main: "", char: false, title: "Key" },
         }));
       }
-      const code = preview?.own ?? own;
+      const planned = preview?.isBefore ? undefined : preview?.own;
+      const code = planned ?? own;
       const layerId = shown.layers[index].id;
       const later = new Map(
         code.later
@@ -358,7 +360,7 @@ export function useStudio() {
         const soon = later.get(position);
         const next = soon && viewLater(soon, code, shownContext);
         // A proposal shows what will be. Without one the board shows what is.
-        if (next && preview?.own) return { view: next, later: next.title };
+        if (next && planned) return { view: next, later: next.title };
         const view = viewBinding(binding, shownContext);
         if (next) return { view, later: next.title };
         if (view.kind !== "through") return { view };
@@ -372,7 +374,15 @@ export function useStudio() {
         };
       });
     },
-    [shape.keys, shown, shownContext, shownReading, own, preview?.own],
+    [
+      shape.keys,
+      shown,
+      shownContext,
+      shownReading,
+      own,
+      preview?.isBefore,
+      preview?.own,
+    ],
   );
 
   /** Layers that open when others are on together, which no key says. */
@@ -517,7 +527,13 @@ export function useStudio() {
     (index: number) => {
       setLayerIndex(index);
       setPointing(undefined);
-      setPreview((before) => (readyId ? undefined : before));
+      setPreview((before) =>
+        readyId
+          ? undefined
+          : before?.proposal
+            ? { ...before, openNew: undefined }
+            : before,
+      );
       setRenaming(false);
       setListening(undefined);
       setSaid(undefined);
@@ -1556,7 +1572,7 @@ export function useStudio() {
     ? test.state.layerIndex
     : foundPlace?.layerIndex ??
       pointing?.layerIndex ??
-      (preview?.newLayer === undefined ? at : layers.length);
+      (preview?.openNew === undefined ? at : layers.length + preview.openNew);
   const boardLayerId = shown?.layers[boardLayer]?.id;
   const boardChanged =
     boardLayerId === undefined
@@ -1569,6 +1585,16 @@ export function useStudio() {
         : editor.changed.get(boardLayerId) ?? NONE;
   const path = (index: number) =>
     new Set((reading.paths[index] ?? []).map(({ position }) => position));
+
+  /** With a layer that is new, the keys that would open it. */
+  const opens = (index: number) =>
+    new Set([
+      ...(index < layers.length || preview?.isBefore
+        ? []
+        : shownReading.paths[index] ?? []
+      ).map(({ position }) => position),
+      ...(preview?.look === undefined ? [] : [preview.look]),
+    ]);
 
   const boardKeys = keysOf(boardLayer);
   const boardProps = testing
@@ -1608,8 +1634,11 @@ export function useStudio() {
               live:
                 listening && primary !== undefined ? new Set([primary]) : NONE,
               changed: boardChanged,
-              via:
-                preview?.via === undefined ? undefined : new Set(preview.via),
+              via: preview?.proposal
+                ? opens(boardLayer)
+                : preview?.via === undefined
+                  ? undefined
+                  : new Set(preview.via),
               drying:
                 boardLayerId === undefined
                   ? undefined

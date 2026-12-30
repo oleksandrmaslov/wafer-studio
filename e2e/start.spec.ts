@@ -74,3 +74,21 @@ test("a wrong address leads back, and its keys can be pressed", async ({
   await page.getByRole("link", { name: "Open Wafer Studio" }).click();
   await expect(page.locator(".wall li").first()).toBeVisible();
 });
+
+test("inside another page it says what it cannot reach", async ({
+  baseURL,
+  page,
+}) => {
+  await page.setContent(
+    `<iframe src="${baseURL}" style="width:1200px;height:800px"></iframe>`,
+  );
+  const inside = page.frameLocator("iframe");
+  await expect(inside.locator(".hello-say")).toContainText(
+    "This preview can't reach your keyboard.",
+  );
+  await expect(
+    inside.getByRole("link", { name: "Open Wafer Studio" }),
+  ).toHaveAttribute("target", "_blank");
+  await inside.getByRole("button", { name: /^Corne/ }).click();
+  await expect(inside.locator(".board .key")).toHaveCount(42);
+});

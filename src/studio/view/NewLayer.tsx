@@ -67,7 +67,8 @@ export function Purposes({ studio }: { studio: StudioModel }) {
                 ? undefined
                 : peek.at(id, () => ({
                     label: title,
-                    newLayer: name || title,
+                    newLayers: [name || title],
+                    openNew: 0,
                     changes: new Map([[NOT_YET, build(choices[0]?.id ?? "")]]),
                   }))
             }
@@ -225,7 +226,8 @@ function Details({
     if (isNew) {
       setPreview({
         label: title,
-        newLayer: purpose.name || title,
+        newLayers: [purpose.name || title],
+        openNew: 0,
         changes: new Map([[NOT_YET, keys]]),
         via: chosen?.keys.map(({ position }) => position),
         own: soon.length > 0 ? laterOn(NOT_YET) : undefined,

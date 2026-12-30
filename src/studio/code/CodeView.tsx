@@ -36,7 +36,7 @@ export function CodeView({
   assistant: ReturnType<typeof useAssistant>;
 }) {
   const { filesOf, keymap, own, preview, setCodeOpen, shownKeymap } = studio;
-  const { leave, proposal, run, take } = assistant;
+  const { proposal, run } = assistant;
   const waiting = proposal?.state === "waiting" ? proposal : undefined;
   const [chosen, setChosen] = useState<FileId>();
   const [draft, setDraft] = useState<string>();
@@ -139,19 +139,7 @@ export function CodeView({
                 Show on the board
               </Button>
             </>
-          ) : waiting ? (
-            <>
-              <Button onClick={leave}>Leave it</Button>
-              <Button
-                kind="fill"
-                className="code-take"
-                onClick={() => void take().then(setProblem)}
-              >
-                <Film />
-                <span>Take it</span>
-              </Button>
-            </>
-          ) : (
+          ) : waiting ? null : (
             <>
               {studio.canUndoOwn && (
                 <Button

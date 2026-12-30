@@ -140,13 +140,22 @@ Then Studio offers a layer that is there, or makes room for four with the next f
 - **It proposes, you take, you save.** Three steps, and only the first is not yours.
   No tool can take or save. The board inside a chat has the two buttons, and they
   work only for a person who presses them.
+- **You see what would change, before and after.** The board opens the layer where most of
+  it happens, also one that is not there yet, with the key that would open it. Every layer
+  says how many of its keys are meant. The card in the chat lists each key as it is and as
+  it would be. What the keyboard does already is no change and is not counted.
+- **You always know how things stand.** One small island under the board has it: the
+  chatbot works, it waits for you, it is taken, saved or taken back. It is the only place
+  to decide, and it stays when you go and do something else. The words come from the
+  keyboard itself, so they are right after a save, an undo or a change by hand.
 - **It can write code, and you see it.** The Code view opens under the board, the new
   lines write themselves in, and the keys they are for light up above. Point at a key
   in the code and it lights up on the board, and the other way round.
 - **Everything is checked before you see it.** Brackets, semicolons, names, how many
   values a behavior takes, numbers of keys and layers. What is wrong goes back to the
   chatbot with the line. The build still has the last word.
-- **Taking keys is one step in undo,** however many there are. Code has its own undo.
+- **Taking is one step in undo,** with new layers and all, and the island offers it right
+  away. Code has its own undo later on.
 - **It can build all that a person can build here,** and says when that needs a new
   firmware.
 - **It works without an account anywhere:** copy the keyboard as text into any chat

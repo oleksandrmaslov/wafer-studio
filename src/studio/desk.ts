@@ -28,14 +28,22 @@ export type LayerChanges = ReadonlyMap<
 export interface Preview {
   label: string;
   changes: LayerChanges;
-  /** A layer that is not there yet. Its keys are filed under NOT_YET. */
-  newLayer?: string;
+  /** Layers that are not there yet. Their keys are filed under NOT_YET and up. */
+  newLayers?: readonly string[];
+  /** Which of them is open. Without it one that is there is open. */
+  openNew?: number;
   /** The keys on the first layer that would open it. */
   via?: readonly number[];
   /** With the layers that would come with it, for their names. */
   layers?: Keymap["layers"];
   /** With the code that would come with it. */
   own?: OwnCode;
+  /** What a chatbot proposed. People walk through its layers and compare. */
+  proposal?: string;
+  /** The board shows how it was. */
+  isBefore?: boolean;
+  /** One key that somebody points at in the list. */
+  look?: number;
 }
 
 export interface Change {
@@ -90,6 +98,8 @@ export interface BoardProps {
   placing?: boolean;
   /** What is changed is only a proposal. */
   isPreview?: boolean;
+  /** The preview shows how it was. */
+  isBefore?: boolean;
   /** Somebody is typing. Changes show at once, without any movement. */
   still?: boolean;
   tabStop?: number;

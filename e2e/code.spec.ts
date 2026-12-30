@@ -67,7 +67,7 @@ test("code written by hand: checked, shown, taken, kept", async ({
   await show.click();
   await expect(page.locator(".board .key[data-changed]")).toHaveCount(2);
   await expect(studio.save, "nothing is taken yet").toHaveText(/^All saved/);
-  await page.locator(".code-take").click();
+  await studio.decide("Take it");
   // One of them the firmware can do now, the other one waits for the next.
   await expect(studio.save).toHaveText(/^Save 1 key/);
   const waiting = page.locator(".board .key[data-later]");

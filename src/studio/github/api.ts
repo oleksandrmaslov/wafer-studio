@@ -5,6 +5,8 @@
  * The zmk-config of a person, on GitHub. This page talks to GitHub itself, there
  * is no server of ours in between. Reading a public one needs no account.
  */
+import { isPreview } from "../where";
+
 const API: string = import.meta.env.VITE_GITHUB_API ?? "https://api.github.com";
 
 export interface Place {
@@ -85,7 +87,12 @@ async function ask<T>(
     });
   } catch (cause) {
     if (init.signal?.aborted) throw cause;
-    throw new GitHubError("GitHub can't be reached right now.", "offline");
+    throw new GitHubError(
+      isPreview
+        ? "This preview can't reach GitHub. Open your .keymap as a file instead."
+        : "GitHub can't be reached right now.",
+      "offline",
+    );
   }
   if (response.ok) return (await response.json()) as T;
   const { status } = response;

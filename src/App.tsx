@@ -14,6 +14,7 @@ import {
 } from "./tauri/serial";
 import { openLinksOutside } from "./tauri/links";
 import type { TransportFactory } from "./studio/view/Hello";
+import { mayUse } from "./studio/where";
 import View from "./studio/view/View";
 
 declare global {
@@ -28,8 +29,12 @@ if (isDesktopApp) openLinksOutside();
 // Browsers only offer Web Bluetooth for this on Linux. The desktop app has both
 // everywhere and lists the keyboards itself.
 const TRANSPORTS: TransportFactory[] = [
-  ...(navigator.serial ? [{ label: "USB", connect: serialConnect }] : []),
-  ...(navigator.bluetooth && navigator.userAgent.includes("Linux")
+  ...(navigator.serial && mayUse("serial")
+    ? [{ label: "USB", connect: serialConnect }]
+    : []),
+  ...(navigator.bluetooth &&
+  mayUse("bluetooth") &&
+  navigator.userAgent.includes("Linux")
     ? [{ label: "BLE", connect: gattConnect }]
     : []),
   ...(isDesktopApp

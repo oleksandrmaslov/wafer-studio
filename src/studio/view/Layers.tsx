@@ -3,8 +3,9 @@
 
 import { Plus } from "lucide-react";
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { NOT_YET } from "../assistant/proposal";
 import { layerName } from "../model/view";
-import type { StudioModel } from "../useStudio";
+import { newLater, type StudioModel } from "../useStudio";
 import { Gesture } from "../workshop/gestures";
 import { Button, Kbd } from "./kit";
 import { Pill } from "./Pill";
@@ -31,6 +32,7 @@ export function Layers({
     goTo,
     preview,
     setAdding,
+    setPreview,
     setRoom,
   } = studio;
   const { changed, isBusy, keymap } = editor;
@@ -87,12 +89,12 @@ export function Layers({
         <Pill
           as="li"
           chosen=".layer[data-open]"
-          now={`${boardLayer} ${renaming} ${layers.map(({ id, name }) => `${id}${name}`).join()} ${[...changed.keys()].join()} ${preview?.newLayer ?? ""}`}
+          now={`${boardLayer} ${renaming} ${layers.map(({ id, name }) => `${id}${name}`).join()} ${[...changed.keys()].join()} ${preview?.openNew ?? ""} ${preview?.newLayers?.join() ?? ""} ${preview?.proposal ?? ""}`}
           accent
         />
         {layers.map((layer, index) => {
-          const isOpen =
-            index === boardLayer && preview?.newLayer === undefined;
+          const isOpen = index === boardLayer && preview?.openNew === undefined;
+          const count = proposedOn(studio, layer.id);
           const film = changed.get(layer.id)?.size ?? 0;
           const steps = stepsTo(studio, index);
           return (
@@ -152,8 +154,12 @@ export function Layers({
                   }}
                 >
                   <span>{layerName(layers, layer.id)}</span>
-                  {film > 0 && (
-                    <i role="img" aria-label={`, ${film} not saved`} />
+                  {count > 0 ? (
+                    <Count of={count} />
+                  ) : (
+                    film > 0 && (
+                      <i role="img" aria-label={`, ${film} not saved`} />
+                    )
                   )}
                   {steps.map(({ text, gesture }, step) =>
                     text === undefined ? (
@@ -167,13 +173,37 @@ export function Layers({
             </li>
           );
         })}
-        {preview?.newLayer !== undefined && (
-          <li>
-            <span className="layer" data-open="" data-ghost="">
-              <span>{preview.newLayer}</span>
-            </span>
-          </li>
-        )}
+        {preview?.newLayers?.map((name, index) => {
+          const isOpen = index === preview.openNew;
+          const count = proposedOn(studio, NOT_YET + index);
+          // One that a chatbot proposed has neighbours to walk to.
+          return (
+            <li key={`${index} ${name}`}>
+              {preview.proposal ? (
+                <button
+                  type="button"
+                  className="layer"
+                  data-open={isOpen ? "" : undefined}
+                  data-ghost=""
+                  aria-current={isOpen || undefined}
+                  title="A new layer. It is not there yet"
+                  onClick={() => setPreview({ ...preview, openNew: index })}
+                >
+                  <span>{name}</span>
+                  {count > 0 && <Count of={count} />}
+                </button>
+              ) : (
+                <span
+                  className="layer"
+                  data-open={isOpen ? "" : undefined}
+                  data-ghost=""
+                >
+                  <span>{name}</span>
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ol>
       <Button
         square
@@ -190,5 +220,22 @@ export function Layers({
         <Plus size={18} aria-hidden="true" />
       </Button>
     </nav>
+  );
+}
+
+/** How many keys of a layer a chatbot wants to change. */
+function proposedOn({ own, preview }: StudioModel, layerId: number): number {
+  if (!preview?.proposal) return 0;
+  return (
+    (preview.changes.get(layerId)?.size ?? 0) +
+    newLater(preview.own, own, layerId).length
+  );
+}
+
+function Count({ of }: { of: number }) {
+  return (
+    <b className="layer-count" aria-label={`, ${of} would change`}>
+      {of}
+    </b>
   );
 }

@@ -14,6 +14,8 @@ export class Studio {
   readonly layers: Locator;
   readonly save: Locator;
   readonly message: Locator;
+  /** Under the board: where things stand with a chatbot. */
+  readonly island: Locator;
   /** Everything the page complained about. Every test ends with none. */
   readonly errors: string[] = [];
 
@@ -22,6 +24,7 @@ export class Studio {
     this.layers = page.locator(".layers");
     this.save = page.locator(".save");
     this.message = page.locator(".snack-place");
+    this.island = page.locator(".island");
     page.on("pageerror", (error) => this.errors.push(String(error)));
     page.on("console", (message) => {
       if (message.type() !== "error") return;
@@ -47,7 +50,7 @@ export class Studio {
     return this.panel.locator(".head code");
   }
   get changedKeys() {
-    return this.page.locator(".board .film[data-edge]");
+    return this.page.locator("main:not([data-preview]) .key[data-changed]");
   }
   layer = (name: string) => this.layers.locator(".layer", { hasText: name });
   button = (name: string | RegExp) => this.panel.getByRole("button", { name });
@@ -65,6 +68,9 @@ export class Studio {
     await this.key(position).click();
     await expect(this.panel.locator(".families")).toBeVisible();
   }
+  /** Decides about what a chatbot proposed. */
+  decide = (what: "Take it" | "Leave it" | "Show" | "Show again" | "Undo") =>
+    this.island.getByRole("button", { name: what }).click();
   async undo(times = 1) {
     for (let time = 0; time < times; time++) {
       await this.page.keyboard.press("Control+z");
