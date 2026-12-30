@@ -5,8 +5,8 @@
  * As much of the C preprocessor and of devicetree as a .keymap file needs.
  *
  * People write macros for home row mods, numbers for layers and #ifdef for the
- * variants of a board. All of that is worked out here, from the one file there
- * is. What comes from another file stays as it is written and gets reported.
+ * variants of a board. All of that is worked out here. What comes from a file that
+ * is not here stays as it is written and gets reported.
  */
 
 export class UnreadableKeymap extends Error {}
@@ -28,8 +28,25 @@ export interface Source {
   open: string[];
 }
 
+/** Another file. `path` is its name for the files that it includes itself. */
+export interface Included {
+  path: string;
+  text: string;
+}
+export interface Surroundings {
+  /** Where the source is, for the files next to it. */
+  path?: string;
+  /** `#define` lines that count before the first line. */
+  before?: string;
+  /** The file behind an `#include`. `isNear` for one in quotes. */
+  open?: (name: string, from: string, isNear: boolean) => Included | undefined;
+  /** How much the macros may do. A file with others behind it needs more. */
+  steps?: number;
+}
+
 const NAME = /[A-Za-z_]\w*/y;
 const MOST_STEPS = 20_000;
+const MOST_FILES = 400;
 const MOST_TEXT = 2_000_000;
 
 /** Comments out, lines that go on put together. Strings stay untouched. */
@@ -42,11 +59,17 @@ function tidy(source: string): string {
     );
 }
 
-export function preprocess(source: string): Source {
+export function preprocess(
+  source: string,
+  { before, open: find, path = "", steps = MOST_STEPS }: Surroundings = {},
+): Source {
   const macros = new Map<string, Macro>();
   const elsewhere: string[] = [];
   const open: string[] = [];
-  const budget = { steps: 0 };
+  const budget = { steps: 0, most: steps };
+  /** Files that say they count only once. */
+  const once = new Set<string>();
+  let files = 0;
   /** For each #if around us: does this part count, and has one counted yet? */
   const nest: { isOn: boolean; isDone: boolean }[] = [];
   let out = "";
@@ -56,12 +79,18 @@ export function preprocess(source: string): Source {
     waiting = "";
     if (out.length > MOST_TEXT) throw tooMuch();
   };
-  const holds = (condition: string) => {
-    const spelled = condition.replace(
-      /\bdefined\s*(?:\(\s*(\w+)\s*\)|(\w+))/g,
-      (_, inside?: string, bare?: string) =>
-        macros.has(inside ?? bare ?? "") ? "1" : "0",
-    );
+  const holds = (condition: string, from: string) => {
+    const spelled = condition
+      .replace(
+        /\bdefined\s*(?:\(\s*(\w+)\s*\)|(\w+))/g,
+        (_, inside?: string, bare?: string) =>
+          macros.has(inside ?? bare ?? "") ? "1" : "0",
+      )
+      .replace(
+        /\b__has_include\s*\(\s*(?:"([^"]+)"|<([^>]+)>)\s*\)/g,
+        (_, near?: string, far?: string) =>
+          find?.(near ?? far ?? "", from, Boolean(near)) ? "1" : "0",
+      );
     const value = calculate(
       expand(spelled, macros, new Set(), budget),
       (_, args) => (args ? undefined : 0),
@@ -70,65 +99,98 @@ export function preprocess(source: string): Source {
     return Boolean(value);
   };
 
-  for (const line of tidy(source).split("\n")) {
-    const directive = /^\s*#\s*(\w+)\b\s*(.*)$/.exec(line);
-    const isOn = nest.every((part) => part.isOn);
-    const top = nest[nest.length - 1];
-    // `#binding-cells = <2>;` starts with a # as well, and is none.
-    switch (directive && !/^\s*#[\w-]+\s*=/.test(line) ? directive[1] : "") {
-      case "ifdef":
-      case "ifndef":
-      case "if": {
-        const [, kind, rest] = directive!;
-        const isTrue =
-          isOn &&
-          (kind === "if"
-            ? holds(rest)
-            : macros.has(rest.trim()) === (kind === "ifdef"));
-        // Inside a part that does not count, nothing does.
-        nest.push({ isOn: isTrue, isDone: isTrue || !isOn });
-        break;
-      }
-      case "elif":
-        if (top) {
-          top.isOn = !top.isDone && holds(directive![2]);
-          top.isDone ||= top.isOn;
-        }
-        break;
-      case "else":
-        if (top) {
-          top.isOn = !top.isDone;
-          top.isDone = true;
-        }
-        break;
-      case "endif":
-        nest.pop();
-        break;
-      case "define":
-        if (isOn) {
-          flush();
-          define(directive![2], macros);
-        }
-        break;
-      case "undef":
-        if (isOn) {
-          flush();
-          macros.delete(directive![2].trim());
-        }
-        break;
-      case "include": {
-        const file = /^"([^"]+)"/.exec(directive![2])?.[1];
-        if (isOn && file) elsewhere.push(file);
-        break;
-      }
-      case "error":
-      case "warning":
-      case "pragma":
-        break;
-      default:
-        if (isOn) waiting += `${line}\n`;
+  const include = (text: string, from: string) => {
+    const spelled = /^["<]/.test(text)
+      ? text
+      : expand(text, macros, new Set(), budget).trim();
+    const [, near, far] = /^(?:"([^"]+)"|<([^>]+)>)/.exec(spelled) ?? [];
+    const name = near ?? far;
+    if (!name) return;
+    const file = find?.(name, from, Boolean(near));
+    if (!file) {
+      if (near) elsewhere.push(near);
+      return;
     }
-  }
+    if (once.has(file.path)) return;
+    files += 1;
+    if (files > MOST_FILES) throw tooMuch();
+    run(file.text, file.path);
+  };
+
+  const run = (text: string, from: string) => {
+    for (const line of tidy(text).split("\n")) {
+      const directive = /^\s*#\s*(\w+)\b\s*(.*)$/.exec(line);
+      const isOn = nest.every((part) => part.isOn);
+      const top = nest[nest.length - 1];
+      // `#binding-cells = <2>;` starts with a # as well, and is none.
+      switch (directive && !/^\s*#[\w-]+\s*=/.test(line) ? directive[1] : "") {
+        case "ifdef":
+        case "ifndef":
+        case "if": {
+          const [, kind, rest] = directive!;
+          const isTrue =
+            isOn &&
+            (kind === "if"
+              ? holds(rest, from)
+              : macros.has(rest.trim().split(/\s/)[0]) === (kind === "ifdef"));
+          // Inside a part that does not count, nothing does.
+          nest.push({ isOn: isTrue, isDone: isTrue || !isOn });
+          break;
+        }
+        case "elif":
+        case "elifdef":
+        case "elifndef":
+          if (top) {
+            const [, kind, rest] = directive!;
+            top.isOn =
+              !top.isDone &&
+              (kind === "elif"
+                ? holds(rest, from)
+                : macros.has(rest.trim().split(/\s/)[0]) ===
+                  (kind === "elifdef"));
+            top.isDone ||= top.isOn;
+          }
+          break;
+        case "else":
+          if (top) {
+            top.isOn = !top.isDone;
+            top.isDone = true;
+          }
+          break;
+        case "endif":
+          nest.pop();
+          break;
+        case "define":
+          if (isOn) {
+            flush();
+            define(directive![2], macros);
+          }
+          break;
+        case "undef":
+          if (isOn) {
+            flush();
+            macros.delete(directive![2].trim());
+          }
+          break;
+        case "include":
+          if (isOn) {
+            flush();
+            include(directive![2], from);
+          }
+          break;
+        case "pragma":
+          if (isOn && directive![2].trim() === "once") once.add(from);
+          break;
+        case "error":
+        case "warning":
+          break;
+        default:
+          if (isOn) waiting += `${line}\n`;
+      }
+    }
+  };
+  if (before) run(before, "");
+  run(source, path);
   flush();
   return { text: out, macros, elsewhere, open };
 }
@@ -157,10 +219,29 @@ function expand(
   text: string,
   macros: Macros,
   hidden: ReadonlySet<string>,
-  budget: { steps: number },
+  budget: { steps: number; most: number },
 ): string {
   let out = "";
   let at = 0;
+  /**
+   * What a macro became. When that ends in the name of one with brackets, and they
+   * come right behind it, both belong together.
+   */
+  const add = (piece: string) => {
+    const last = /([A-Za-z_]\w*)\s*$/.exec(piece);
+    if (
+      last &&
+      !hidden.has(last[1]) &&
+      macros.get(last[1])?.params &&
+      /^\s*\(/.test(text.slice(at, at + 200))
+    ) {
+      out += piece.slice(0, last.index);
+      text = last[1] + text.slice(at);
+      at = 0;
+      return;
+    }
+    out += piece;
+  };
   while (at < text.length) {
     if (text[at] === '"') {
       const end = endOfString(text, at);
@@ -190,10 +271,10 @@ function expand(
       continue;
     }
     budget.steps += 1;
-    if (budget.steps > MOST_STEPS) throw tooMuch();
+    if (budget.steps > budget.most) throw tooMuch();
     const inside = new Set([...hidden, name]);
     if (!macro.params) {
-      out += expand(macro.body, macros, inside, budget);
+      add(expand(macro.body, macros, inside, budget));
       continue;
     }
     const start = /^\s*\(/.exec(text.slice(at, at + 200));
@@ -207,7 +288,7 @@ function expand(
       expand(argument, macros, hidden, budget),
     );
     if (filled.length + out.length > MOST_TEXT) throw tooMuch();
-    out += expand(filled, macros, inside, budget);
+    add(expand(filled, macros, inside, budget));
   }
   return out;
 }

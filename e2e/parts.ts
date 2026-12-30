@@ -8,6 +8,8 @@ import {
   type Page,
 } from "@playwright/test";
 
+import { standInForGitHub } from "./fixtures/github.ts";
+
 /** Studio, the way a person sees it: a board, layers above it, a panel. */
 export class Studio {
   readonly panel: Locator;
@@ -136,6 +138,10 @@ export class Gallery {
 }
 
 export const test = base.extend<{ gallery: Gallery; studio: Studio }>({
+  page: async ({ page }, use) => {
+    await standInForGitHub(page);
+    await use(page);
+  },
   gallery: async ({ page }, use) => use(new Gallery(page)),
   studio: async ({ page }, use) => {
     const studio = new Studio(page);

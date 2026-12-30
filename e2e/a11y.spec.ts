@@ -3,6 +3,7 @@
 
 /* Contrast, names and roles on every screen, in the light and in the dark. */
 import AxeBuilder from "@axe-core/playwright";
+import { repository } from "./fixtures/github.ts";
 import { expect, test, type Studio } from "./parts.ts";
 
 const WALKS: [name: string, walk: (studio: Studio) => Promise<unknown>][] = [
@@ -41,12 +42,27 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.waitForTimeout(500);
       await check(page);
     });
+    test("adding a layout", async ({ gallery, page }) => {
+      await repository(page, "http://127.0.0.1:4611", "ada/zmk-config");
+      await page.goto("?layouts");
+      await gallery.root.getByRole("button", { name: "Add a layout" }).click();
+      const field = page.getByLabel("Repository on GitHub");
+      await field.fill("nobody/nothing");
+      await field.press("Enter");
+      await expect(gallery.root.getByRole("alert")).toBeVisible();
+      await check(page);
+      await field.fill("ada/zmk-config");
+      await field.press("Enter");
+      await expect(page.getByLabel("Name in the gallery")).toBeVisible();
+      await page.waitForTimeout(500);
+      await check(page);
+    });
     test("a layout for the own keyboard", async ({ gallery, page, studio }) => {
       await studio.open("cradio");
       await studio.panel.locator(".others").click();
       await page.waitForTimeout(900);
       await check(page);
-      await gallery.search.fill("stelmakhdigital");
+      await gallery.search.fill("akitaonrails");
       await gallery.names.first().click();
       await page.waitForTimeout(1600);
       await check(page);

@@ -69,3 +69,6 @@ dist-e2e/
 blob-report/
 playwright-report/
 test-results/
+
+# What `npm run layouts` says about its last run.
+layouts-report.md

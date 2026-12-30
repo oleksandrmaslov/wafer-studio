@@ -13,11 +13,10 @@ import {
 } from "../studio/model/intent";
 import { read } from "../studio/model/reach";
 import { readGrid } from "../studio/model/ready";
-import { openLayout, type Collection, type Layout, type Opened } from ".";
+import { openLayout, type Opened } from ".";
 import { adapt, MORE, type Adapted, type Target } from "./adapt";
-import data from "./layouts.json";
+import { OPENED } from "./kept.fixture";
 
-const { blocks, layouts } = data as unknown as Collection;
 const WINDOWS: Computer = { language: "us", system: "windows" };
 const kb = (id: number) => 0x70000 | id;
 const [A, F, ESC, TAB, SPACE] = [0x04, 0x09, 0x29, 0x2b, 0x2c].map(kb);
@@ -54,10 +53,10 @@ const pressed = ({ layers }: Adapted, usage: number) =>
 
 /** A layout of our own, on a Corne, to have exactly what is asked for. */
 function corne(layers: [string, string][]): Opened {
-  const [one] = layouts.filter(
+  const one = OPENED.map(({ layout }) => layout).find(
     ({ board, shape }) => board === "corne" && shape === 1,
   );
-  return openLayout({ ...one, layers } as Layout, blocks);
+  return openLayout(one!, { layers });
 }
 const ROWS = [
   "2b 14 1a 08 15 17 1c 18 0c 12 13 2a",
@@ -68,62 +67,66 @@ const EMPTY = Array(42).fill("-").join(" ");
 
 describe("everything of a layout", () => {
   const boards = BOARDS.map(({ id }) => id).filter((id) => target(id));
-  it.each(boards)("is on a %s, or it is named", (id) => {
-    const to = target(id)!;
-    const missing: string[] = [];
-    for (const layout of layouts) {
-      const from = openLayout(layout, blocks);
-      const wanted = all(from, to.room);
-      const result = adapt(from, to, wanted);
-      const where = `${layout.repo} on ${id}`;
+  it.each(boards)(
+    "is on a %s, or it is named",
+    (id) => {
+      const to = target(id)!;
+      const missing: string[] = [];
+      for (const from of OPENED) {
+        const wanted = all(from, to.room);
+        const result = adapt(from, to, wanted);
+        const where = `${from.layout.repo} on ${id}`;
 
-      expect(result.layers.length, where).toBeLessThanOrEqual(to.room);
-      for (const { keys } of result.layers) {
-        for (const key of keys.keys()) {
-          expect(to.physical.keys[key], where).toBeDefined();
+        expect(result.layers.length, where).toBeLessThanOrEqual(to.room);
+        for (const { keys } of result.layers) {
+          for (const key of keys.keys()) {
+            expect(to.physical.keys[key], where).toBeDefined();
+          }
         }
-      }
-      for (const { to: spots } of result.rules) {
-        for (const { key, layer } of spots) {
-          expect(result.layers[layer], where).toBeDefined();
-          expect(to.physical.keys[key], where).toBeDefined();
+        for (const { to: spots } of result.rules) {
+          for (const { key, layer } of spots) {
+            expect(result.layers[layer], where).toBeDefined();
+            expect(to.physical.keys[key], where).toBeDefined();
+          }
         }
-      }
-      // Every key that types something still types it, or stands in the list.
-      const there = new Set<number>();
-      const add = (intent: Intent) => {
-        const tap = tapOf(intent);
-        if (tap !== undefined) there.add(tap);
-      };
-      result.layers.forEach(({ keys }) =>
-        keys.forEach(({ intent }) => add(intent)),
-      );
-      to.base.forEach((intent, key) => {
-        if (!result.layers[0].keys.has(key)) add(intent);
-      });
-      const lost = new Set(result.lost.map(({ intent }) => tapOf(intent)));
-      const isChanged = result.rules.some((rule) => rule.id === "system");
-      if (isChanged) continue;
-      for (const of of wanted) {
-        for (const { behaviorId, param1, param2 } of from.keymap.layers[of]
-          .bindings) {
-          const { catalog } = from;
-          const usage =
-            behaviorId === catalog.press
-              ? param1
-              : catalog.modTaps.includes(behaviorId) ||
-                  catalog.layerTaps.includes(behaviorId)
-                ? param2
-                : undefined;
-          if (usage === undefined || (usage & 0xffff) >= 0xe0) continue;
-          if (!there.has(usage) && !lost.has(usage)) {
-            missing.push(`${usage.toString(16)} of ${where}`);
+        // Every key that types something still types it, or stands in the list.
+        const there = new Set<number>();
+        const add = (intent: Intent) => {
+          const tap = tapOf(intent);
+          if (tap !== undefined) there.add(tap);
+        };
+        result.layers.forEach(({ keys }) =>
+          keys.forEach(({ intent }) => add(intent)),
+        );
+        to.base.forEach((intent, key) => {
+          if (!result.layers[0].keys.has(key)) add(intent);
+        });
+        const lost = new Set(result.lost.map(({ intent }) => tapOf(intent)));
+        const isChanged = result.rules.some((rule) => rule.id === "system");
+        if (isChanged) continue;
+        for (const of of wanted) {
+          for (const { behaviorId, param1, param2 } of from.keymap.layers[of]
+            .bindings) {
+            const { catalog } = from;
+            const usage =
+              behaviorId === catalog.press
+                ? param1
+                : catalog.modTaps.includes(behaviorId) ||
+                    catalog.layerTaps.includes(behaviorId)
+                  ? param2
+                  : undefined;
+            if (usage === undefined || (usage & 0xffff) >= 0xe0) continue;
+            if (!there.has(usage) && !lost.has(usage)) {
+              missing.push(`${usage.toString(16)} of ${where}`);
+            }
           }
         }
       }
-    }
-    expect(missing).toEqual([]);
-  });
+      expect(missing).toEqual([]);
+      // A thousand layouts, also on a slow machine.
+    },
+    60_000,
+  );
 });
 
 describe("on a smaller keyboard", () => {

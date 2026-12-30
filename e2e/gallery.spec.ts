@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /* The layouts of other people, and how one of them gets onto a keyboard. */
+import { KEYMAP, repository } from "./fixtures/github.ts";
 import { expect, test } from "./parts.ts";
+
+/** Where the built page looks for GitHub, see playwright.config.ts. */
+const API = "http://127.0.0.1:4611";
 
 test("from the start screen to a layout that is open in Studio", async ({
   gallery,
@@ -13,7 +17,7 @@ test("from the start screen to a layout that is open in Studio", async ({
   await page.getByRole("button", { name: /^How others/ }).click();
   await expect(gallery.names.first()).toBeVisible();
   const all = await gallery.names.count();
-  expect(all).toBeGreaterThan(150);
+  expect(all).toBeGreaterThan(500);
 
   await gallery.filter("Colemak-DH");
   await gallery.filter("42");
@@ -65,6 +69,118 @@ test("the most popular come first, or they stand by name", async ({
   expect(names).toEqual(
     [...names].sort((left, right) => left.localeCompare(right)),
   );
+});
+
+test("a layout without a licence is read from GitHub when it is opened", async ({
+  gallery,
+  page,
+  studio,
+}) => {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("githubusercontent")) asked.push(request.url());
+  });
+  await page.goto("?layouts");
+  await gallery.search.fill("urob/zmk-config");
+  await expect(gallery.names.first()).toContainText("urob");
+  expect(asked).toEqual([]);
+  await gallery.names.first().click();
+  await expect(gallery.root.locator(".g-layers > li")).toHaveCount(2);
+  expect(asked.some((url) => /urob\/zmk-config\/\w{40}\//.test(url))).toBe(
+    true,
+  );
+  // No licence stands where there is none.
+  const source = gallery.root.getByRole("link", { name: "urob/zmk-config" });
+  await expect(source).toHaveText("urob/zmk-config");
+  await gallery.root.getByRole("button", { name: "Open in Studio" }).click();
+  await expect(page.locator(".board .key")).toHaveCount(34);
+  await expect(studio.face(2)).toContainText("F");
+  await expect(studio.layer("Numbers")).toBeVisible();
+});
+
+test("GitHub cannot be reached, and later it can", async ({
+  gallery,
+  page,
+}) => {
+  await page.route("https://raw.githubusercontent.com/**", (route) =>
+    route.abort(),
+  );
+  await page.goto("?layouts=urob");
+  const alert = gallery.root.getByRole("alert");
+  await expect(alert).toContainText("GitHub can't be reached from here.");
+  await expect(gallery.root.locator(".g-facts")).toBeVisible();
+  await page.unroute("https://raw.githubusercontent.com/**");
+  await page.route("https://raw.githubusercontent.com/**", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      body: route.request().url().endsWith(".keymap") ? KEYMAP : "",
+    }),
+  );
+  await alert.getByRole("button", { name: "Try again" }).click();
+  await expect(gallery.root.locator(".g-layers > li")).toHaveCount(2);
+});
+
+test("somebody adds a layout, and it becomes a pull request", async ({
+  gallery,
+  page,
+}) => {
+  await repository(page, API, "ada/zmk-config");
+  await page.goto("?layouts");
+  await gallery.root.getByRole("button", { name: "Add a layout" }).click();
+  const field = page.getByLabel("Repository on GitHub");
+  await expect(field).toBeFocused();
+  const link = page.getByRole("link", { name: "Open the pull request" });
+
+  await field.fill("not a repository");
+  await field.press("Enter");
+  await expect(gallery.root.getByRole("alert")).toContainText(
+    "name/zmk-config",
+  );
+  await field.fill("nobody/nothing");
+  await field.press("Enter");
+  await expect(gallery.root.getByRole("alert")).toContainText(
+    "no public repository",
+  );
+  await expect(link).toHaveCount(0);
+
+  await field.fill("https://github.com/ada/zmk-config");
+  await field.press("Enter");
+  const keymap = page.getByRole("radio", { name: /cradio\.keymap/ });
+  await expect(keymap).toBeChecked();
+  await expect(keymap).toContainText("34 keys, 2 layers");
+  // What programs are tested with is nobody's layout.
+  await expect(page.getByRole("radio", { name: /old\.keymap/ })).toHaveCount(0);
+  await expect(gallery.title).toHaveText("ada");
+  await expect(gallery.root.locator(".g-board")).toBeVisible();
+  await expect(gallery.root.locator(".g-facts")).toContainText("Colemak-DH");
+  await page.getByLabel("Name in the gallery").fill("Analytical");
+  await expect(gallery.title).toHaveText("Analytical");
+
+  const address = new URL((await link.getAttribute("href"))!);
+  expect(address.origin + address.pathname).toBe(
+    "https://github.com/oleksandrmaslov/wafer-studio/new/main",
+  );
+  expect(address.searchParams.get("filename")).toBe(
+    "src/layouts/added/ada_zmk-config_cradio.json",
+  );
+  expect(JSON.parse(address.searchParams.get("value")!)).toEqual({
+    repo: "ada/zmk-config",
+    file: "config/cradio.keymap",
+    at: "1".repeat(40),
+    title: "Analytical",
+    board: "cradio",
+    shape: 0,
+    keys: 34,
+    letters: "Colemak-DH",
+    has: [],
+    combos: 0,
+    stars: 3,
+    layers: ["Letters", "Numbers"],
+    parts: ["config/home.dtsi"],
+  });
+
+  await page.keyboard.press("Escape");
+  await expect(gallery.names.first()).toBeVisible();
 });
 
 test("a layout for a larger keyboard goes onto a small one and off again", async ({
@@ -125,6 +241,7 @@ test("only some layers, on the own first one", async ({ gallery, studio }) => {
   await gallery.names.first().click();
   const layers = gallery.root.getByRole("group", { name: "Layers" });
   const all = layers.getByRole("checkbox");
+  await expect(all.first()).toBeVisible();
   const total = await all.count();
   for (let index = 0; index < total; index++) {
     if (index === 1) continue;

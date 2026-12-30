@@ -1,7 +1,7 @@
 // Copyright 2026 Oleksandr Maslov
 // SPDX-License-Identifier: Apache-2.0
 
-import { ArrowLeft, Code, Keyboard, Plus, Search, Star } from "lucide-react";
+import { Search, Star } from "lucide-react";
 import {
   useDeferredValue,
   useEffect,
@@ -10,39 +10,37 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
-  type ReactNode,
 } from "react";
 import {
-  linkTo,
+  byOf,
+  idOf,
+  keyOf,
   loadLayouts,
-  openLayout,
+  nameOf,
   viewsOf,
-  type Collection,
   type Layout,
   type Opened,
   type Trait,
 } from "../../layouts";
-import { boardShape } from "../geometry";
-import { film } from "../light/engine";
+import { boardName } from "../../layouts/read/picture";
 import type { Point } from "../light/motion";
-import { drawSplit, type SplitState } from "../light/split";
 import { bindingText } from "../model/keymapFile";
 import type { StudioModel } from "../useStudio";
 import { Choice } from "../view/Choice";
-import { DrawnBoard, type Ink } from "../view/DrawnBoard";
-import { Way } from "../view/Hello";
 import { Button } from "../view/kit";
 import { Logo } from "../view/Mark";
-import { fitShape } from "../view/shape";
+import { Add } from "./Add";
+import { Back } from "./Back";
+import { Block, Empty, Picture } from "./Block";
 import { useAdaptScreen } from "./useAdaptScreen";
+import { Facts } from "./Facts";
+import { plural } from "./plural";
 import { Fit } from "./Fit";
 import { FILM, PAGE } from "./inks";
 import { Over, type OverHandle } from "./Over";
 import type { Plan } from "./useAdapt";
+import { useContent } from "./useContent";
 import "./gallery.css";
-
-const ADD =
-  "https://github.com/oleksandrmaslov/wafer-studio/blob/main/src/layouts/list.txt";
 
 const SORTS = [
   { id: "popular", label: "Popular" },
@@ -70,10 +68,6 @@ const TRAITS: { id: Trait; label: string }[] = [
   { id: "mouse", label: "Mouse" },
 ];
 
-const keysOf = ({ layers }: Layout) => layers[0][1].split(" ").length;
-const plural = (count: number, word: string) =>
-  `${count} ${word}${count === 1 ? "" : "s"}`;
-
 type Use = (opened: Opened) => void;
 type Take = (plan: Plan) => void;
 
@@ -98,19 +92,20 @@ export function Gallery({
   /** Whose layout to begin with. */
   start?: string;
   onClose: () => void;
-  onOpened?: (by: string | undefined) => void;
+  onOpened?: (id: string | undefined) => void;
   onTake: Take;
   onUse: Use;
 }) {
   const over = useRef<OverHandle>(null);
   const [sort, setSort] = useState<Sort>("popular");
-  const [all, setAll] = useState<Collection>();
+  const [all, setAll] = useState<readonly Layout[]>();
   const [query, setQuery] = useState("");
   const [size, setSize] = useState<string>();
   const [letters, setLetters] = useState<string>();
   const [traits, setTraits] = useState<ReadonlySet<Trait>>(new Set());
   const [pointed, setPointed] = useState<Layout>();
   const [open, setOpen] = useState<Layout>();
+  const [isAdding, setAdding] = useState(false);
   /** The list scrolls, or all of it where one is above the other. */
   const page = useRef<HTMLElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -122,11 +117,12 @@ export function Gallery({
     void loadLayouts().then((found) => {
       if (!isHere) return;
       setAll(found);
+      const wanted = start?.toLowerCase();
+      const isWanted = (id: string) => id.toLowerCase() === wanted;
       const theirs =
-        start &&
-        found.layouts.find(
-          ({ by }) => by.toLowerCase() === start.toLowerCase(),
-        );
+        wanted &&
+        (found.find((layout) => isWanted(idOf(layout, found))) ??
+          found.find((layout) => isWanted(byOf(layout))));
       if (!theirs) return;
       wasOpen.current = theirs;
       setPointed(theirs);
@@ -141,11 +137,10 @@ export function Gallery({
 
   const found = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-    const list = (all?.layouts ?? []).filter((layout) => {
-      const { by, has, layers, letters: order, repo } = layout;
-      const count = keysOf(layout);
+    const list = (all ?? []).filter((layout) => {
+      const { file, has, keys: count, layers, letters: order, repo } = layout;
       const text =
-        `${by} ${repo} ${order} ${count} ${layers.map(([name]) => name).join(" ")}`.toLowerCase();
+        `${nameOf(layout)} ${repo} ${boardName(file)} ${order} ${count} ${layers.join(" ")}`.toLowerCase();
       return (
         words.every((word) => text.includes(word)) &&
         (!size || SIZES.find(({ id }) => id === size)?.test(count)) &&
@@ -159,7 +154,9 @@ export function Gallery({
     // They come in the order of their stars.
     return sort === "popular"
       ? list
-      : [...list].sort((left, right) => left.by.localeCompare(right.by));
+      : [...list].sort((left, right) =>
+          nameOf(left).localeCompare(nameOf(right)),
+        );
   }, [all, letters, query, size, sort, traits]);
 
   const show = (next: Layout | undefined) => {
@@ -171,7 +168,7 @@ export function Gallery({
       setPointed(next);
     }
     setOpen(next);
-    onOpened?.(next?.by);
+    onOpened?.(next && idOf(next, all ?? []));
   };
   useLayoutEffect(() => {
     if (wasOpen.current === open) return;
@@ -191,7 +188,8 @@ export function Gallery({
   const close = () => leave(onClose);
   const back = useRef<() => void>();
   back.current = () => {
-    if (open) show(undefined);
+    if (isAdding) setAdding(false);
+    else if (open) show(undefined);
     else if (query) setQuery("");
     else close();
   };
@@ -207,10 +205,10 @@ export function Gallery({
 
   const shown = open ?? pointed;
   const later = useDeferredValue(shown);
-  const opened = useMemo(
-    () => (later && all ? openLayout(later, all.blocks) : undefined),
-    [all, later],
-  );
+  const { loaded, retry } = useContent(later);
+  /** Of the one that is shown, not of the one before it. */
+  const now = loaded?.layout === shown ? loaded : undefined;
+  const opened = now?.opened;
   const flip = (trait: Trait) => {
     const next = new Set(traits);
     if (!next.delete(trait)) next.add(trait);
@@ -227,11 +225,25 @@ export function Gallery({
     >
       <header>
         {isSheet ? <h1>Layouts by other people</h1> : <Logo />}
-        <Button onClick={close}>Close</Button>
+        <div>
+          {!isAdding && !open && (
+            <Button onClick={() => setAdding(true)}>Add a layout</Button>
+          )}
+          <Button onClick={close}>Close</Button>
+        </div>
       </header>
-      {open && opened?.layout === open && studio ? (
+      {isAdding ? (
+        <Add
+          all={all ?? []}
+          onBack={() => setAdding(false)}
+          onShow={(layout) => {
+            setAdding(false);
+            show(layout);
+          }}
+        />
+      ) : open && opened && studio ? (
         <Adapting
-          key={open.repo}
+          key={keyOf(open)}
           studio={studio}
           opened={opened}
           onBack={() => show(undefined)}
@@ -248,14 +260,21 @@ export function Gallery({
               aria-label="Layers"
               tabIndex={0}
             >
-              {opened?.layout === open && <Layers opened={opened} />}
+              {opened ? (
+                <Layers opened={opened} />
+              ) : (
+                <Waiting trouble={now?.trouble} onRetry={retry} />
+              )}
             </div>
           </div>
           <Block
             isOpen
-            top={<Fit>{open.by}</Fit>}
+            top={<Fit>{nameOf(open)}</Fit>}
             bottom={
-              opened?.layout === open && <Facts opened={opened} onUse={onUse} />
+              <Facts
+                layout={open}
+                onUse={opened && !studio ? () => onUse(opened) : undefined}
+              />
             }
           />
         </>
@@ -332,25 +351,20 @@ export function Gallery({
           <Block
             top={
               pointed ? (
-                <Fit>{pointed.by}</Fit>
+                <Fit>{nameOf(pointed)}</Fit>
               ) : (
                 <h1>How others set up their keyboards</h1>
               )
             }
             middle={
-              opened &&
-              pointed && <Picture opened={opened} index={0} ink={FILM} />
+              pointed &&
+              (opened ? (
+                <Picture opened={opened} index={0} ink={FILM} />
+              ) : (
+                <Empty layout={pointed} />
+              ))
             }
-            bottom={
-              !pointed && (
-                <Way
-                  icon={<Plus size={22} aria-hidden="true" />}
-                  title="Add yours"
-                  href={ADD}
-                  isAway
-                />
-              )
-            }
+            bottom={now?.trouble && <p>{now.trouble}</p>}
           />
         </>
       )}
@@ -371,14 +385,26 @@ function boardOf(): Point | undefined {
   return box && { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 }
 
-const Back = ({ onUse }: { onUse: () => void }) => (
-  <div className="g-tools">
-    <Button kind="tinted" className="g-back" onClick={onUse}>
-      <ArrowLeft size={18} aria-hidden="true" />
-      All layouts
-    </Button>
-  </div>
-);
+/** While it comes from GitHub, or when it does not. */
+const Waiting = ({
+  onRetry,
+  trouble,
+}: {
+  onRetry: () => void;
+  trouble?: string;
+}) =>
+  trouble ? (
+    <div className="g-none" role="alert">
+      <p>{trouble}</p>
+      <Button kind="tinted" onClick={onRetry}>
+        Try again
+      </Button>
+    </div>
+  ) : (
+    <p className="g-none" role="status">
+      Reading the keymap…
+    </p>
+  );
 
 /** One of them, on its way to the keyboard that is open. */
 function Adapting({
@@ -398,7 +424,7 @@ function Adapting({
       <div className="g-side g-plan">
         <Back onUse={onBack} />
         <div className="g-scroll">
-          <h2>{opened.layout.by}</h2>
+          <h2>{nameOf(opened.layout)}</h2>
           {screen ? (
             screen.panel
           ) : (
@@ -420,7 +446,7 @@ function Adapting({
       ) : (
         <Block
           isOpen
-          top={<Fit>{opened.layout.by}</Fit>}
+          top={<Fit>{nameOf(opened.layout)}</Fit>}
           middle={<Picture opened={opened} index={0} ink={FILM} />}
         />
       )}
@@ -482,7 +508,7 @@ function Names({
   return (
     <ol className="g-names" onKeyDown={onKeyDown}>
       {layouts.map((layout) => (
-        <li key={`${layout.repo} ${layout.file}`}>
+        <li key={keyOf(layout)}>
           <button
             type="button"
             tabIndex={layout === current ? 0 : -1}
@@ -493,9 +519,9 @@ function Names({
             onFocus={() => onPoint(layout)}
             onClick={() => onOpen(layout)}
           >
-            <b>{layout.by}</b>
+            <b>{nameOf(layout)}</b>
             <span>{layout.letters || "Own letters"}</span>
-            <span>{plural(keysOf(layout), "key")}</span>
+            <span>{plural(layout.keys, "key")}</span>
             <span title="Stars on GitHub">
               {layout.stars}
               <Star size={14} aria-hidden="true" />
@@ -504,85 +530,6 @@ function Names({
         </li>
       ))}
     </ol>
-  );
-}
-
-/**
- * A piece of the film, as on the start screen. It is dark where something is written.
- * Keys are black, so the film around them can stay bright.
- */
-function Block({
-  top,
-  middle,
-  bottom,
-  isOpen,
-}: {
-  top: ReactNode;
-  middle?: ReactNode;
-  bottom?: ReactNode;
-  isOpen?: boolean;
-}) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const first = useRef<HTMLDivElement>(null);
-  const last = useRef<HTMLDivElement>(null);
-  const state = useRef<SplitState>({ sides: [], isWhole: true });
-  useEffect(() => {
-    const element = canvas.current;
-    if (!element) return undefined;
-    state.current.sides = [first.current, last.current];
-    return drawSplit(element, state.current);
-  }, []);
-  // Also when nothing else moves.
-  useEffect(() => film.wake(), [bottom, top]);
-  return (
-    <div className="g-block split" data-open={isOpen ? "" : undefined}>
-      <canvas ref={canvas} aria-hidden="true" />
-      <div ref={first} className="g-title">
-        {top}
-      </div>
-      {middle}
-      <div ref={last} className="g-rest">
-        {bottom}
-      </div>
-    </div>
-  );
-}
-
-function Picture({
-  opened,
-  index,
-  ink,
-  onPoint,
-}: {
-  opened: Opened;
-  index: number;
-  ink: Ink;
-  onPoint?: (position: number | undefined) => void;
-}) {
-  const shape = useMemo(
-    () => fitShape(boardShape(opened.physical)),
-    [opened.physical],
-  );
-  const keys = useMemo(() => viewsOf(opened, index), [index, opened]);
-  const { height, width, x, y } = shape.bounds;
-  return (
-    <svg
-      className="g-board"
-      viewBox={`${x} ${y} ${width} ${height}`}
-      role="img"
-      aria-label={`${opened.layout.layers[index][0]}: ${keys
-        .map(({ view }) => view.main)
-        .filter(Boolean)
-        .join(" ")}`}
-    >
-      <DrawnBoard
-        shape={shape}
-        keys={keys}
-        ink={ink}
-        isSmall
-        onPoint={onPoint}
-      />
-    </svg>
   );
 }
 
@@ -617,38 +564,5 @@ function LayerRow({ opened, index }: { opened: Opened; index: number }) {
       </header>
       <Picture opened={opened} index={index} ink={PAGE} onPoint={setKey} />
     </li>
-  );
-}
-
-function Facts({ opened, onUse }: { opened: Opened; onUse: Use }) {
-  const { layout, physical } = opened;
-  const { combos, layers, letters, licence, repo, whose } = layout;
-  const facts = [
-    letters || "Own letters",
-    plural(physical.keys.length, "key"),
-    plural(layers.length, "layer"),
-    combos > 0 && plural(combos, "combo"),
-  ].filter(Boolean);
-  return (
-    <>
-      <ul className="g-facts">
-        {facts.map((fact) => (
-          <li key={String(fact)}>{fact}</li>
-        ))}
-      </ul>
-      <Way
-        isMain
-        icon={<Keyboard size={22} aria-hidden="true" />}
-        title="Open in Studio"
-        onUse={() => onUse(opened)}
-      />
-      <Way
-        icon={<Code size={22} aria-hidden="true" />}
-        title={repo}
-        text={[licence, whose].filter(Boolean).join(" ")}
-        href={linkTo(layout)}
-        isAway
-      />
-    </>
   );
 }

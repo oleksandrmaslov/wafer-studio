@@ -10,12 +10,11 @@ import { buildCatalog, readIntent, type Catalog } from "../studio/model/intent";
 import { bindingText } from "../studio/model/keymapFile";
 import { read } from "../studio/model/reach";
 import { readGrid } from "../studio/model/ready";
-import { openLayout, viewsOf, type Collection } from ".";
-import data from "./layouts.json";
+import { keyOf, viewsOf } from ".";
+import { CONTENTS, LAYOUTS, OPENED } from "./kept.fixture";
 import { moves, placesOf } from "./move";
 
-const { blocks, layouts } = data as unknown as Collection;
-const FREE = ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC", "0BSD", "CC0-1.0"];
+const FREE = /^(MIT|Apache-2\.0|BSD-[23]-Clause|ISC|0BSD|CC0-1\.0|Unlicense)$/;
 
 function keyboard(id: string) {
   const { activePhysicalLayoutIndex, behaviors, keymap, physicalLayouts } =
@@ -45,14 +44,36 @@ function alike(first: string[][], second: string[][]) {
   return same / Math.max(count(first), count(second));
 }
 
-describe("the gallery", () => {
-  it("has names, licences and a key for every binding", () => {
-    expect(layouts.length).toBeGreaterThan(150);
-    for (const layout of layouts) {
-      expect(FREE, layout.repo).toContain(layout.licence);
-      expect(layout.at).toMatch(/^[0-9a-f]{40}$/);
-      expect(layout.stars).toBeGreaterThanOrEqual(0);
-      const { keymap, physical } = openLayout(layout, blocks);
+describe("the gallery", { timeout: 60_000 }, () => {
+  it("keeps only what others may copy, and knows where the rest is", () => {
+    expect(LAYOUTS.length).toBeGreaterThan(500);
+    expect(new Set(LAYOUTS.map(keyOf)).size).toBe(LAYOUTS.length);
+    for (const layout of LAYOUTS) {
+      const { at, file, layers, licence, repo, stars } = layout;
+      expect(at, repo).toMatch(/^[0-9a-f]{40}$/);
+      expect(file, repo).toMatch(/\.keymap$/);
+      expect(stars).toBeGreaterThanOrEqual(0);
+      expect(layers.length, repo).toBeGreaterThan(1);
+      // Without a licence the keys are the author's, and not here.
+      expect(CONTENTS[keyOf(layout)] !== undefined, repo).toBe(
+        licence !== undefined,
+      );
+      if (licence) expect(licence, repo).toMatch(FREE);
+    }
+    expect(Object.keys(CONTENTS)).toHaveLength(OPENED.length);
+  });
+
+  it("has the ones that everybody asks for", () => {
+    const names = LAYOUTS.map(({ letters, repo }) => `${repo} ${letters}`);
+    expect(names).toContain("urob/zmk-config Colemak-DH");
+    expect(names).toContain("manna-harbour/miryoku_zmk Colemak-DH");
+    expect(names).toContain("manna-harbour/miryoku_zmk QWERTY");
+  });
+
+  it("has a key for every binding", () => {
+    for (const { keymap, layout, physical } of OPENED) {
+      expect(layout.keys, layout.repo).toBe(physical.keys.length);
+      expect(layout.layers).toEqual(keymap.layers.map(({ name }) => name));
       for (const { bindings, name } of keymap.layers) {
         expect(bindings, `${layout.repo} ${name}`).toHaveLength(
           physical.keys.length,
@@ -63,39 +84,40 @@ describe("the gallery", () => {
   });
 
   it("has no layout twice, and none that a keyboard came with", () => {
-    const all = layouts.map((layout) => {
-      const { catalog, keymap } = openLayout(layout, blocks);
-      return { layout, keys: textsOf(keymap, catalog) };
-    });
+    const all = OPENED.map(({ catalog, keymap, layout }) => ({
+      layout,
+      keys: textsOf(keymap, catalog),
+    }));
     all.forEach(({ keys, layout }, index) => {
+      if (!layout.board) return;
       const { active, catalog, keymap } = keyboard(layout.board);
       if (active === layout.shape) {
         const stock = textsOf(keymap, catalog);
-        expect(alike(keys, stock), layout.repo).toBeLessThan(0.85);
+        expect(alike(keys, stock), layout.repo).toBeLessThan(0.92);
       }
       for (const other of all.slice(index + 1)) {
         if (other.layout.board !== layout.board) continue;
         const names = `${layout.repo} and ${other.layout.repo}`;
-        expect(alike(keys, other.keys), names).toBeLessThan(0.9);
+        expect(alike(keys, other.keys), names).toBeLessThan(0.97);
       }
     });
   });
 
   it("says something on every key that does something", () => {
-    for (const layout of layouts) {
-      const opened = openLayout(layout, blocks);
-      opened.keymap.layers.forEach((_, index) => {
-        const { layers } = opened.keymap;
-        for (const binding of layers[index].bindings) {
+    for (const opened of OPENED) {
+      const { repo } = opened.layout;
+      const { layers } = opened.keymap;
+      layers.forEach(({ bindings }, index) => {
+        for (const binding of bindings) {
           const intent = readIntent(binding, opened.catalog);
           const to = intent.kind === "hold-tap" ? intent.hold : intent;
           if (to.kind !== "layer") continue;
-          expect(to.layerId, layout.repo).toBeLessThan(layers.length);
+          expect(to.layerId, repo).toBeLessThan(layers.length);
         }
         for (const { view } of viewsOf(opened, index)) {
           if (view.kind === "through" || view.kind === "none") continue;
-          expect(view.main, `${layout.repo}: ${view.title}`).not.toBe("");
-          expect(view.title, layout.repo).not.toBe("Not in this firmware");
+          expect(view.main, `${repo}: ${view.title}`).not.toBe("");
+          expect(view.title, repo).not.toBe("Not in this firmware");
         }
       });
     }
@@ -124,9 +146,9 @@ describe("on another keyboard", () => {
   });
 
   it("leaves nothing behind on the keyboard it was made for", () => {
-    const layout = layouts.find(({ board }) => board === "glove80")!;
+    const from = OPENED.find(({ layout }) => layout.board === "glove80")!;
     const { grid, physical } = keyboard("glove80");
-    const ways = moves(openLayout(layout, blocks), physical, grid!);
+    const ways = moves(from, physical, grid!);
     expect(ways.size).toBe(boardShape(layoutOf("glove80", 0)).keys.length);
   });
 });

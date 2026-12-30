@@ -12,48 +12,53 @@ import type { BoardKey } from "../studio/desk";
 import type { Computer } from "../studio/model/computer";
 import { buildCatalog, type Catalog } from "../studio/model/intent";
 import { viewBinding, type ViewContext } from "../studio/model/view";
+import { keyOf, type Content, type Layout } from "./entry";
+import { readLive } from "./live";
+import { readKeys } from "./read/picture";
+import { SHAPES } from "./read/shape";
 
 /*
- * Layouts that people made for themselves and allow others to use. They live in
- * layouts.json, which scripts/build-layouts.py writes from the files on GitHub, and
- * they are fetched when somebody opens the gallery.
+ * Layouts that people made for themselves. scripts/layouts/crawl.ts finds them on GitHub
+ * and writes the lists here, which are fetched when somebody opens the gallery.
  */
 
-export type Trait = "holds" | "sticky" | "combos" | "mouse";
+export { byOf, idOf, keyOf, nameOf } from "./entry";
+export type { Content, Layout, Trait } from "./entry";
 
-export interface Layout {
-  /** Whose it is, as on GitHub. */
-  by: string;
-  repo: string;
-  file: string;
-  /** The commit it was read from. */
-  at: string;
-  licence: string;
-  /** Who the licence names. */
-  whose: string;
-  board: string;
-  shape: number;
-  /** QWERTY, Colemak … or nothing when it is an order of their own. */
-  letters: string;
-  has: Trait[];
-  combos: number;
-  /** Of its repository on GitHub, when the list was made. They are sorted by it. */
-  stars: number;
-  /** Name, and what is on the keys. */
-  layers: [string, string][];
+/** Everything the gallery lists, without what is on the keys. */
+export async function loadLayouts(): Promise<Layout[]> {
+  const found = (await import("./found.json")).default as { layouts: unknown };
+  const added = await Promise.all(
+    Object.values(import.meta.glob<{ default: Layout }>("./added/*.json")).map(
+      async (load) => (await load()).default,
+    ),
+  );
+  const all = found.layouts as Layout[];
+  const known = new Set(all.map(keyOf));
+  return [...all, ...added.filter((layout) => !known.has(keyOf(layout)))];
 }
 
-export interface Collection {
-  layouts: Layout[];
-  /** Where the thirty letters are, for each shape. */
-  blocks: Record<string, (number | null)[]>;
+const contents = new Map<string, Promise<Content>>();
+/** What is on its keys, from here or from GitHub. */
+export function loadContent(layout: Layout): Promise<Content> {
+  const key = keyOf(layout);
+  let content = contents.get(key);
+  if (!content) {
+    content = layout.licence
+      ? import("./kept.json").then(
+          (kept) =>
+            (kept.default.contents as unknown as Record<string, Content>)[key],
+        )
+      : readLive(layout);
+    contents.set(key, content);
+    // It may work the next time.
+    content.catch(() => contents.delete(key));
+  }
+  return content;
 }
 
-export const loadLayouts = async (): Promise<Collection> =>
-  (await import("./layouts.json")).default as unknown as Collection;
-
-export const linkTo = ({ at, file, repo }: Layout) =>
-  `https://github.com/${repo}/blob/${at}/${file}`;
+export const linkTo = ({ at, file, licence, repo }: Layout) =>
+  `https://github.com/${repo}/blob/${licence ? at : "HEAD"}/${file}`;
 
 /** A layout as if a keyboard had told it. */
 export interface Opened {
@@ -68,10 +73,7 @@ export interface Opened {
 
 const US: Computer = { language: "us", system: "windows" };
 
-export function openLayout(
-  layout: Layout,
-  blocks: Collection["blocks"],
-): Opened {
+export function openLayout(layout: Layout, content: Content): Opened {
   const behaviors: Record<number, GetBehaviorDetailsResponse> = {};
   const ids = new Map<string, number>();
   const add = (
@@ -111,15 +113,23 @@ export function openLayout(
     };
   };
 
-  const block = blocks[`${layout.board}:${layout.shape}`] ?? [];
-  const layers = layout.layers.map(([name, keys], id) => ({
+  const { drawn } = content;
+  const { board, shape = 0 } = content.board ? content : layout;
+  const block =
+    drawn?.block ??
+    SHAPES.find((known) => known.board === board && known.shape === shape)
+      ?.block ??
+    [];
+  const layers = content.layers.map(([name, keys], id) => ({
     id,
     name,
     bindings: keys.split(" ").map(read),
   }));
   return {
     layout,
-    physical: layoutOf(layout.board, layout.shape),
+    physical: drawn
+      ? { name: "", keys: readKeys(drawn.keys) }
+      : layoutOf(board ?? "", shape),
     grid: [0, 1, 2].map((row) =>
       block.slice(row * 10, row * 10 + 10).map((place) => place ?? undefined),
     ),

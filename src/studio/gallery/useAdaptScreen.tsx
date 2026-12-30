@@ -330,7 +330,7 @@ export function useAdaptScreen(
         Put it on {studio.connection.device?.name ?? "your keyboard"}
       </Button>
       <a href={linkTo(layout)} target="_blank" rel="noreferrer">
-        {layout.repo}, {layout.licence} {layout.whose}
+        {[layout.repo, layout.licence, layout.whose].filter(Boolean).join(", ")}
       </a>
     </>
   );

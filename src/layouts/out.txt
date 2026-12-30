@@ -1,0 +1,4 @@
+# Repositories that are not in the gallery, although the crawler finds them.
+#
+# If yours is there and should not be, add a line with owner/name and open a pull
+# request. No reason needed.

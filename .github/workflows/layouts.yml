@@ -1,0 +1,89 @@
+# Looks for new layouts on GitHub once a week and proposes them as a pull request. What
+# people add with the form in Studio is a pull request of their own, see ci.yml.
+name: Layouts
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: layouts
+
+env:
+  BRANCH: layouts/from-github
+
+jobs:
+  look:
+    name: Look for layouts
+    # It reads what strangers wrote, so it may not write anything here.
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run layouts
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: |
+          git add -A src/layouts
+          git diff --cached --binary -- src/layouts > layouts.patch
+          cat layouts-report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: layouts
+          path: |
+            layouts.patch
+            layouts-report.md
+          retention-days: 7
+
+  propose:
+    name: Open the pull request
+    needs: look
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      # Tests do not start by themselves for what a workflow pushes.
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: layouts
+          path: ${{ runner.temp }}/layouts
+      - name: Commit and propose
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ runner.temp }}/layouts
+        run: |
+          if [ ! -s "$FROM/layouts.patch" ]; then
+            echo "Nothing new." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git switch -C "$BRANCH"
+          # Only the lists, whatever the patch says.
+          git apply --index --include='src/layouts/*.json' "$FROM/layouts.patch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "feat: layouts that are new on GitHub"
+          git push -qf origin "$BRANCH"
+          title="feat: layouts that are new on GitHub"
+          if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" = 0 ]; then
+            gh pr create --head "$BRANCH" --base "$GITHUB_REF_NAME" \
+              --title "$title" --body-file "$FROM/layouts-report.md"
+          else
+            gh pr edit "$BRANCH" --body-file "$FROM/layouts-report.md"
+          fi
+          gh workflow run ci.yml --ref "$BRANCH"
