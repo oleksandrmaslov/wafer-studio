@@ -42,7 +42,10 @@ export const Mark = ({ height = 24 }: { height?: number }) => (
   <Drawing of={W} height={height} />
 );
 
-/** Wafer Studio: the word is the logo, what it is stands next to it. */
+/**
+ * Wafer Studio. Only the first word is the logo. The second one is what this product
+ * is called, so it is plain text, or it would read as a part of the sign.
+ */
 export function Logo({ height = 26 }: { height?: number }) {
   return (
     <span className="logo" role="img" aria-label="Wafer Studio">

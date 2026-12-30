@@ -75,9 +75,10 @@ The logo is the word _wafer_, in letters whose stems are pulled tall. The W is t
 one line, the two halves of a keyboard, and its last stem is the highest. Where there is no
 room for the word the W stands alone, and on an icon it leaves through the top edge.
 
-- One colour, that of the words around it. It wears the film only on a share card, where
-  nothing else is written on it.
-- "Studio" stands next to it in Onest, on the line of the letters.
+- One colour, solid. The film is next to it or behind it, never in it: its dark places would
+  take pieces out of the letters.
+- The name of a product is plain text next to it, "Studio" in Onest. In the same letters
+  nobody could tell where the logo ends.
 - The drawings are in `assets/`, and `npm run brand` makes everything else from them.
 
 ## Movement

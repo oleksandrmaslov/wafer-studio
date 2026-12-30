@@ -2,34 +2,58 @@
 
 body {
   margin: 0;
-  background: #000;
 }
 .v-lab.card {
-  display: grid;
+  position: relative;
+  display: block;
+  overflow: hidden;
   width: 1200px;
   height: 630px;
-  align-content: center;
-  background: #000;
-  color: #f1eee6;
-  gap: 44px;
-  justify-items: center;
 }
-/* Only the left side of the wafer: the cut would take a piece out of the word. */
-.card-word {
-  overflow: hidden;
-  width: 600px;
-  aspect-ratio: 847 / 352;
-  mask-repeat: no-repeat;
-  mask-size: 100% 100%;
+/* It goes over the edges, so that no round corner shows. */
+.card > .split {
+  position: absolute;
+  top: -40px;
+  left: -40px;
+  width: 1740px;
+  height: 710px;
 }
-.card-word > .split {
-  width: 240%;
-  height: 100%;
-  border-radius: 0;
+.card .split-side {
+  padding: 0;
 }
-.card > p {
-  margin: 0;
-  font-size: 30px;
+/* The logo is drawn, the name of the product is written. */
+.card-name {
+  position: absolute;
+  top: 88px;
+  left: 88px;
+  color: #fff;
+}
+.card-name svg {
+  display: block;
+  width: auto;
+  height: 292px;
+  fill: currentColor;
+}
+.card-name > b {
+  display: block;
+  margin: 62px 0 0 -9px;
+  font-size: 176px;
   font-weight: 500;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.055em;
+  line-height: 176px;
+}
+.card-line {
+  position: absolute;
+  bottom: 82px;
+  left: 984px;
+  width: 236px;
+}
+.card-line > p {
+  margin: 0;
+  color: #fff;
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 38px;
+  text-wrap: balance;
 }

@@ -22,7 +22,7 @@ It needs the Chrome of the tests (`npx playwright install chromium`), or another
 Export from the design tool as SVG over these files, then run the command. What the
 exports have to keep:
 
-- One colour. The app gives the logo and the W the colour of the words around them.
+- One colour. The app gives them the colour of the words around them.
 - Shapes, no strokes, and no transforms in the logo and the W. The `viewBox` ends where
   the letters end.
 - The icon is square, with the black in it and without round corners. They are cut later,

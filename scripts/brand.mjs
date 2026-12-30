@@ -143,8 +143,8 @@ const server = await createServer({
 });
 await server.listen();
 for (const [file, line] of [
-  ["og-card.png", "Edit any keyboard that runs ZMK Studio"],
-  ["og-card-download.png", "For macOS, Windows and Linux"],
+  ["og-card.jpg", "Edit any keyboard that runs ZMK Studio"],
+  ["og-card-download.jpg", "For macOS, Windows and Linux"],
 ]) {
   const page = await browser.newPage({
     viewport: { width: 1200, height: 630 },
@@ -156,7 +156,8 @@ for (const [file, line] of [
   );
   await page.waitForSelector("canvas[data-drawn]", { state: "attached" });
   await page.waitForTimeout(1500);
-  save(`public/${file}`, await page.screenshot());
+  // Some chats show no picture above 600 KB.
+  save(`public/${file}`, await page.screenshot({ type: "jpeg", quality: 90 }));
   await page.close();
 }
 await server.close();
