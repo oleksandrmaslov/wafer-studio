@@ -168,8 +168,8 @@ function reporter(onState: LinkOptions["onState"]) {
 /**
  * Talks to the chats on this computer: Claude Desktop, ChatGPT, Codex, Claude
  * Code. A browser writes every closed door into its console and nobody can turn
- * that off, so this knocks at one door only, all five now and then, and less
- * and less often. A new server tells the others, and they tell this page.
+ * that off, so this usually knocks at the first door only. A new server
+ * tells the others, and they tell this page.
  */
 export function connectLocal(options: LinkOptions): () => void {
   const doors = new Map<
@@ -180,7 +180,6 @@ export function connectLocal(options: LinkOptions): () => void {
   let isStopped = false;
   let isBlocked = false;
   let isLooking = false;
-  let hasKnockedAll = false;
   let round = 0;
   let timer = 0;
   let lastLook = 0;
@@ -210,8 +209,8 @@ export function connectLocal(options: LinkOptions): () => void {
       if (!door.line) return;
       door.line.close();
       changed();
-      round = 1;
-      again();
+      round = 0;
+      look();
     }
 
     source.onerror = close;
@@ -238,7 +237,7 @@ export function connectLocal(options: LinkOptions): () => void {
         };
         door.line = new Line(options, (what) => void post(what), changed);
         // One is here, so others may be. Later ones are announced.
-        if (!hasKnockedAll && lines().length === 1) PORTS.forEach(knock);
+        if (lines().length === 1) PORTS.forEach(knock);
       } else if (message.type === "neighbour") {
         if (PORTS.includes(Number(message.port))) knock(Number(message.port));
       }
@@ -247,32 +246,23 @@ export function connectLocal(options: LinkOptions): () => void {
   }
 
   function look() {
-    lastLook = Date.now();
-    // The first free port is the first of them, unless a chat has just left.
-    hasKnockedAll = round % 5 === 0;
-    if (hasKnockedAll) PORTS.forEach(knock);
-    else knock(PORTS[0]);
-    round += 1;
-  }
-
-  /** The next look: soon at first, then every 15 and every 30 seconds. */
-  function again() {
     window.clearTimeout(timer);
     if (isStopped || !isLooking || lines().length) return;
-    const pause = round < 12 ? 5_000 : round < 28 ? 15_000 : 30_000;
-    timer = window.setTimeout(() => {
-      look();
-      again();
-    }, pause);
+    lastLook = Date.now();
+    // Check the other ports once a minute in case the first one is in use.
+    if (round % 30 === 0) PORTS.forEach(knock);
+    else knock(PORTS[0]);
+    round += 1;
+    // The add-on waits four seconds for a page on the first tool call.
+    timer = window.setTimeout(look, 2_000);
   }
 
   /** Somebody comes back to this window, perhaps from the chat. */
   function back() {
-    const isRecent = Date.now() - lastLook < 3_000;
-    if (document.hidden || isRecent || !isLooking || lines().length) return;
+    const isRecent = Date.now() - lastLook < 1_000;
+    if (document.hidden || isRecent) return;
     round = 0;
     look();
-    again();
   }
 
   const forget = permission((state) => {
@@ -284,7 +274,6 @@ export function connectLocal(options: LinkOptions): () => void {
     round = 0;
     if (isLooking) {
       look();
-      again();
     } else {
       // One door is enough for the question. The answer comes back here.
       knock(PORTS[0]);

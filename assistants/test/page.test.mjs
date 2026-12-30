@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
-import { afterEach, mock, test } from "node:test";
+import { afterEach, test } from "node:test";
 import { APPS, Chat, HOME, PORTS, TOOLS, until } from "./helpers.mjs";
 
 registerHooks({
@@ -165,33 +165,37 @@ test("an error in Studio is an answer too, and a question can be taken back", as
   await until(() => signal.aborted);
 });
 
-test("knocks less and less, and not at all after it was switched off", async () => {
-  mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
-  const settle = () =>
-    new Promise((resolve) => setImmediate(() => setImmediate(resolve)));
-  try {
+test("the first question reaches a page that was already looking", async () => {
+  knocks.length = 0;
+  connect(async () => ({ text: "Here" }));
+  await until(() => knocks.includes(PORTS[0]));
+  const claude = await chat();
+  await claude.hello();
+  const { result } = await claude.use("read_keyboard");
+  assert.equal(result.content[0].text, "Here");
+});
+
+test("keeps looking for the first chat, and stops when switched off", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
+  // Refuse each connection on the same clock as the retry timer.
+  t.mock.method(EventSource.prototype, "listen", async function () {
+    await Promise.resolve();
+    this.onerror();
+  });
+  knocks.length = 0;
+  const { stop } = connect(async () => ({ text: "" }));
+  await Promise.resolve();
+  assert.deepEqual(knocks, PORTS);
+  for (let i = 0; i < 150; i++) {
     knocks.length = 0;
-    const { stop } = connect(async () => ({ text: "" }));
-    const during = async (seconds) => {
-      const before = knocks.length;
-      for (let i = 0; i < seconds; i++) {
-        mock.timers.tick(1000);
-        for (let turn = 0; turn < 6; turn++) await settle();
-      }
-      return knocks.length - before;
-    };
-    await during(1);
-    assert.deepEqual(knocks, PORTS);
-    const first = await during(60);
-    await during(240);
-    const later = await during(60);
-    assert.ok(first <= 24, `${first} in the first minute`);
-    assert.ok(later <= 8, `${later} in a later one`);
-    stop();
-    assert.equal(await during(120), 0);
-  } finally {
-    mock.timers.reset();
+    t.mock.timers.tick(2_000);
+    await Promise.resolve();
+    assert.deepEqual(knocks, (i + 1) % 30 === 0 ? PORTS : [PORTS[0]]);
   }
+  stop();
+  knocks.length = 0;
+  t.mock.timers.tick(120_000);
+  assert.deepEqual(knocks, []);
 });
 
 test("the address of the relay", () => {
