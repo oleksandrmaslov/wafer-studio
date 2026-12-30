@@ -8,4 +8,7 @@ src/keyboard-and-consumer-usage-tables.json
 CHANGELOG.md
 # Has its own narrow layout: all of it goes through a chat.
 assistants/server/board.html
-src/layouts/layouts.json
+# Written by scripts/layouts/crawl.ts and by the form in Studio.
+src/layouts/found.json
+src/layouts/kept.json
+src/layouts/added/*.json

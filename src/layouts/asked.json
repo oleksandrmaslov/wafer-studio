@@ -1,0 +1,29 @@
+[
+  {
+    "repo": "manna-harbour/miryoku_zmk",
+    "file": "config/corne.keymap",
+    "title": "Miryoku"
+  },
+  {
+    "repo": "manna-harbour/miryoku_zmk",
+    "file": "config/corne.keymap",
+    "title": "Miryoku",
+    "defines": ["MIRYOKU_ALPHAS_QWERTY"]
+  },
+  {
+    "repo": "manna-harbour/miryoku_zmk",
+    "file": "config/corne.keymap",
+    "title": "Miryoku",
+    "defines": ["MIRYOKU_ALPHAS_COLEMAK"]
+  },
+  {
+    "repo": "manna-harbour/miryoku_zmk",
+    "file": "config/corne.keymap",
+    "title": "Miryoku",
+    "defines": ["MIRYOKU_ALPHAS_DVORAK"]
+  },
+  {
+    "repo": "urob/zmk-config",
+    "file": "config/base.keymap"
+  }
+]

@@ -3,7 +3,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import type { Opened } from "../../layouts";
-import { viewsOf } from "../../layouts";
+import { nameOf, viewsOf } from "../../layouts";
 import { adapt, MORE, type Adapted, type Target } from "../../layouts/adapt";
 import type { BoardKey } from "../desk";
 import { writeIntent, type Intent } from "../model/intent";
@@ -192,7 +192,7 @@ export function useAdapt(studio: StudioModel, from: Opened) {
       name: cut(name),
     }));
     return {
-      title: `Layout by ${from.layout.by}`,
+      title: `Layout by ${nameOf(from.layout)}`,
       keys,
       newLayers: names
         .filter(({ layer }) => layer >= mine)

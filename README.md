@@ -37,11 +37,15 @@ finished keyboard.
   numbers, symbols and F keys, each on a thumb key that keeps its tap. Or one at a time,
   also for windows and tabs, the mouse, a second alphabet and games. Where the keys sit
   comes from [519 published keymaps](./LAYOUTS.md).
-- **See how others do it, and take it onto your keyboard.** 172 layouts that people
-  published with a licence that allows it, the most popular first. Yours can have fewer
-  keys: Shift moves onto the home row, numbers onto a layer, a layer key under a thumb,
-  and you can say no to each of it. What has no place on your keyboard, or is not in your
-  firmware, is listed key by key. [Add yours](./src/layouts/list.txt).
+- **See how others do it, and take it onto your keyboard.** More than a thousand layouts
+  from GitHub, the most popular first, with urob and Miryoku among them. Yours can have
+  fewer keys: Shift moves onto the home row, numbers onto a layer, a layer key under a
+  thumb, and you can say no to each of it. What has no place on your keyboard, or is not
+  in your firmware, is listed key by key.
+- **Add your layout.** Paste the link to your config, look at it the way others will, and
+  the form opens the pull request. A crawler finds new ones on GitHub every week. Of a
+  config with a licence Studio keeps a copy. Without one only the link is here, and your
+  browser reads the keymap from GitHub when you open it.
 - **Ready-made sets.** Home row holds, brackets, Colemak, Dvorak and Workman. Pointing
   at one shows it on the board.
 - **Build combos, macros and tap dances.** Also mod-morphs, your own hold timing,
@@ -152,6 +156,7 @@ npm run format     # npx prettier --write . repairs it
 npm test           # the parts on their own
 npm run e2e        # the whole app in a browser, see e2e/README.md
 npm run look       # signs of a generated interface
+npm run layouts    # look for layouts on GitHub, needs `gh`
 ```
 
 `design.html` shows the design system live.
