@@ -1,0 +1,1149 @@
+<!doctype html>
+<!--
+  Copyright 2026 Oleksandr Maslov
+  SPDX-License-Identifier: Apache-2.0
+
+  The keyboard inside the chat. An MCP App: the chat shows this page in a frame
+  and hands it the answer of a tool. It is one file, loads nothing and talks only
+  to the chat. The look is the one of Wafer Studio, see DESIGN.md.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wafer Studio</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        /* The chat may bring its own, these are ours. */
+        --label: var(--color-text-primary, light-dark(#101012, #f6f8fa));
+        --label-2: var(
+          --color-text-secondary,
+          light-dark(rgb(60 60 67 / 0.86), rgb(190 190 198 / 0.92))
+        );
+        --fill: light-dark(rgb(120 120 128 / 0.16), rgb(120 120 128 / 0.32));
+        --fill-less: light-dark(
+          rgb(120 120 128 / 0.12),
+          rgb(120 120 128 / 0.24)
+        );
+        --quiet: light-dark(rgb(60 60 67 / 0.76), rgb(190 190 198 / 0.76));
+        --key: light-dark(#101012, #2c2c2f);
+        --paper: light-dark(#f7f8fa, #161618);
+        --look: #ffc700;
+        /* The deep row of the film, for where there is no canvas. */
+        --film: #0f3282, #1a4fb2 14%, #10394c 27%, #a3541c 44%, #b4405a 56%,
+          #a93b93 67%, #7b45bd 78%, #4548bf 88%, #0f3282;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font: 14px/1.45 "Onest", system-ui, sans-serif;
+        color: var(--label);
+        background: transparent;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      main {
+        display: grid;
+        gap: 14px;
+        padding: 16px;
+        /* A wide board must not widen the page. */
+        grid-template-columns: minmax(0, 1fr);
+      }
+      h1 {
+        font-size: 16px;
+        font-weight: 500;
+        text-wrap: balance;
+      }
+      p {
+        color: var(--label-2);
+        text-wrap: pretty;
+      }
+      button {
+        height: 40px;
+        padding: 0 18px;
+        color: inherit;
+        font: inherit;
+        font-weight: 500;
+        white-space: nowrap;
+        background: var(--fill);
+        border: 0;
+        border-radius: 14px;
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--label);
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      /* What wears the film. The canvas lies on this. */
+      #take,
+      .key.changed {
+        color: #fff;
+        background: linear-gradient(160deg, var(--film)) calc(var(--at, 0) * 1%) /
+          500% 500% !important;
+        box-shadow: inset 0 1px rgb(255 224 184 / 0.5);
+        isolation: isolate;
+      }
+      #take {
+        position: relative;
+        overflow: hidden;
+      }
+      canvas {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #layers {
+        display: flex;
+        gap: 4px;
+        margin-inline: -6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      #layers button {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 12px;
+        color: var(--label-2);
+        font-size: 13px;
+        background: none;
+        border-radius: 10px;
+      }
+      #layers button[aria-selected="true"] {
+        color: var(--label);
+        background: var(--fill);
+      }
+      #layers button:focus-visible {
+        outline-offset: -2px;
+      }
+      /* Something is changed or lit there. */
+      #layers i {
+        width: 6px;
+        height: 6px;
+        background: currentColor;
+        border-radius: 50%;
+      }
+      #scroll {
+        overflow-x: auto;
+        scrollbar-width: thin;
+      }
+      #board {
+        position: relative;
+        margin-inline: auto;
+      }
+      .key {
+        position: absolute;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        overflow: hidden;
+        color: #fff;
+        line-height: 1.12;
+        text-align: center;
+        background: var(--key);
+        user-select: none;
+      }
+      .key > :not(canvas) {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .key small {
+        color: #b0b0b9;
+      }
+      /* When some keys matter, the others step back. */
+      .some .key {
+        color: var(--label-2);
+        background: var(--fill-less);
+      }
+      .some .key small {
+        color: var(--quiet);
+      }
+      .key.empty {
+        background: var(--fill-less);
+      }
+      .some .key.empty {
+        opacity: 0.5;
+      }
+      .key.changed {
+        color: #fff;
+      }
+      .key.changed small {
+        color: rgb(255 255 255 / 0.86);
+      }
+      /* The light arrives, first at the first key and then at the far ones. */
+      .key.changed canvas {
+        animation: come 700ms cubic-bezier(0.23, 1, 0.32, 1) both;
+      }
+      @keyframes come {
+        from {
+          opacity: 0;
+          filter: brightness(2.4);
+        }
+      }
+      .some .key.lit {
+        color: #101012;
+        background: var(--look);
+      }
+      .some .key.lit small {
+        color: rgb(16 16 18 / 0.76);
+      }
+      #code {
+        overflow: hidden;
+        background: var(--paper);
+        border-radius: 14px;
+      }
+      #code header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        padding: 6px 6px 6px 14px;
+        font-size: 13px;
+      }
+      #file {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #count {
+        flex: 1;
+        color: var(--quiet);
+        white-space: nowrap;
+      }
+      #copy {
+        height: 32px;
+        padding: 0 12px;
+        font-size: 13px;
+        border-radius: 10px;
+      }
+      /* Fourteen lines, then it scrolls. */
+      #lines {
+        display: grid;
+        grid-template-columns: minmax(max-content, 1fr);
+        max-height: 292px;
+        padding-bottom: 12px;
+        overflow: auto;
+        color: var(--label-2);
+        font: 12px/20px var(--mono);
+        scrollbar-width: thin;
+        tab-size: 4;
+        white-space: pre;
+      }
+      #lines:focus-visible {
+        outline: 2px solid var(--label);
+        outline-offset: -2px;
+      }
+      .line {
+        position: relative;
+        display: flex;
+        height: 20px;
+        padding-right: 14px;
+      }
+      /* The numbers stay when somebody scrolls to the side. */
+      .line i {
+        position: sticky;
+        z-index: 1;
+        left: 0;
+        flex: none;
+        width: 60px;
+        padding-right: 22px;
+        color: var(--quiet);
+        font-style: normal;
+        text-align: right;
+        background: var(--paper);
+        user-select: none;
+      }
+      .line i::after {
+        position: absolute;
+        right: 8px;
+        content: attr(data-sign);
+      }
+      .add {
+        color: var(--label);
+      }
+      .add,
+      .add i {
+        background: light-dark(#eaeffa, #1b2131);
+      }
+      /* One film for all of them, so a block of new lines is one piece. */
+      .add i::before {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 3px;
+        background: linear-gradient(var(--film)) 0 calc(var(--row) * -20px) / 3px
+          360px;
+        content: "";
+      }
+      .del {
+        color: var(--quiet);
+      }
+      .del span {
+        opacity: 0.8;
+      }
+      .gap {
+        color: var(--quiet);
+      }
+      .comment {
+        color: var(--quiet);
+      }
+      .text {
+        color: light-dark(#8a4a12, #e3b088);
+      }
+      .ref {
+        color: light-dark(#1a4fb2, #9dbdf5);
+      }
+      .number {
+        color: light-dark(#7a3390, #d3a6e6);
+      }
+      .del :is(.comment, .text, .ref, .number) {
+        color: inherit;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        canvas {
+          animation: none !important;
+        }
+      }
+      footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      footer p {
+        flex: 1 1 160px;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1 id="title" hidden></h1>
+        <p id="say" role="status"></p>
+      </header>
+      <div id="layers" role="tablist" aria-label="Views" hidden></div>
+      <div id="scroll" hidden><div id="board" role="img"></div></div>
+      <section id="code" aria-labelledby="file" hidden>
+        <header>
+          <span id="file"></span>
+          <span id="count"></span>
+          <button id="copy" hidden>Copy</button>
+        </header>
+        <div id="lines" role="region" aria-labelledby="file" tabindex="0"></div>
+      </section>
+      <footer id="footer" hidden>
+        <button id="take"><span>Take it</span></button>
+        <button id="leave">Leave it</button>
+        <p id="state" role="status"></p>
+      </footer>
+    </main>
+    <script type="module">
+      const $ = (id) => document.getElementById(id);
+      const make = (tag, className = "") =>
+        Object.assign(document.createElement(tag), { className });
+      const root = document.documentElement;
+      const TICKET = "io.github.oleksandrmaslov/ticket";
+      /** Pixels per key: on a board, before it stacks, before it scrolls. */
+      const LARGEST = 72;
+      const SMALL = 36;
+      const SMALLEST = 26;
+      /** From here on the code gets a tab of its own instead of a place below. */
+      const WIDE = 560;
+
+      let picture;
+      let ticket;
+      /** The number of the layer that is open, or "code". */
+      let open = 0;
+
+      /* ---------- What is said ---------- */
+
+      function show(result) {
+        const board = result?.structuredContent;
+        const { layers, code } = board ?? {};
+        if (!Array.isArray(layers) || (!layers.length && !code)) {
+          const isBad = result?.isError;
+          $("code").hidden = true;
+          $("say").hidden = false;
+          $("say").textContent = isBad
+            ? "That did not work. The reason is in the chat."
+            : "The board is in Wafer Studio.";
+          return;
+        }
+        if (!picture) open = 0;
+        picture = board;
+        if (open !== "code" || !code) open = Math.min(Number(open) || 0, layers.length - 1);
+        ticket = result._meta?.[TICKET] ?? hidden()?.[TICKET];
+        const { proposal } = board;
+        $("title").textContent = proposal?.title || board.keyboard;
+        $("title").hidden = false;
+        $("say").textContent = proposal?.why || board.say || "";
+        $("say").hidden = !$("say").textContent;
+        showFooter();
+        if (code) showCode(code);
+        showViews();
+        draw(true);
+      }
+
+      function showFooter(problem) {
+        const { proposal, code } = picture;
+        const { state, count, needsBuild } = proposal ?? {};
+        const canDecide = state === "waiting" && !!ticket && !problem;
+        const several = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
+        const size = count || !code ? several(count, "key") : several(code.added, "new line");
+        const later = needsBuild ? " Part of it works after the next firmware build." : "";
+        const words = {
+          waiting: canDecide
+            ? `${size}. Nothing is written yet.${later}`
+            : `Take it or leave it in Wafer Studio.${later}`,
+          taken: `Taken. Save it in Wafer Studio to keep it.${later}`,
+          left: "Not taken. Everything is as it was.",
+        };
+        $("footer").hidden = !proposal;
+        $("take").hidden = $("leave").hidden = !canDecide;
+        $("take").disabled = $("leave").disabled = false;
+        $("state").textContent = problem || words[state] || "";
+      }
+
+      async function decide(take) {
+        const { title } = picture.proposal;
+        $("take").disabled = $("leave").disabled = true;
+        $("state").textContent = "";
+        let result;
+        try {
+          result = await ask("tools/call", {
+            name: "decide",
+            arguments: { proposal: ticket, take },
+          });
+        } catch {
+          return showFooter("This chat did not let it through. Do it in Wafer Studio.");
+        }
+        if (result?.isError) {
+          return showFooter(result.content?.[0]?.text || "Do it in Wafer Studio.");
+        }
+        if (result?.structuredContent?.layers) show(result);
+        else {
+          picture.proposal.state = take ? "taken" : "left";
+          showFooter();
+        }
+        // So that the model does not have to guess. Not every chat wants to know.
+        const text = `The person ${take ? "took" : "left"} the proposal "${title}".`;
+        ask("ui/update-model-context", { content: [{ type: "text", text }] }).catch(() => {});
+      }
+      $("take").onclick = () => decide(true);
+      $("leave").onclick = () => decide(false);
+
+      /* ---------- Layers and code ---------- */
+
+      const matters = (key) => key.changed || key.lit;
+      const isWide = () => innerWidth >= WIDE;
+
+      function showViews() {
+        const { layers, code } = picture;
+        const views = layers.map((layer, index) => ({
+          id: index,
+          name: layer.name || `Layer ${layer.number}`,
+          hasNews: layer.keys.some(matters),
+        }));
+        if (code && isWide()) views.push({ id: "code", name: "Code", hasNews: code.added > 0 });
+        else if (open === "code") open = 0;
+        const isCode = open === "code" || !layers.length;
+        $("layers").hidden = views.length < 2;
+        $("layers").replaceChildren(
+          ...views.map(({ id, name, hasNews }) => {
+            const tab = make("button");
+            tab.role = "tab";
+            tab.textContent = name;
+            tab.ariaSelected = String(id === open);
+            tab.tabIndex = id === open ? 0 : -1;
+            if (hasNews) tab.append(make("i"));
+            tab.onclick = () => openView(id);
+            return tab;
+          }),
+        );
+        $("scroll").hidden = isCode;
+        $("code").hidden = !code || !(isCode || !isWide());
+      }
+      function openView(id) {
+        open = id;
+        showViews();
+        draw(true);
+      }
+      $("layers").onkeydown = ({ key }) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[key];
+        if (!step) return;
+        const tabs = [...$("layers").children];
+        const now = tabs.findIndex((tab) => tab.ariaSelected === "true");
+        const next = (now + step + tabs.length) % tabs.length;
+        openView(picture.layers[next] ? next : "code");
+        $("layers").children[next].focus();
+      };
+
+      /* ---------- The code ---------- */
+
+      const SIGNS = { add: "+", del: "\u2212" };
+      const WORDS = /(\/\*.*?(?:\*\/|$)|\/\/.*$|"[^"]*"|&\w+|\b(?:0x[\da-f]+|\d+)\b)/i;
+      const kindOf = (word) =>
+        word.startsWith("/") ? "comment" : { '"': "text", "&": "ref" }[word[0]] || "number";
+
+      function showCode({ file, rows, added, removed }, isWriting) {
+        $("file").textContent = file;
+        $("count").textContent = isWriting
+          ? "is being written"
+          : [added && `+${added}`, removed && `\u2212${removed}`].filter(Boolean).join("  ");
+        $("copy").hidden = isWriting || !added;
+        $("copy").textContent = "Copy";
+        // A comment can begin in one line and end in another.
+        let isComment = false;
+        $("lines").replaceChildren(
+          ...rows.map(({ kind, line, text = "" }, index) => {
+            const row = make("div", `line ${kind}`);
+            row.style.setProperty("--row", index);
+            const number = make("i");
+            number.textContent = kind === "gap" ? "\u22ef" : (line ?? "");
+            number.dataset.sign = SIGNS[kind] ?? "";
+            const code = make("span");
+            if (kind === "gap") {
+              isComment = false;
+            } else if (isComment && !text.includes("*/")) {
+              code.className = "comment";
+              code.textContent = text;
+            } else {
+              code.append(...colour(text, isComment));
+              isComment = text.lastIndexOf("/*") > text.lastIndexOf("*/");
+            }
+            row.append(number, code);
+            return row;
+          }),
+        );
+      }
+
+      function colour(text, isComment) {
+        const end = isComment ? text.indexOf("*/") + 2 : 0;
+        const parts = text.slice(end).split(WORDS);
+        const words = parts.map((part, index) => {
+          if (index % 2 === 0) return part;
+          const word = make("span", kindOf(part));
+          word.textContent = part;
+          return word;
+        });
+        if (end) {
+          const rest = make("span", "comment");
+          rest.textContent = text.slice(0, end);
+          words.unshift(rest);
+        }
+        return words;
+      }
+
+      $("copy").onclick = async () => {
+        const text = picture.code.rows
+          .filter(({ kind }) => kind === "add")
+          .map(({ text }) => text)
+          .join("\n");
+        let isCopied = true;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          // A frame often may not do that. The old way needs a field.
+          const field = make("textarea");
+          field.value = text;
+          field.style.cssText = "position:fixed;opacity:0";
+          document.body.append(field);
+          field.select();
+          isCopied = document.execCommand("copy");
+          field.remove();
+          $("copy").focus();
+        }
+        $("copy").textContent = isCopied ? "Copied" : "Not allowed here";
+        setTimeout(() => ($("copy").textContent = "Copy"), 2000);
+      };
+
+      /**
+       * While the model writes, the chat hands over what is there already. It
+       * closes open quotes by itself, so every state of it can be read.
+       */
+      let draft;
+      let isDrawing = false;
+      function preview(input, isWriting) {
+        if (picture || !input) return;
+        draft = { input, isWriting };
+        if (isDrawing) return;
+        isDrawing = true;
+        requestAnimationFrame(() => {
+          isDrawing = false;
+          if (!picture) sketch(draft.input, draft.isWriting);
+        });
+      }
+      function sketch({ title, why, keymap, edits, conf }, isWriting) {
+        if (typeof title === "string") {
+          $("title").textContent = title;
+          $("title").hidden = false;
+        }
+        if (typeof why === "string") $("say").textContent = why;
+        const rows = [];
+        const add = (kind, text) => {
+          if (typeof text !== "string" || !text) return;
+          for (const line of text.replace(/\n$/, "").split("\n")) rows.push({ kind, text: line });
+        };
+        for (const edit of Array.isArray(edits) ? edits : []) {
+          if (rows.length) rows.push({ kind: "gap" });
+          add("del", edit?.find);
+          add("add", edit?.replace);
+        }
+        // Of a whole file only the end is news.
+        if (typeof keymap === "string") {
+          const lines = keymap.split("\n");
+          const from = Math.max(0, lines.length - 200);
+          lines.slice(from).forEach((text, index) =>
+            rows.push({ kind: "same", line: from + index + 1, text }),
+          );
+        }
+        if (rows.length && conf) rows.push({ kind: "gap" });
+        add("add", conf);
+        if (!rows.length) return;
+        $("code").hidden = false;
+        showCode({ file: "The code", rows, added: 0, removed: 0 }, isWriting);
+        $("lines").scrollTop = $("lines").scrollHeight;
+      }
+
+      /* ---------- The board ---------- */
+
+      /** The middle of a key and the space it takes, turned or not. */
+      function place(key) {
+        const angle = ((key.r || 0) * Math.PI) / 180;
+        const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
+        const ox = key.r ? (key.rx ?? key.x) : key.x;
+        const oy = key.r ? (key.ry ?? key.y) : key.y;
+        const dx = key.x + key.w / 2 - ox;
+        const dy = key.y + key.h / 2 - oy;
+        const half = {
+          w: (Math.abs(key.w * cos) + Math.abs(key.h * sin)) / 2,
+          h: (Math.abs(key.w * sin) + Math.abs(key.h * cos)) / 2,
+        };
+        return {
+          key,
+          angle,
+          x: ox + dx * cos - dy * sin,
+          y: oy + dx * sin + dy * cos,
+          half,
+        };
+      }
+
+      function bounds(places) {
+        const all = (side, pick) => side(...places.map(pick));
+        const x = all(Math.min, ({ x, half }) => x - half.w);
+        const y = all(Math.min, ({ y, half }) => y - half.h);
+        return {
+          x,
+          y,
+          w: all(Math.max, ({ x, half }) => x + half.w) - x,
+          h: all(Math.max, ({ y, half }) => y + half.h) - y,
+        };
+      }
+
+      /** Moves keys so that their corner is at x and y. */
+      function move(places, x, y) {
+        const box = bounds(places);
+        return places.map((place) => ({
+          ...place,
+          x: place.x - box.x + x,
+          y: place.y - box.y + y,
+        }));
+      }
+
+      /** The two halves of a split keyboard, if it has any. */
+      function halves(places) {
+        const sorted = [...places].sort((a, b) => a.x - a.half.w - b.x + b.half.w);
+        let edge = -Infinity;
+        let best = { gap: 0.3 };
+        sorted.forEach(({ x, half }, index) => {
+          const gap = x - half.w - edge;
+          const isMiddle = index > places.length * 0.3 && index < places.length * 0.7;
+          if (isMiddle && gap > best.gap) best = { gap, index };
+          edge = Math.max(edge, x + half.w);
+        });
+        return best.index && [sorted.slice(0, best.index), sorted.slice(best.index)];
+      }
+
+      /** On a phone the halves stand one above the other, so keys stay large. */
+      function arrange(places, room) {
+        const box = bounds(places);
+        const unit = Math.min(LARGEST, room / box.w);
+        const pair = unit < SMALL && halves(places);
+        if (pair) {
+          const [left, right] = pair.map(bounds);
+          const wide = Math.max(left.w, right.w);
+          return {
+            unit: Math.min(LARGEST, room / wide),
+            places: [
+              ...move(pair[0], (wide - left.w) / 2, 0),
+              ...move(pair[1], (wide - right.w) / 2, left.h + 0.4),
+            ],
+          };
+        }
+        return { unit: Math.max(unit, SMALLEST), places: move(places, 0, 0) };
+      }
+
+      let films = [];
+      let drawnFor = 0;
+
+      function draw(isNew) {
+        const room = $("scroll").parentElement.clientWidth - 32;
+        if (!picture || room <= 0 || (!isNew && room === drawnFor)) return;
+        if (!isNew) showViews();
+        drawnFor = room;
+        films = [];
+        const layer = $("scroll").hidden ? undefined : picture.layers[open];
+        if (layer) drawBoard(layer, room, isNew);
+        else $("board").replaceChildren();
+        if (!$("take").hidden) wear($("take"), 14);
+        paintAll();
+      }
+
+      function drawBoard(layer, room, isNew) {
+        const { unit, places } = arrange(layer.keys.map(place), room);
+        const box = bounds(places);
+        const board = $("board");
+        board.style.width = `${box.w * unit}px`;
+        board.style.height = `${box.h * unit}px`;
+        board.className = layer.keys.some(matters) ? "some" : "";
+        board.ariaLabel = describe(layer);
+        const caps = places.map((place) => drawKey(place, unit));
+        board.replaceChildren(...caps);
+
+        const first = places.find(({ key }) => matters(key));
+        if (isNew && first) $("scroll").scrollLeft = first.x * unit - room / 2;
+        places.forEach(({ key, angle, x, y }, index) => {
+          if (!key.changed || key.lit) return;
+          const canvas = wear(caps[index], unit * 0.16, angle);
+          if (!canvas) return;
+          const far = Math.hypot(x - first.x, y - first.y);
+          canvas.style.animationDelay = `${far * 35}ms`;
+          if (!isNew) canvas.style.animation = "none";
+        });
+      }
+
+      function drawKey({ key, angle, x, y }, unit) {
+        const gap = Math.max(1, unit * 0.035);
+        const w = key.w * unit - gap * 2;
+        const h = key.h * unit - gap * 2;
+        const cap = make("div", "key");
+        cap.ariaHidden = "true";
+        Object.assign(cap.style, {
+          left: `${x * unit - w / 2}px`,
+          top: `${y * unit - h / 2}px`,
+          width: `${w}px`,
+          height: `${h}px`,
+          padding: `${unit * 0.05}px`,
+          borderRadius: `${unit * 0.16}px`,
+          rotate: angle ? `${angle}rad` : "",
+        });
+        cap.style.setProperty("--at", (x * 8 + y * 4) % 100);
+        const main = make("span");
+        const large = size(key.main, w, unit * (key.sub ? 0.36 : 0.42));
+        main.textContent = key.main;
+        main.style.fontSize = `${large}px`;
+        if (!/\s/.test(key.main)) main.style.whiteSpace = "nowrap";
+        cap.append(main);
+        if (key.sub) {
+          const sub = make("small");
+          sub.textContent = key.sub;
+          sub.style.fontSize = `${size(key.sub, w, Math.min(unit * 0.21, large * 0.9))}px`;
+          sub.style.whiteSpace = "nowrap";
+          cap.append(sub);
+        }
+        cap.classList.toggle("empty", !key.main && !key.sub && !matters(key));
+        cap.classList.toggle("lit", !!key.lit);
+        cap.classList.toggle("changed", !!key.changed && !key.lit);
+        return cap;
+      }
+
+      const ruler = make("canvas").getContext?.("2d");
+      /** How wide a word is when the letters are one pixel large. */
+      function widthOf(word) {
+        if (!ruler) return word.length * 0.7;
+        ruler.font = '100px "Onest", system-ui, sans-serif';
+        return ruler.measureText(word).width / 100;
+      }
+      /** Large when it is one letter, and as large as fits when it is a word. */
+      function size(text, width, most) {
+        const words = text.split(/\s/);
+        const widest = Math.max(0.1, ...words.map(widthOf));
+        const large = words.length > 1 ? most * 0.62 : most;
+        return Math.max(6, Math.min(large, (width * 0.82) / widest));
+      }
+
+      function describe({ name, keys }) {
+        const list = (which) =>
+          keys.filter((key) => key[which]).map((key) => key.main || "nothing").join(", ");
+        return [
+          `Layer ${name}, ${keys.length} keys.`,
+          list("changed") && `Changed: ${list("changed")}.`,
+          list("lit") && `Look at: ${list("lit")}.`,
+        ].filter(Boolean).join(" ");
+      }
+
+      /* ---------- The wafer, as in Studio (light/oxide.ts) ---------- */
+
+      const TURN = 0.465;
+      const STEPS = 1023;
+      const { sin, cos, min, max, hypot, exp } = Math;
+      /** A row of colours as light, so that nothing in between turns to mud. */
+      function row(text) {
+        const stops = text.split(",").map((stop) => {
+          const [at, hex] = stop.split(" ");
+          return [
+            Number(at),
+            [0, 2, 4].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2),
+          ];
+        });
+        return Array.from({ length: STEPS + 1 }, (_, step) => {
+          const at = TURN + (step / STEPS) * (1 - TURN);
+          const next = max(1, stops.findIndex(([stop]) => stop >= at - 1e-9));
+          const [[from, a], [to, b]] = [stops[next - 1], stops[next]];
+          const mix = (at - from) / (to - from);
+          return a.map((c, i) => c + (b[i] - c) * mix);
+        });
+      }
+      const pack = ([r, g, b]) => {
+        const byte = (c) => Math.round(min(max(c, 0), 1) ** (1 / 2.2) * 255);
+        return ((255 << 24) | (byte(b) << 16) | (byte(g) << 8) | byte(r)) >>> 0;
+      };
+      // White words can lie on the deep one. The bright one is for the rest.
+      const DEEP = row(
+        ".465 050b1c,.5 0f3282,.54 1a4fb2,.58 164a86,.62 10394c,.655 0e1a20,.7 5c3a18,.75 a3541c,.8 b4405a,.84 a93b93,.88 7b45bd,.92 4548bf,.955 1a49a2,.985 0a245a,1 050b1c",
+      );
+      const BRIGHT = row(
+        ".465 050f28,.5 123f8f,.54 2f70d4,.58 639fe2,.62 a2cbe9,.66 d6e6e8,.7 f1e6c6,.75 f4b98a,.8 ee97a4,.84 e48fd8,.88 b684e2,.92 6469d8,.955 1f60bd,.985 0a2a60,1 050f28",
+      ).map((light) => light.map((c) => c ** 1.15));
+      /** The deep row, darker by what is built on the die. Ready to be put down. */
+      const TONES = 16;
+      const DONE = Array.from({ length: TONES + 1 }, (_, tone) =>
+        Uint32Array.from(DEEP, (light) => pack(light.map((c) => (c * tone) / TONES))),
+      );
+
+      let time = 40 + Math.random() * 60;
+      const tilt = { x: 0, y: 0, toX: 0, toY: 0 };
+
+      const mixed = (a, b, part) => a + (b - a) * part;
+      const part = (x) => x - Math.floor(x);
+      /** The oxide, bent again and again by itself. */
+      function filmAt(px, py) {
+        const turn = open === "code" ? picture.layers.length : open;
+        const slow = time * 0.04;
+        let x = px / 330 + turn * 0.9 + tilt.x * 0.2;
+        let y = py / 330 - turn * 0.4 + tilt.y * 0.2;
+        for (let i = 1; i < 6; i++) {
+          const was = x;
+          x += (0.78 / i) * sin(i * y * 1.25 + slow * (1.2 + i * 0.3) + i * 1.7);
+          y += (0.6 / i) * sin(i * was * 1.6 + 1.9 - slow + i * 1.7);
+        }
+        return (
+          0.46 * sin(x * 1.35 + y * 0.7) + 0.3 * cos(y * 1.9 - x * 0.6) + px / 2600 +
+          time * 0.011 + turn * 0.37 + tilt.x * 0.16 + tilt.y * 0.22
+        );
+      }
+      function hash(x, y) {
+        const [a, b] = [part(x * 123.34), part(y * 456.21)];
+        const both = a * (a + 45.32) + b * (b + 45.32);
+        return part((a + both) * (b + both));
+      }
+      /** What is built on a die: cut in two, and again. All keys have the same. */
+      function planAt(x, y, w, h, cuts) {
+        let [x0, y0, x1, y1, seed] = [0, 0, w, h, 5.31];
+        for (let i = 0; i < cuts; i++) {
+          const more = hash(seed, 9.1);
+          if (i > cuts - 4 && more > 0.84) break;
+          const at = i > 3 && more > 0.2 ? 0.5 : mixed(0.32, 0.68, hash(seed, 2.7));
+          const isWide = x1 - x0 > (y1 - y0) * (0.85 + 0.4 * more);
+          const cut = isWide ? mixed(x0, x1, at) : mixed(y0, y1, at);
+          const isSecond = (isWide ? x : y) > cut;
+          if (isWide) isSecond ? (x0 = cut) : (x1 = cut);
+          else isSecond ? (y0 = cut) : (y1 = cut);
+          seed = part(seed * 1.618 + (isSecond ? 0.371 : 0.117)) * 9.7 + 1;
+        }
+        const [hw, hh] = [(x1 - x0) / 2, (y1 - y0) / 2];
+        const [ax, ay] = [x - x0 - hw, y - y0 - hh];
+        const inside = min(hw - Math.abs(ax), hh - Math.abs(ay));
+        return { own: hash(seed, 4.4), inside, ax, ay, isWide: hw > hh };
+      }
+      /** How bright a point of the plan is, and how much thicker the oxide on it. */
+      function builtAt(x, y, w, h) {
+        const small = min(w, h);
+        const { own, inside, ax, ay, isWide } = planAt(x, y, w, h, small > 34 ? 5 : 3);
+        let tone = own < 0.3 ? 0.66 : own > 0.9 ? 1.3 : 1.06;
+        if (own < 0.3) {
+          const dot = hash(Math.floor(ax / 1.5) + own, Math.floor(ay / 1.5) + own);
+          if (dot > 0.5) tone -= 0.2;
+        } else {
+          const [long, across] = isWide ? [ax, ay] : [ay, ax];
+          if (part(long / 2) > 0.5) tone -= 0.14;
+          tone -= 0.34 * smooth(0.9, 0.3, Math.abs(across));
+        }
+        return { tone: tone * mixed(0.5, 1, smooth(0.2, 0.9, inside)), rise: (own - 0.5) * 0.06 };
+      }
+      function lightAt(x, y) {
+        const d =
+          x - innerWidth * (0.5 + tilt.x * 0.7) + (y - innerHeight * (0.5 + tilt.y * 0.7)) * 0.34;
+        return exp((-d * d) / (2 * 260 * 260));
+      }
+      /** How far a point is outside of a box with round corners. */
+      function away(x, y, w, h, r) {
+        const dx = Math.abs(x) - w + r;
+        const dy = Math.abs(y) - h + r;
+        return hypot(max(dx, 0), max(dy, 0)) + min(max(dx, dy), 0) - r;
+      }
+      const smooth = (from, to, x) => {
+        const part = min(max((x - from) / (to - from), 0), 1);
+        return part * part * (3 - 2 * part);
+      };
+
+      /** Puts the film under the words of a key or a button. */
+      function wear(element, radius, angle = 0) {
+        element.querySelector("canvas")?.remove();
+        const canvas = make("canvas");
+        const context = canvas.getContext?.("2d");
+        if (!context) return;
+        const [w, h] = [element.offsetWidth, element.offsetHeight];
+        const words = [...element.children].reduce(
+          (half, word) => ({
+            w: max(half.w, word.offsetWidth / 2),
+            h: half.h + word.offsetHeight / 2,
+          }),
+          { w: 0, h: 0 },
+        );
+        const density = min(devicePixelRatio || 1, 2);
+        canvas.width = max(1, Math.round(w * density));
+        canvas.height = max(1, Math.round(h * density));
+        element.append(canvas);
+        const image = context.createImageData(canvas.width, canvas.height);
+        const pixels = new Uint32Array(image.data.buffer);
+
+        // None of this moves, so it is worked out once.
+        const { width, height } = canvas;
+        const reach = max(min(w, h) * 1.6, 90);
+        const lie = [hash(films.length + 3.1, w) - 0.5, hash(h, films.length + 17.7) - 0.5];
+        const free = new Float32Array(width * height);
+        const tone = new Float32Array(width * height);
+        const rise = new Float32Array(width * height);
+        for (let at = 0; at < free.length; at++) {
+          const x = (((at % width) + 0.5) / width) * w;
+          const y = ((Math.floor(at / width) + 0.5) / height) * h;
+          const built = builtAt(x, y, w, h);
+          free[at] = smooth(
+            0,
+            reach,
+            away(x - w / 2, y - h / 2, words.w + 2, words.h + 2, 4),
+          );
+          // White words need 4.5 to 1, so under them it is only ever darker.
+          tone[at] = mixed(
+            1,
+            min(built.tone, mixed(1, 2, free[at])),
+            mixed(0.34, 1, free[at]),
+          );
+          rise[at] =
+            built.rise + lie[0] * 0.1 + ((x / w - 0.5) * lie[0] + (y / h - 0.5) * lie[1]) * 0.2;
+        }
+        films.push({
+          element, context, image, pixels, w, h, radius, angle, lie, free, tone, rise,
+        });
+        return canvas;
+      }
+
+      /** The film is smooth, so a few points of it are enough for one piece. */
+      const GRID = 8;
+      function paint({
+        element, context, image, pixels, w, h, radius, angle, lie, free, tone, rise,
+      }) {
+        const { width, height } = image;
+        const box = element.getBoundingClientRect();
+        const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        const [s, c] = [sin(angle), cos(angle)];
+        const light = lightAt(middle.x, middle.y);
+        const thick = [];
+        for (let row = 0; row <= GRID; row++) {
+          for (let column = 0; column <= GRID; column++) {
+            const x = (column / GRID - 0.5) * w;
+            const y = (row / GRID - 0.5) * h;
+            // One film for all, so neighbours show two pieces of one picture.
+            thick.push(filmAt(middle.x + x * c - y * s, middle.y + x * s + y * c));
+          }
+        }
+        const leaning = (tilt.x * lie[0] + tilt.y * lie[1]) * 0.5;
+        const rim = (x, y) => away(x, y, w / 2, h / 2, radius);
+        for (let row = 0; row < height; row++) {
+          const gy = (row / height) * GRID;
+          const top = Math.floor(gy);
+          const v = gy - top;
+          const y = ((row + 0.5) / height - 0.5) * h;
+          for (let column = 0; column < width; column++) {
+            const gx = (column / width) * GRID;
+            const left = Math.floor(gx);
+            const u = gx - left;
+            const x = ((column + 0.5) / width - 0.5) * w;
+            const i = top * (GRID + 1) + left;
+            const j = i + GRID + 1;
+            const at = row * width + column;
+            const t =
+              leaning + rise[at] +
+              (thick[i] * (1 - u) + thick[i + 1] * u) * (1 - v) +
+              (thick[j] * (1 - u) + thick[j + 1] * u) * v;
+            const step = Math.round(part((t - TURN) / (1 - TURN)) * STEPS);
+            const inside = -rim(x, y);
+            // Most of it is only the deep row.
+            if (inside > 1.6 && free[at] < 0.12) {
+              pixels[at] = DONE[Math.round(min(tone[at], 1) * TONES)][step];
+              continue;
+            }
+            const [deep, bright] = [DEEP[step], BRIGHT[step]];
+            const open = free[at] * free[at];
+            // A piece is flat and its side is thin. What faces the light catches it.
+            const line = smooth(1.6, 0.7, inside);
+            let lit = 0;
+            if (line) {
+              const nx = rim(x + 0.75, y) - rim(x - 0.75, y);
+              const ny = rim(x, y + 0.75) - rim(x, y - 0.75);
+              const long = max(hypot(nx, ny), 1e-3) * hypot(0.35, 1);
+              lit = smooth(-0.35, 1, -((nx * c - ny * s) * 0.35 + (nx * s + ny * c)) / long);
+            }
+            const side = line * lit * (0.34 + 0.3 * light);
+            pixels[at] = pack(
+              [1, 0.84, 0.62].map((warm, k) => {
+                const film =
+                  (deep[k] * (1 - open) + bright[k] * (0.84 + light * 0.4) * open) * tone[at];
+                const flat = (film + warm * light * 0.02 * free[at]) * (1 - line * 0.45 * (1 - lit));
+                return flat + ([1, 0.88, 0.72][k] - flat) * side;
+              }),
+            );
+          }
+        }
+        context.putImageData(image, 0, 0);
+      }
+
+      /* It stands still, and only flows and tilts while the pointer is here. A
+         chat can hold many of these boards. */
+      const still = matchMedia("(prefers-reduced-motion: reduce)");
+      let last = 0;
+      let isOver = false;
+      let frame = 0;
+      const paintAll = () => films.forEach(paint);
+      function step(now) {
+        cancelAnimationFrame(frame);
+        const isMoving = hypot(tilt.toX - tilt.x, tilt.toY - tilt.y) > 0.005;
+        if (still.matches || !films.length || (!isOver && !isMoving)) return;
+        frame = requestAnimationFrame(step);
+        // Thirty pictures a second are enough for something this slow.
+        if (now - last < 30) return;
+        const passed = min(now - last, 60) / 1000;
+        last = now;
+        time += passed;
+        const pull = 1 - exp(-passed / 0.25);
+        tilt.x += (tilt.toX - tilt.x) * pull;
+        tilt.y += (tilt.toY - tilt.y) * pull;
+        paintAll();
+      }
+      const area = document.querySelector("main");
+      area.onpointermove = ({ clientX, clientY, pointerType }) => {
+        if (pointerType === "touch") return;
+        tilt.toX = (clientX / innerWidth - 0.5) * 0.6;
+        tilt.toY = (clientY / innerHeight - 0.5) * 0.6;
+        if (isOver) return;
+        isOver = true;
+        last = performance.now();
+        step(last);
+      };
+      area.onpointerleave = () => {
+        isOver = false;
+        tilt.toX = tilt.toY = 0;
+      };
+
+      /* ---------- The chat around it ---------- */
+
+      const waiting = new Map();
+      let count = 0;
+      const post = (message) => parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
+      function ask(method, params) {
+        const id = ++count;
+        post({ id, method, params });
+        return new Promise((resolve, reject) => waiting.set(id, { resolve, reject }));
+      }
+
+      addEventListener("message", ({ source, data }) => {
+        if (source !== parent || data?.jsonrpc !== "2.0") return;
+        const { id, method, params, result, error } = data;
+        if (!method) {
+          const { resolve, reject } = waiting.get(id) ?? {};
+          waiting.delete(id);
+          return error ? reject?.(error) : resolve?.(result);
+        }
+        if (method === "ui/notifications/tool-result") show(params);
+        else if (method === "ui/notifications/tool-input-partial") preview(params?.arguments, true);
+        else if (method === "ui/notifications/tool-input") preview(params?.arguments, false);
+        else if (method === "ui/notifications/tool-cancelled") {
+          if (!picture) $("say").textContent = "Stopped.";
+        } else if (method === "ui/notifications/host-context-changed") adapt(params);
+        if (id === undefined) return;
+        const isKnown = method === "ping" || method === "ui/resource-teardown";
+        post(isKnown ? { id, result: {} } : { id, error: { code: -32601, message: "Unknown" } });
+      });
+
+      function adapt({ theme, styles, safeAreaInsets: safe } = {}) {
+        if (theme) root.style.colorScheme = theme;
+        for (const [name, value] of Object.entries(styles?.variables ?? {})) {
+          if (name.startsWith("--color-text-") && value) root.style.setProperty(name, value);
+        }
+        if (safe) {
+          document.body.style.padding = ["top", "right", "bottom", "left"]
+            .map((side) => `${safe[side] || 0}px`)
+            .join(" ");
+        }
+      }
+
+      /** Some versions of ChatGPT keep this part of the answer to themselves. */
+      function hidden() {
+        const meta = window.openai?.toolResponseMetadata;
+        return meta?.mcp_tool_result?._meta ?? meta?.call_tool_result?._meta ?? meta;
+      }
+
+      let sent = "";
+      function resized() {
+        draw(false);
+        const height = Math.ceil(document.body.getBoundingClientRect().height);
+        const now = `${innerWidth} ${height}`;
+        if (now === sent) return;
+        sent = now;
+        post({
+          method: "ui/notifications/size-changed",
+          params: { width: innerWidth, height },
+        });
+      }
+
+      const host = await ask("ui/initialize", {
+        protocolVersion: "2026-01-26",
+        appInfo: { name: "wafer-studio-board", title: "Wafer Studio", version: "1" },
+        appCapabilities: { availableDisplayModes: ["inline"] },
+      });
+      adapt(host?.hostContext);
+      post({ method: "ui/notifications/initialized", params: {} });
+      new ResizeObserver(resized).observe(document.body);
+
+      setTimeout(() => {
+        if (picture || $("say").textContent || !$("code").hidden) return;
+        const early = window.openai?.toolOutput;
+        if (early) show({ structuredContent: early });
+        else $("say").textContent = "Reading the keyboard…";
+      }, 600);
+    </script>
+  </body>
+</html>

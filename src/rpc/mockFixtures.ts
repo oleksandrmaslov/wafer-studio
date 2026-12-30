@@ -270,7 +270,8 @@ function assertBindings(name: string, bindings: BehaviorBinding[]) {
 }
 
 function createBehaviors(): GetBehaviorDetailsResponse[] {
-  const noParameters = [{ param1: [], param2: [] }];
+  /** What ZMK sends for a behavior that takes no value: nothing. */
+  const noParameters: GetBehaviorDetailsResponse["metadata"] = [];
   const keyUsage = {
     name: "Key or consumer usage",
     hidUsage: { keyboardMax: 0xe7, consumerMax: 0x029f },
@@ -346,7 +347,7 @@ function createBehaviors(): GetBehaviorDetailsResponse[] {
             { name: "Select Profile", constant: 3 },
             { name: "Disconnect Profile", constant: 5 },
           ],
-          param2: [{ name: "Profile", range: { min: 0, max: 4 } }],
+          param2: [{ name: "Profile", range: { min: 0, max: 5 } }],
         },
       ],
     },
@@ -492,6 +493,215 @@ function createBehaviors(): GetBehaviorDetailsResponse[] {
       metadata: noParameters,
     },
   ];
+}
+
+/**
+ * The real WAFER: 36 keys, positions from `wafer_layout.dtsi` in the firmware
+ * repository, and a keymap close to the one it ships with. This is the demo.
+ */
+const WAFER_KEYS =
+  "0 176 -15|126 43 -5|252 0 0|355 17 0|458 33 0|947 33 0|1050 17 0|1153 0 0|1279 43 5|1405 176 15|27 275 -15|135 146 -5|252 103 0|355 120 0|458 136 0|947 136 0|1050 120 0|1153 103 0|1270 146 5|1378 275 15|53 375 -15|144 248 -5|252 206 0|355 222 0|458 239 0|947 239 0|1050 222 0|1153 206 0|1261 248 5|1352 375 15|367 364 0|485 376 12|599 411 25|806 411 -25|920 376 -12|1038 364 0";
+
+const parseKeys = (text: string): PhysicalLayout["keys"] =>
+  text.split("|").map((entry) => {
+    const [x, y, degrees] = entry.split(" ").map(Number);
+    return {
+      width: 100,
+      height: 100,
+      x,
+      y,
+      r: degrees * 100,
+      rx: x + 50,
+      ry: y + 50,
+    };
+  });
+
+const shifted = (usage: number) => 0x02000000 + keyboard(usage);
+
+function createWaferLayers(): { name: string; bindings: BehaviorBinding[] }[] {
+  const ids = WAFER_BEHAVIOR_IDS;
+  const key = (usage: number) => keyPress(keyboard(usage));
+  const row = (text: string) =>
+    Array.from(text, (letter) => {
+      const index = "abcdefghijklmnopqrstuvwxyz".indexOf(letter);
+      if (index >= 0) return key(4 + index);
+      return key({ ";": 0x33, ",": 0x36, ".": 0x37, "/": 0x38 }[letter] ?? 0);
+    });
+  const open = (count: number) => Array.from({ length: count }, transparent);
+  const digits = Array.from({ length: 10 }, (_, index) => 0x1e + index);
+
+  return [
+    {
+      name: "Base",
+      bindings: [
+        ...row("qwertyuiop"),
+        ...row("asdfghjkl;"),
+        ...row("zxcvbnm,./"),
+        key(0xe3),
+        binding(ids.layerTap, 1, keyboard(0x2b)),
+        key(0x2c),
+        binding(ids.modTap, keyboard(0xe1), keyboard(0x28)),
+        binding(ids.layerTap, 2, keyboard(0x2a)),
+        key(0xe6),
+      ],
+    },
+    {
+      name: "Number",
+      bindings: [
+        ...digits.map(key),
+        ...[0, 1, 2, 3, 4].map((profile) => binding(ids.bluetooth, 3, profile)),
+        key(0x50),
+        key(0x51),
+        key(0x52),
+        key(0x4f),
+        transparent(),
+        key(0x29),
+        ...open(4),
+        key(0x4a),
+        key(0x4e),
+        key(0x4b),
+        key(0x4d),
+        transparent(),
+        ...open(5),
+        binding(ids.toggleLayer, 3),
+      ],
+    },
+    {
+      name: "Symbol",
+      bindings: [
+        ...digits.map((usage) => keyPress(shifted(usage))),
+        ...open(5),
+        ...[0x2d, 0x2e, 0x2f, 0x30, 0x31].map(key),
+        ...open(5),
+        ...[0x2d, 0x2e, 0x2f, 0x30, 0x31].map((usage) =>
+          keyPress(shifted(usage)),
+        ),
+        ...open(6),
+      ],
+    },
+    {
+      name: "Media",
+      bindings: [
+        binding(ids.studioUnlock),
+        ...open(6),
+        keyPress(consumer(0xe2)),
+        keyPress(consumer(0xcd)),
+        transparent(),
+        keyPress(consumer(0x70)),
+        keyPress(consumer(0x6f)),
+        ...open(4),
+        keyPress(consumer(0xb6)),
+        keyPress(consumer(0xea)),
+        keyPress(consumer(0xe9)),
+        keyPress(consumer(0xb5)),
+        ...open(15),
+        binding(ids.toggleLayer, 3),
+      ],
+    },
+  ];
+}
+
+export function createWaferFixture(): MockDeviceFixture {
+  const ids = WAFER_BEHAVIOR_IDS;
+  const without: number[] = [
+    ids.rgbUnderglow,
+    ids.backlight,
+    ids.externalPower,
+    ids.mouseMove,
+    ids.mouseScroll,
+  ];
+  return {
+    label: "Wafer Studio Demo",
+    deviceInfo: {
+      name: "WAFER",
+      serialNumber: new Uint8Array([0x57, 0x46, 0x52, 0x33, 0x36]),
+    },
+    behaviors: createBehaviors().filter(({ id }) => !without.includes(id)),
+    physicalLayouts: [{ name: "Wafer Layout", keys: parseKeys(WAFER_KEYS) }],
+    activePhysicalLayoutIndex: 0,
+    keymap: {
+      layers: createWaferLayers().map(({ name, bindings }, id) => {
+        if (bindings.length !== 36) {
+          throw new Error(`WAFER layer ${name} has ${bindings.length} keys`);
+        }
+        return { id, name, bindings };
+      }),
+      availableLayers: 4,
+      maxLayerNameLength: 16,
+    },
+  };
+}
+
+/** A plain 60 % board: row-staggered, 61 keys, two layers. For testing. */
+export function createSixtyFixture(): MockDeviceFixture {
+  const ids = WAFER_BEHAVIOR_IDS;
+  const rows: [number[], number[]][] = [
+    [
+      [...Array(13).fill(100), 200],
+      [
+        0x29, 0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x2d,
+        0x2e, 0x2a,
+      ],
+    ],
+    [
+      [150, ...Array(12).fill(100), 150],
+      [
+        0x2b, 0x14, 0x1a, 0x08, 0x15, 0x17, 0x1c, 0x18, 0x0c, 0x12, 0x13, 0x2f,
+        0x30, 0x31,
+      ],
+    ],
+    [
+      [175, ...Array(11).fill(100), 225],
+      [
+        0x39, 0x04, 0x16, 0x07, 0x09, 0x0a, 0x0b, 0x0d, 0x0e, 0x0f, 0x33, 0x34,
+        0x28,
+      ],
+    ],
+    [
+      [225, ...Array(10).fill(100), 275],
+      [0xe1, 0x1d, 0x1b, 0x06, 0x19, 0x05, 0x11, 0x10, 0x36, 0x37, 0x38, 0xe5],
+    ],
+    [
+      [125, 125, 125, 625, 125, 125, 125, 125],
+      [0xe0, 0xe3, 0xe2, 0x2c, 0xe6, 0xe7, 0, 0xe4],
+    ],
+  ];
+  const keys: PhysicalLayout["keys"] = [];
+  const base: BehaviorBinding[] = [];
+  rows.forEach(([widths, usages], y) => {
+    let x = 0;
+    widths.forEach((width, index) => {
+      keys.push({ width, height: 100, x, y: y * 100, r: 0, rx: 0, ry: 0 });
+      x += width;
+      base.push(
+        usages[index] === 0
+          ? binding(ids.momentaryLayer, 1)
+          : keyPress(keyboard(usages[index])),
+      );
+    });
+  });
+  const upper = base.map(transparent);
+  for (let index = 1; index < 13; index += 1) {
+    upper[index] = keyPress(keyboard(0x39 + index));
+  }
+  return {
+    label: "Sixty Demo",
+    deviceInfo: {
+      name: "Sixty",
+      serialNumber: new Uint8Array([0x36, 0x30]),
+    },
+    behaviors: createBehaviors(),
+    physicalLayouts: [{ name: "ANSI", keys }],
+    activePhysicalLayoutIndex: 0,
+    keymap: {
+      layers: [
+        { id: 0, name: "Base", bindings: base },
+        { id: 1, name: "Fn", bindings: upper },
+      ],
+      availableLayers: 6,
+      maxLayerNameLength: 16,
+    },
+  };
 }
 
 export function createWaferMockFixture(): MockDeviceFixture {

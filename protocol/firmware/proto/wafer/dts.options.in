@@ -1,0 +1,3 @@
+wafer.dts.About.documents max_count:3
+wafer.dts.Document.name max_size:48
+wafer.dts.Piece.data max_size:@CONFIG_ZMK_WAFER_PROTOCOL_PIECE_SIZE@

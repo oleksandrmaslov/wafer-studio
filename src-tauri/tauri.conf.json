@@ -65,16 +65,16 @@
       ],
       "csp": {
         "default-src": "'self' customprotocol: asset:",
-        "connect-src": "ipc: http://ipc.localhost"
+        "connect-src": "'self' data: ipc: http://ipc.localhost http://127.0.0.1:* https: http://localhost:*"
       }
     },
     "windows": [
       {
         "fullscreen": false,
-        "height": 600,
+        "height": 760,
         "resizable": true,
         "title": "Wafer Studio",
-        "width": 800
+        "width": 1200
       }
     ]
   }

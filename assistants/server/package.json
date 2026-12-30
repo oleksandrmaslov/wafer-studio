@@ -1,0 +1,36 @@
+{
+  "name": "wafer-studio-mcp",
+  "version": "0.1.0",
+  "description": "Lets a chatbot work with the keyboard that is open in Wafer Studio",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "zmk",
+    "keyboard",
+    "keymap"
+  ],
+  "license": "Apache-2.0",
+  "author": "Oleksandr Maslov",
+  "homepage": "https://oleksandrmaslov.github.io/wafer-studio/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oleksandrmaslov/wafer-studio.git",
+    "directory": "assistants/server"
+  },
+  "type": "module",
+  "bin": {
+    "wafer-studio-mcp": "index.mjs"
+  },
+  "files": [
+    "*.mjs",
+    "board.html",
+    "tools.json",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "prepack": "node ../build.mjs tools"
+  }
+}

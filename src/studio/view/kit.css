@@ -1,0 +1,326 @@
+/* Copyright 2026 Oleksandr Maslov. SPDX-License-Identifier: Apache-2.0 */
+
+/*
+ * Studio's controls, after Lab UI.
+ *
+ * Colours, sizes, corners and shadows are the published values of Lab UI by
+ * Labpics (https://github.com/Labpics-Team/labui, MIT; Figma file CC BY 4.0).
+ * The font is ours, and so is the accent: Lab UI's blue is replaced by the film,
+ * the living gradient of the WAFER dongle (see ../light/engine.ts). It has one
+ * meaning: this is what you are working on, and what is still to be saved.
+ *   film, whole   chosen
+ *   film, edge    changed and not saved yet
+ *   melt          your real keyboard is doing this
+ */
+.v-lab {
+  color: var(--label);
+  font: 500 14px / 20px var(--font);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.v-lab :is(button, input) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.v-lab :is(h3, h4, p, ol) {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  list-style: none;
+}
+.v-lab button:not(:disabled) {
+  cursor: pointer;
+}
+.v-lab :is(button, input, label):focus-visible {
+  outline: 2px solid var(--label);
+  outline-offset: 2px;
+}
+.v-lab input {
+  user-select: text;
+}
+.v-lab ::selection {
+  background: color-mix(in srgb, #cf70e0 34%, transparent);
+}
+.v-lab svg {
+  flex: none;
+  stroke-width: 1.8;
+}
+.v-lab .hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Button ---------------------------------------------------------------- */
+.v-lab .button {
+  position: relative;
+  display: inline-flex;
+  height: 36px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border-radius: var(--round);
+  white-space: nowrap;
+  transition:
+    background-color 120ms,
+    color 120ms,
+    scale var(--spring-key-ms, 240ms) var(--spring-key, ease-out);
+}
+.v-lab .button[data-size="m"] {
+  height: 48px;
+  border-radius: var(--r-l);
+  font-size: 16px;
+  line-height: 24px;
+}
+.v-lab .button[data-square] {
+  width: 36px;
+  padding: 0;
+}
+.v-lab .button[data-kind="fill"] {
+  background: var(--inverted);
+  background-image: linear-gradient(rgb(255 255 255 / 0.14), transparent);
+  box-shadow: inset 0 -1px 1px rgb(16 16 18 / 0.12);
+  color: var(--on-inverted);
+}
+.v-lab .button[data-kind="fill"]:hover {
+  background-image: linear-gradient(
+    rgb(255 255 255 / 0.26),
+    rgb(255 255 255 / 0.1)
+  );
+}
+.v-lab .button[data-kind="tinted"] {
+  background: var(--fill-3);
+}
+.v-lab .button[data-kind="tinted"]:hover {
+  background: var(--fill-1);
+}
+.v-lab .button[data-kind="ghost"]:hover {
+  background: var(--fill-4);
+}
+.v-lab .button:active:not(:disabled) {
+  scale: 0.95;
+  transition-duration: 60ms;
+}
+.v-lab .button:disabled {
+  background: none;
+  box-shadow: none;
+  color: var(--label-3);
+}
+.v-lab .button[data-kind="fill"]:disabled {
+  background: var(--fill-4);
+}
+
+/* ---- Kbd ------------------------------------------------------------------- */
+.v-lab kbd {
+  position: relative;
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: linear-gradient(var(--fill-3), transparent);
+  box-shadow: 0 2px 0 var(--fill-4);
+  color: var(--label-2);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  place-items: center;
+}
+.v-lab .button[data-kind="fill"] kbd {
+  border-color: color-mix(in srgb, var(--on-inverted) 24%, transparent);
+  background: color-mix(in srgb, var(--on-inverted) 12%, transparent);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--on-inverted) 12%, transparent);
+  color: inherit;
+}
+
+/* ---- Input ----------------------------------------------------------------- */
+.v-lab .input {
+  display: flex;
+  height: 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: var(--round);
+  background: var(--fill-4);
+  color: var(--label-2);
+  cursor: text;
+  transition: background-color 120ms;
+}
+.v-lab .input:hover {
+  background: var(--fill-3);
+}
+.v-lab .input input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  appearance: none;
+  outline: 0;
+  color: var(--label);
+}
+.v-lab .input input::placeholder {
+  color: var(--label-2);
+  opacity: 1;
+}
+.v-lab .input input::-webkit-search-cancel-button {
+  display: none;
+}
+.v-lab .input:focus-within {
+  background: var(--surface);
+  color: var(--label);
+  outline: 2px solid var(--label);
+}
+
+/* ---- Film ------------------------------------------------------------------ */
+.v-lab .film {
+  position: absolute;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--film-still);
+  inset: 0;
+  pointer-events: none;
+}
+.v-lab .film > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Only the edge of it. */
+.v-lab .film[data-edge] {
+  background: var(--film-edge);
+  padding: var(--edge-width, 2px);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.v-lab .film[data-edge] > canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---- The piece under what is chosen, one per group ---------------------------- */
+.v-lab .has-pill,
+.v-lab .scroll {
+  position: relative;
+  isolation: isolate;
+}
+.v-lab .pill {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  background: var(--control);
+  box-shadow: var(--shadow-xs);
+  isolation: isolate;
+  pointer-events: none;
+}
+.v-lab .pill[data-accent] {
+  background: none;
+  box-shadow: none;
+}
+.v-lab .pill[hidden] {
+  display: none;
+}
+.v-lab .pill ~ * {
+  position: relative;
+}
+
+/* ---- Chip ------------------------------------------------------------------- */
+.v-lab .chip {
+  height: 28px;
+  flex: none;
+  padding: 0 9px;
+  border-radius: var(--round);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 13px;
+  transition: background-color 120ms;
+}
+.v-lab .chip:hover {
+  background: var(--fill-4);
+}
+.v-lab .chip[aria-pressed="true"] {
+  background: var(--inverted);
+  box-shadow: none;
+  color: var(--on-inverted);
+}
+
+/* ---- Menu and tip: the only two things that lie over others, so only they are glass */
+.v-lab .menu {
+  position: fixed;
+  width: 248px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  backdrop-filter: blur(32px) saturate(1.8);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  box-shadow: var(--shadow-l);
+  color: var(--label);
+  inset: auto;
+  transition:
+    opacity 100ms var(--out),
+    scale var(--spring-sheet-ms, 240ms) var(--spring-sheet, var(--out));
+}
+@starting-style {
+  .v-lab .menu {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+.v-lab .menu > button {
+  display: flex;
+  width: 100%;
+  height: 36px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border-radius: var(--r-s);
+  outline: 0;
+  text-align: left;
+}
+.v-lab .menu > button:focus {
+  background: var(--fill-3);
+}
+.v-lab .menu > button:disabled {
+  color: var(--label-3);
+}
+.v-lab .menu > [data-danger] {
+  color: var(--danger);
+}
+.v-lab .menu span {
+  flex: 1;
+}
+.v-lab .tip {
+  position: fixed;
+  z-index: 60;
+  max-width: 260px;
+  padding: 6px 10px;
+  border-radius: var(--r-s);
+  background: var(--inverted);
+  color: var(--on-inverted);
+  font-size: 13px;
+  line-height: 18px;
+  animation: lab-tip 160ms var(--out);
+  pointer-events: none;
+  text-wrap: pretty;
+}
+@keyframes lab-tip {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}

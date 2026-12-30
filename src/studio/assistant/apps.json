@@ -1,0 +1,235 @@
+[
+  {
+    "id": "chatgpt-desktop",
+    "name": "ChatGPT desktop",
+    "kind": "form",
+    "steps": [
+      "Open Settings > MCP servers and select Add server.",
+      "Name it wafer-studio and choose STDIO.",
+      "Paste this as the command.",
+      "Save, then select Restart."
+    ],
+    "code": "node {path}",
+    "file": "wafer-studio-plugin.zip",
+    "source": "https://learn.chatgpt.com/docs/extend/mcp"
+  },
+  {
+    "id": "claude-desktop",
+    "name": "Claude Desktop",
+    "kind": "file",
+    "steps": [
+      "Download the file.",
+      "In Claude, open Settings > Extensions.",
+      "Drag the file onto the page.",
+      "Select Install and confirm."
+    ],
+    "file": "wafer-studio.mcpb",
+    "source": "https://claude.com/docs/connectors/custom/add-unlisted"
+  },
+  {
+    "id": "chatgpt-web",
+    "name": "ChatGPT on the web",
+    "kind": "address",
+    "steps": [
+      "Open chatgpt.com/plugins, select the plus button, then Add custom MCP server.",
+      "Paste the address as Server URL and choose No authentication.",
+      "Confirm the warning and select Create as a plugin.",
+      "Install the plugin."
+    ],
+    "source": "https://developers.openai.com/api/docs/guides/custom-mcp-server"
+  },
+  {
+    "id": "claude-web",
+    "name": "Claude on the web and on the phone",
+    "kind": "address",
+    "steps": [
+      "Open claude.ai/customize/connectors in a browser.",
+      "Select Add custom connector and paste the address.",
+      "If it asks how people sign in, choose No sign-in.",
+      "Select Add."
+    ],
+    "source": "https://claude.com/docs/connectors/custom/add-unlisted"
+  },
+  {
+    "id": "claude-code",
+    "name": "Claude Code",
+    "kind": "command",
+    "steps": ["Run this in a terminal.", "Start a new session."],
+    "code": "claude mcp add --scope user wafer-studio -- node {path}",
+    "file": "wafer-studio-plugin.zip",
+    "source": "https://code.claude.com/docs/en/mcp-quickstart"
+  },
+  {
+    "id": "codex",
+    "name": "Codex CLI",
+    "kind": "command",
+    "steps": ["Run this in a terminal.", "Start a new session."],
+    "code": "codex mcp add wafer-studio -- node {path}",
+    "file": "wafer-studio-plugin.zip",
+    "source": "https://learn.chatgpt.com/docs/extend/mcp"
+  },
+  {
+    "id": "vscode",
+    "name": "VS Code with Copilot",
+    "kind": "config",
+    "steps": [
+      "Open the Command Palette and run MCP: Open User Configuration.",
+      "Add this and save.",
+      "Start the server and confirm that you trust it."
+    ],
+    "code": "{\n  \"servers\": {\n    \"wafer-studio\": {\n      \"type\": \"stdio\",\n      \"command\": \"node\",\n      \"args\": [\n        \"{path}\"\n      ]\n    }\n  }\n}",
+    "file": "wafer-studio-plugin.zip",
+    "source": "https://code.visualstudio.com/docs/copilot/customization/mcp-servers"
+  },
+  {
+    "id": "grok-build",
+    "name": "Grok Build (was Cursor)",
+    "kind": "config",
+    "steps": [
+      "Open the file ~/.cursor/mcp.json, or make it.",
+      "Add this and save.",
+      "The server is under Customize in the sidebar."
+    ],
+    "code": "{\n  \"mcpServers\": {\n    \"wafer-studio\": {\n      \"type\": \"stdio\",\n      \"command\": \"node\",\n      \"args\": [\n        \"{path}\"\n      ]\n    }\n  }\n}",
+    "file": "wafer-studio-plugin.zip",
+    "source": "https://docs.grok.com/build/agents-window/mcp"
+  },
+  {
+    "id": "antigravity",
+    "name": "Antigravity",
+    "kind": "command",
+    "steps": [
+      "Run this in a terminal. The app and the CLI use the same file.",
+      "In the app it is under Plugins > Installed > MCP Servers."
+    ],
+    "code": "agy mcp add wafer-studio -- node {path}",
+    "file": "wafer-studio-plugin.zip",
+    "source": "https://antigravity.google/docs/cli/mcp"
+  },
+  {
+    "id": "gemini-cli",
+    "name": "Gemini CLI",
+    "kind": "command",
+    "steps": [
+      "Google keeps it for paid API keys and companies. Everybody else has Antigravity.",
+      "Run this in a terminal.",
+      "Start a new session."
+    ],
+    "code": "gemini mcp add --scope user wafer-studio node {path}",
+    "file": "wafer-studio-plugin.zip",
+    "source": "https://geminicli.com/docs/tools/mcp-server"
+  },
+  {
+    "id": "lm-studio",
+    "name": "LM Studio",
+    "kind": "config",
+    "steps": [
+      "Open the Program tab in the sidebar on the right.",
+      "Select Install > Edit mcp.json.",
+      "Add this and save."
+    ],
+    "code": "{\n  \"mcpServers\": {\n    \"wafer-studio\": {\n      \"command\": \"node\",\n      \"args\": [\n        \"{path}\"\n      ]\n    }\n  }\n}",
+    "file": "wafer-studio-plugin.zip",
+    "source": "https://lmstudio.ai/docs/app/mcp"
+  },
+  {
+    "id": "goose",
+    "name": "goose",
+    "kind": "form",
+    "steps": [
+      "Open Extensions in the sidebar and select Add custom extension.",
+      "Choose Standard IO and name it wafer-studio.",
+      "Paste this as the command.",
+      "Select Add."
+    ],
+    "code": "node {path}",
+    "file": "wafer-studio-plugin.zip",
+    "source": "https://goose-docs.ai/docs/getting-started/using-extensions"
+  },
+  {
+    "id": "zed",
+    "name": "Zed",
+    "kind": "config",
+    "steps": [
+      "Run zed: open settings file.",
+      "Add this and save.",
+      "Under Settings > AI > MCP Servers the dot turns green."
+    ],
+    "code": "{\n  \"context_servers\": {\n    \"wafer-studio\": {\n      \"command\": \"node\",\n      \"args\": [\n        \"{path}\"\n      ]\n    }\n  }\n}",
+    "file": "wafer-studio-plugin.zip",
+    "source": "https://zed.dev/docs/ai/mcp"
+  },
+  {
+    "id": "jan",
+    "name": "Jan",
+    "kind": "form",
+    "steps": [
+      "Open Settings > MCP Servers and select + Add MCP Server.",
+      "Choose STDIO. The first word goes into Command, the rest into Args.",
+      "Switch it on."
+    ],
+    "code": "node {path}",
+    "file": "wafer-studio-plugin.zip",
+    "source": "https://docs.jan.ai/desktop/integrations/mcp-servers"
+  },
+  {
+    "id": "devin-desktop",
+    "name": "Devin Desktop (was Windsurf)",
+    "kind": "config",
+    "steps": [
+      "Open the file ~/.config/devin/mcp_config.json, or make it.",
+      "Add this and save.",
+      "The server is under Customize > MCPs."
+    ],
+    "code": "{\n  \"mcpServers\": {\n    \"wafer-studio\": {\n      \"command\": \"node\",\n      \"args\": [\n        \"{path}\"\n      ]\n    }\n  }\n}",
+    "file": "wafer-studio-plugin.zip",
+    "source": "https://docs.devin.ai/desktop/cascade/mcp"
+  },
+  {
+    "id": "le-chat",
+    "name": "Mistral Vibe (Le Chat)",
+    "kind": "address",
+    "steps": [
+      "Open Connectors and select + Add Connector.",
+      "Choose the tab Custom MCP Connector.",
+      "Name it waferstudio and paste the address as the server URL.",
+      "Select Connect."
+    ],
+    "source": "https://docs.mistral.ai/vibe/work/connectors/mcp-connectors"
+  },
+  {
+    "id": "perplexity",
+    "name": "Perplexity",
+    "kind": "address",
+    "steps": [
+      "Open Plugins in the sidebar, then Add custom > Add MCP connector > Remote.",
+      "Name it and paste the address as MCP server URL.",
+      "Under Advanced, set Authentication to None.",
+      "Tick the box and select Add as plugin."
+    ],
+    "source": "https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors"
+  },
+  {
+    "id": "grok-web",
+    "name": "Grok on the web",
+    "kind": "address",
+    "steps": [
+      "Open grok.com/connectors.",
+      "Select New Connector, then Custom.",
+      "Paste the address."
+    ],
+    "source": "https://docs.grok.com/grok/connectors"
+  },
+  {
+    "id": "open-webui",
+    "name": "Open WebUI",
+    "kind": "address",
+    "steps": [
+      "An administrator opens Admin Settings > Integrations and selects + (Add Server).",
+      "Set Type to MCP (Streamable HTTP).",
+      "Paste the address as Server URL and set Auth to None.",
+      "Select Save."
+    ],
+    "source": "https://docs.openwebui.com/features/extensibility/mcp"
+  }
+]

@@ -1,0 +1,5 @@
+# Built by build.mjs. The tools come from src/studio/assistant/tools.json.
+dist/
+server/tools.json
+.wrangler/
+.dev.vars

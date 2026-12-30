@@ -15,11 +15,7 @@ export const LicenseNoticeModal = ({
   const ref = useModalRef(open, true);
 
   return (
-    <GenericModal
-      ref={ref}
-      className="min-w-min w-[60vw]"
-      onClose={onClose}
-    >
+    <GenericModal ref={ref} className="min-w-min w-[60vw]" onClose={onClose}>
       <div>
         <div className="flex justify-between items-start">
           <p className="mr-2">

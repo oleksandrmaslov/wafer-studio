@@ -1,16 +1,17 @@
-import { MutableRefObject, useEffect, useRef } from "react";
+import { MutableRefObject, useCallback, useEffect, useRef } from "react";
 
 export function useModalRef(
   open: boolean,
   closeOnOutsideClick?: boolean,
-  allowCancel?: boolean
+  allowCancel?: boolean,
 ): MutableRefObject<HTMLDialogElement | null> {
   const ref = useRef<HTMLDialogElement | null>(null);
 
-  let reopen = async () => {
+  // The same one every time, or it could not be taken off again.
+  const reopen = useCallback(() => {
     // We do this in a timeout so it runs after the modal has actually closed.
     setTimeout(() => ref.current?.showModal());
-  };
+  }, []);
 
   useEffect(() => {
     if (open) {
@@ -46,7 +47,7 @@ export function useModalRef(
       ref.current?.close();
       ref.current?.removeEventListener("cancel", reopen);
     }
-  }, [open, closeOnOutsideClick]);
+  }, [allowCancel, closeOnOutsideClick, open, reopen]);
 
   return ref;
 }

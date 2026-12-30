@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="%BASE_URL%favicon.ico" sizes="16x16 32x32 48x48" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Back to Wafer Studio</title>
+  </head>
+  <body style="font: 16px system-ui; margin: 40px">
+    <p>You can close this window and go back to Studio.</p>
+    <!-- Hands the one-time code to the window of Studio that asked for it. The
+         secret that makes it worth something never leaves that window. -->
+    <script>
+      const code = new URLSearchParams(location.search).get("code");
+      history.replaceState(null, "", location.pathname);
+      new BroadcastChannel("wafer-signin").postMessage({ code });
+      setTimeout(() => window.close(), 300);
+    </script>
+  </body>
+</html>

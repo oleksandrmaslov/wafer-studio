@@ -1,0 +1,6 @@
+name: wafer-simulator
+build:
+  cmake: .
+  kconfig: Kconfig
+  settings:
+    dts_root: .

@@ -8,6 +8,13 @@
     "dev": "npm run generate-data && vite",
     "build": "npm run generate-data && tsc && vite build",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "format": "prettier --check .",
+    "types": "npm run generate-data && tsc && tsc -p e2e",
+    "test": "vitest run && node --test --test-concurrency=1 assistants/test/*.test.mjs",
+    "e2e": "playwright test --project=chrome",
+    "e2e:zmk": "playwright test --project=zmk",
+    "look": "npx --yes impeccable@4.13.22 detect src index.html 404.html download.html signin.html assistants/server/board.html",
+    "build:e2e": "npm run generate-data && vite build --outDir dist-e2e --logLevel warn",
     "preview": "vite preview",
     "tauri": "tauri",
     "storybook": "storybook dev -p 6006",
@@ -30,7 +37,9 @@
     "tailwindcss-react-aria-components": "^1.1.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@chromatic-com/storybook": "^1.3.5",
+    "@playwright/test": "^1.66.1",
     "@storybook/addon-essentials": "^8.3.5",
     "@storybook/addon-interactions": "^8.0.10",
     "@storybook/addon-links": "^8.0.10",
@@ -59,7 +68,8 @@
     "storybook": "^8.0.10",
     "tailwindcss": "^3.4.4",
     "typescript": "^5.4.5",
-    "vite": "^5.4.8"
+    "vite": "^5.4.8",
+    "vitest": "^3.2.7"
   },
   "optionalDependencies": {
     "@esbuild/darwin-arm64": "0.23.0",

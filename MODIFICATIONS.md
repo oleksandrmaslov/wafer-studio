@@ -29,63 +29,92 @@ Wafer Studio is an independent redesign. It is not an official ZMK project, it
 is not endorsed by the ZMK Project, and the companies that sponsored upstream
 ZMK Studio development do not sponsor it. It speaks the official ZMK Studio RPC
 protocol via the upstream `@zmkfirmware/zmk-studio-ts-client` package, which is
-consumed unmodified.
+consumed unmodified. One question goes beyond it, see `protocol/README.md`.
 
 ## Modified files without an in-file header
 
-| File | Change |
-| --- | --- |
-| `index.html` | Retitled to Wafer Studio; Wafer icon, description, canonical/social metadata and structured data added. |
-| `download.html` | Retitled and re-described for Wafer Studio desktop builds. |
-| `design.html` | Added; entry point for the Wafer design-system page, which has no upstream equivalent. |
-| `package.json` | Version and dependency set adjusted for the Wafer build. |
-| `src-tauri/tauri.conf.json` | `productName`, `mainBinaryName`, `identifier`, window title, copyright, publisher, license metadata and bundled `resources` changed for Wafer Studio. Identifier moved from `dev.zmk.studio` to `io.github.oleksandrmaslov.wafer-studio`. |
-| `src-tauri/Cargo.toml` | Version and dependency versions adjusted. |
-| `.github/workflows/pages.yml` | Rewritten to deploy this fork to GitHub Pages. |
-| `.github/workflows/release-please.yml` | Release token and action version changed for this repository. |
-| `.github/workflows/release.yml` | Added; drafts a release first, then fills it from a runner matrix. |
-| `NOTICE` | Wafer Studio attribution prepended. The upstream ZMK Studio notice is retained verbatim below it. |
-| `tailwind.config.js` | Extended with the Wafer design tokens. |
+| File                                                      | Change                                                                                                                                                                                                                                    |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`                                              | Retitled to Wafer Studio; Wafer icon, description, canonical/social metadata and structured data added.                                                                                                                                   |
+| `download.html`                                           | Retitled and re-described for Wafer Studio desktop builds.                                                                                                                                                                                |
+| `design.html`                                             | Added; entry point for the Wafer design-system page, which has no upstream equivalent.                                                                                                                                                    |
+| `package.json`                                            | Version and dependency set adjusted for the Wafer build.                                                                                                                                                                                  |
+| `src-tauri/tauri.conf.json`                               | `productName`, `mainBinaryName`, `identifier`, window title, copyright, publisher, license metadata and bundled `resources` changed for Wafer Studio. Identifier moved from `dev.zmk.studio` to `io.github.oleksandrmaslov.wafer-studio`. |
+| `src-tauri/Cargo.toml`                                    | Version and dependency versions adjusted.                                                                                                                                                                                                 |
+| `.github/workflows/pages.yml`                             | Rewritten to deploy this fork to GitHub Pages.                                                                                                                                                                                            |
+| `.github/workflows/release-please.yml`                    | Release token and action version changed for this repository.                                                                                                                                                                             |
+| `.github/workflows/release.yml`                           | Added; drafts a release first, then fills it from a runner matrix.                                                                                                                                                                        |
+| `NOTICE`                                                  | Wafer Studio attribution prepended. The upstream ZMK Studio notice is retained verbatim below it.                                                                                                                                         |
+| `tailwind.config.js`                                      | Extended with the Wafer design tokens.                                                                                                                                                                                                    |
+| `src/boards/boards.json`, `src/studio/model/zmkKeys.json` | Added; written by `scripts/build-boards.py` from ZMK (MIT).                                                                                                                                                                               |
 
 ## Substantive source changes
 
 The full diff against upstream is `git diff origin/main...HEAD`. In summary:
 
-### Reworked from upstream
+### Replaced
 
-- `src/App.tsx`, `src/AppHeader.tsx` — restructured shell, command palette
-  integration, layer and layout controls moved into the header. `AppFooter.tsx`
-  was removed.
-- `src/keyboard/Keyboard.tsx` — the largest change in the project. Rewritten
-  around a draft-based editing model with type-through, mirroring, modifier
-  handling and keyboard-driven navigation.
-- `src/keyboard/Keymap.tsx`, `PhysicalLayout.tsx`, `PhysicalLayoutPicker.tsx`,
-  `LayerPicker.tsx`, `Key.tsx` — re-rendered against the Wafer design tokens
-  and the new selection model.
-- `src/behaviors/BehaviorBindingPicker.tsx` — rebuilt around a searchable
-  action catalog rather than a raw behavior list.
-- `src/behaviors/HidUsagePicker.tsx`, `ParameterValuePicker.tsx`,
-  `BehaviorParametersPicker.tsx`, `parameters.ts` — adapted to the catalog and
-  to visual usage selection.
-- `src/ConnectModal.tsx`, `src/UnlockModal.tsx`, `src/AboutModal.tsx`,
-  `src/GenericModal.tsx`, `src/DownloadPage.tsx` — restyled; About gained a
-  licence and attribution section and a disclaimer over the upstream sponsor
-  logos.
-- `src/undoRedo.ts`, `src/rpc/logging.ts`, `src/main.tsx`, `vite.config.ts`,
+The editor of ZMK Studio (header, keyboard view, pickers, connect and unlock
+dialogs, their stories) was removed. What it did is done by `src/studio/`:
+
+- `src/studio/view/` — the whole interface: start screen, board, layers, key
+  panel, sets, changes, versions, test, print, settings.
+- `src/studio/model/` — what a key does, independent of the interface: behaviors
+  and families, reach of layers, ready-made sets, versions, the languages of
+  computers, reading and writing `.keymap` files, what a firmware accepts.
+- `src/studio/workshop/` — combos, macros, tap dances, mod-morphs, hold-tap
+  timing, conditional layers, knobs and sticky keys, written as devicetree.
+- `src/studio/firmware/` — what a keyboard tells about its devicetree, what is in its
+  firmware, and what Save and a new firmware can each do.
+- `src/studio/github/`, `src/studio/code/patch.ts` — the config on GitHub: reading,
+  changing only what changed, one commit, waiting for the build.
+- `src-tauri/src/github.rs`, `assistants/server/github.mjs` — two questions to GitHub that
+  a web page may not ask itself.
+- `src/studio/light/` — the film, the split on the first screen and the springs.
+- `src/studio/code/` — the files of a keyboard: what stands around the keymap, the
+  checks, the difference between two versions, and the Code view.
+- `src/studio/assistant/` — the assistant: its tools, the panel, the providers and
+  the connection to chats outside.
+- `src-tauri/src/plan.rs`, `chatgpt.rs` — Continue with ChatGPT in the desktop app.
+- `src-tauri/src/links.rs`, `src/tauri/links.ts` — links open in the browser.
+- `signin.html` — where OpenRouter sends people back to after they signed in.
+- `src/studio/useStudio.ts`, `useEditor.ts`, `useConnection.ts`, `useHistory.ts`,
+  `useTest.ts` — state, editing, connection, undo, test.
+
+### Adapted from upstream
+
+- `src/App.tsx`, `src/main.tsx` — start the new view with the same transports.
+- `src-tauri/src/transport/gatt.rs`, `src-tauri/Cargo.toml` — bluest 0.7, because the
+  one before does not compile with current Rust on Linux. A larger first window.
+- `src/behaviors/parameters.ts`, `src/rpc/logging.ts`, `vite.config.ts`,
   `scripts/generate-release-data.js` — adjusted for the above.
+- `.github/workflows/release.yml` — also adds the files for Claude and ChatGPT to
+  the draft release.
+- `src/AboutModal.tsx`, `src/GenericModal.tsx`, `src/DownloadPage.tsx` —
+  restyled; About gained a licence and attribution section and a disclaimer over
+  the upstream sponsor logos.
 
 ### New in Wafer Studio
 
-- `src/design-system/` — design tokens, dispersion field, command palette and
-  form controls.
-- `src/keyboard/alphaLayouts.ts`, `keymapDraft.ts`, `layoutZoom.ts`,
-  `mirror.ts`, `typeThrough.ts` — editing model and starter layouts.
-- `src/behaviors/actionCatalog.ts`, `behaviorKinds.ts`, `HidUsageGrid.tsx`,
-  `VisualHidUsagePicker.tsx` — the action catalog and visual pickers.
-- `src/rpc/mockTransport.ts`, `mockFixtures.ts` — an in-process fake keyboard
-  so the UI can be developed without hardware.
-- `src/WaferMark.tsx`, `src/design.tsx` — Wafer branding and the design-system
-  page.
+- `protocol/` — a module for ZMK that lets a keyboard tell its devicetree, and a
+  keyboard in simulation to test it. MIT. Three files are shortened from cormoran's fork
+  of ZMK (MIT). `zephyr/module.yml` makes it usable from a `west.yml`.
+- `src/rpc/connection.ts`, `wire.ts` — the connection of the official client (MIT), with
+  the one field that it does not know.
+- `src/boards/` — fifteen keyboards to try. All but WAFER come from ZMK's own
+  devicetree files through `scripts/build-boards.py`.
+- `src/design-system/` — the tokens and the live design page.
+- `assistants/` — the MCP server, the plugin for ChatGPT, Codex and Claude, and a
+  relay for chats on the web.
+- `src/keyboard/alphaLayouts.ts`, `keymapDraft.ts`, `mirror.ts`,
+  `typeThrough.ts`, `src/behaviors/actionCatalog.ts`, `behaviorKinds.ts` — parts
+  of the editing model.
+- `src/rpc/mockTransport.ts`, `mockFixtures.ts` — a keyboard that only exists in
+  the browser. It refuses what the real firmware refuses.
+- `e2e/`, `playwright.config.ts`, `vitest.config.ts`, `.github/workflows/ci.yml` — the
+  tests.
+- `src/NotFoundPage.tsx`, `404.html` — the page for a wrong address.
+- `src/WaferMark.tsx`, `src/design.tsx` — branding and the design-system page.
 
 ## Trademarks
 

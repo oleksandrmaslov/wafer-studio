@@ -1,0 +1,147 @@
+/* Copyright 2026 Oleksandr Maslov
+ * SPDX-License-Identifier: Apache-2.0 */
+
+.v-lab .gh-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 14px;
+  border-radius: var(--r-l);
+  background: var(--fill-4);
+  text-align: left;
+}
+.v-lab .gh-card:has(+ .gh-card) {
+  margin-bottom: 6px;
+}
+.v-lab .gh-card:hover {
+  background: var(--fill-3);
+}
+.v-lab .gh-card > svg {
+  flex: none;
+}
+.v-lab .gh-card > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.v-lab .gh-card b {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-lab .gh-card small,
+.v-lab .gh .gh-note,
+.v-lab .gh-note,
+.v-lab .gh-files small,
+.v-lab .gh-form li {
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+.v-lab .gh > section,
+.v-lab .gh > .gh-form {
+  padding-bottom: 20px;
+}
+.v-lab .gh-form {
+  display: grid;
+  gap: 12px;
+}
+.v-lab .gh-form > .button,
+.v-lab .gh-note > .button {
+  width: 100%;
+}
+.v-lab .gh-note > .button {
+  margin-top: 8px;
+}
+.v-lab .gh-form label:not(.setup-keep) {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.v-lab .gh-form ol {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+}
+.v-lab .gh-form ol > li {
+  display: list-item;
+  list-style: decimal outside;
+}
+.v-lab .gh a:not(.button),
+.v-lab .gh-note a:not(.button),
+.v-lab .gh-problem a {
+  color: var(--label);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.v-lab .gh a:not(.button) > svg {
+  display: inline;
+  margin-left: 4px;
+  vertical-align: -2px;
+}
+.v-lab .gh-problem {
+  padding: 12px 14px;
+  border-radius: var(--r-m);
+  background: var(--fill-4);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+.v-lab .gh > .gh-problem {
+  margin-bottom: 16px;
+}
+.v-lab .gh-files > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.v-lab .gh-files span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-lab .gh-files small {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.v-lab .gh-paths {
+  display: grid;
+  gap: 4px;
+}
+.v-lab .gh-paths > button {
+  overflow: hidden;
+  padding: 10px 14px;
+  border-radius: var(--r-m);
+  background: var(--fill-4);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-lab .gh-paths > [aria-checked="true"] {
+  background: var(--label);
+  color: var(--surface);
+}
+.v-lab .gh-code {
+  padding: 16px;
+  border-radius: var(--r-m);
+  background: var(--fill-4);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  text-align: center;
+  user-select: all;
+}
+.v-lab .gh-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

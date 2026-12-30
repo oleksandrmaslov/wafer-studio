@@ -23,6 +23,7 @@ import {
 } from "@zmkfirmware/zmk-studio-ts-client/keymap";
 import { ErrorConditions } from "@zmkfirmware/zmk-studio-ts-client/meta";
 import type { RpcTransport } from "@zmkfirmware/zmk-studio-ts-client/transport/index";
+import { lastKeyFor, reasonAgainst } from "../studio/model/firmware";
 import { createWaferMockFixture, type MockDeviceFixture } from "./mockFixtures";
 
 const FRAMING_SOF = 0xab;
@@ -49,8 +50,13 @@ export interface MockRpcDeviceSnapshot {
   savedKeymap: Keymap;
 }
 
+/** A keyboard whose bindings move along when its layout changes. */
+export interface MovingFixture extends MockDeviceFixture {
+  moveToLayout?: (keymap: Keymap, from: number, to: number) => Keymap;
+}
+
 export interface MockRpcTransportOptions {
-  fixture?: MockDeviceFixture;
+  fixture?: MovingFixture;
   label?: string;
   /**
    * Maximum size of each response byte chunk. A deliberately small default
@@ -281,7 +287,7 @@ abstract class FramedRpcTransport implements RpcTransport {
 }
 
 export class MockRpcTransport extends FramedRpcTransport {
-  private readonly fixture: MockDeviceFixture;
+  private readonly fixture: MovingFixture;
   private readonly stockKeymap: Keymap;
   private readonly stockActivePhysicalLayoutIndex: number;
 
@@ -478,6 +484,7 @@ export class MockRpcTransport extends FramedRpcTransport {
 
       const notifications: Notification[] = [];
       if (layoutIndex !== this.activePhysicalLayoutIndex) {
+        this.moveKeys(this.activePhysicalLayoutIndex, layoutIndex);
         this.activePhysicalLayoutIndex = layoutIndex;
         this.setUnsaved(true, notifications);
       }
@@ -523,69 +530,59 @@ export class MockRpcTransport extends FramedRpcTransport {
     return this.rpcNotFound();
   }
 
+  /** Bindings lie in the order of the layout that is in use, as on a device. */
+  private moveKeys(from: number, to: number) {
+    const move = this.fixture.moveToLayout;
+    if (!move) return;
+    this.keymap = move(this.keymap, from, to);
+    const removed = [...this.removedLayers.values()];
+    const moved = move({ ...this.keymap, layers: removed }, from, to);
+    this.removedLayers = new Map(
+      moved.layers.map((layer) => [layer.id, layer]),
+    );
+  }
+
+  /** In the order of set_layer_binding() in app/src/studio/keymap_subsystem.c. */
   private setLayerBinding(
     request: NonNullable<NonNullable<Request["keymap"]>["setLayerBinding"]>,
   ): RpcReply {
+    const answer = (setLayerBinding: SetLayerBindingResponse): RpcReply => ({
+      response: { keymap: { setLayerBinding } },
+    });
+    // Protocol buffers leave out what is zero, and ZMK then reads zeroes.
+    const binding = request.binding ?? { behaviorId: 0, param1: 0, param2: 0 };
+    const behavior = this.fixture.behaviors.find(
+      ({ id }) => id === binding.behaviorId,
+    );
+    if (!behavior) {
+      return answer(
+        SetLayerBindingResponse.SET_LAYER_BINDING_RESP_INVALID_BEHAVIOR,
+      );
+    }
+    if (!this.validateBinding(binding, behavior)) {
+      return answer(
+        SetLayerBindingResponse.SET_LAYER_BINDING_RESP_INVALID_PARAMETERS,
+      );
+    }
     const layer = this.keymap.layers.find(({ id }) => id === request.layerId);
     if (
       !layer ||
       request.keyPosition < 0 ||
       request.keyPosition >= layer.bindings.length
     ) {
-      return {
-        response: {
-          keymap: {
-            setLayerBinding:
-              SetLayerBindingResponse.SET_LAYER_BINDING_RESP_INVALID_LOCATION,
-          },
-        },
-      };
-    }
-
-    if (!request.binding) {
-      return {
-        response: {
-          keymap: {
-            setLayerBinding:
-              SetLayerBindingResponse.SET_LAYER_BINDING_RESP_INVALID_PARAMETERS,
-          },
-        },
-      };
-    }
-
-    const behavior = this.fixture.behaviors.find(
-      ({ id }) => id === request.binding?.behaviorId,
-    );
-    if (!behavior) {
-      return {
-        response: {
-          keymap: {
-            setLayerBinding:
-              SetLayerBindingResponse.SET_LAYER_BINDING_RESP_INVALID_BEHAVIOR,
-          },
-        },
-      };
-    }
-
-    if (!this.validateBinding(request.binding, behavior)) {
-      return {
-        response: {
-          keymap: {
-            setLayerBinding:
-              SetLayerBindingResponse.SET_LAYER_BINDING_RESP_INVALID_PARAMETERS,
-          },
-        },
-      };
+      return answer(
+        SetLayerBindingResponse.SET_LAYER_BINDING_RESP_INVALID_LOCATION,
+      );
     }
 
     const notifications: Notification[] = [];
     const oldBinding = layer.bindings[request.keyPosition];
     if (
-      oldBinding.behaviorId !== request.binding.behaviorId ||
-      oldBinding.param1 !== request.binding.param1 ||
-      oldBinding.param2 !== request.binding.param2
+      oldBinding.behaviorId !== binding.behaviorId ||
+      oldBinding.param1 !== binding.param1 ||
+      oldBinding.param2 !== binding.param2
     ) {
-      layer.bindings[request.keyPosition] = clone(request.binding);
+      layer.bindings[request.keyPosition] = clone(binding);
       this.setUnsaved(true, notifications);
     }
 
@@ -791,55 +788,14 @@ export class MockRpcTransport extends FramedRpcTransport {
     binding: BehaviorBinding,
     behavior: GetBehaviorDetailsResponse,
   ): boolean {
-    if (behavior.metadata.length === 0) {
-      return binding.param1 === 0 && binding.param2 === 0;
-    }
-
-    return behavior.metadata.some(
-      ({ param1, param2 }) =>
-        this.validateParameter(binding.param1, param1) &&
-        this.validateParameter(binding.param2, param2),
-    );
-  }
-
-  private validateParameter(
-    value: number,
-    descriptions: GetBehaviorDetailsResponse["metadata"][number]["param1"],
-  ): boolean {
-    if (descriptions.length === 0) {
-      return value === 0;
-    }
-
-    return descriptions.some((description) => {
-      if (description.nil !== undefined) {
-        return value === 0;
-      }
-      if (description.constant !== undefined) {
-        return value === description.constant;
-      }
-      if (description.range) {
-        return value >= description.range.min && value <= description.range.max;
-      }
-      if (description.layerId !== undefined) {
-        return this.keymap.layers.some(({ id }) => id === value);
-      }
-      if (description.hidUsage) {
-        // Implicit modifier flags live in the high byte and are not part of
-        // the encoded HID page/usage pair.
-        const hidUsage = value & 0x00ffffff;
-        const page = Math.floor(hidUsage / 0x10000) & 0xffff;
-        const usage = hidUsage & 0xffff;
-        return (
-          (page === 0x07 &&
-            usage >= 4 &&
-            usage <= description.hidUsage.keyboardMax) ||
-          (page === 0x0c &&
-            usage > 0 &&
-            usage <= description.hidUsage.consumerMax)
-        );
-      }
-      return false;
-    });
+    const claimed = behavior.metadata
+      .flatMap(({ param1, param2 }) => [...param1, ...param2])
+      .find(({ hidUsage }) => hidUsage)?.hidUsage?.keyboardMax;
+    const limits = {
+      keyCount: this.keymap.layers[0]?.bindings.length ?? 0,
+      lastKey: claimed === undefined ? undefined : lastKeyFor(claimed),
+    };
+    return reasonAgainst(binding, behavior, limits) === undefined;
   }
 
   private transparentBehaviorId(): number {

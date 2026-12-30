@@ -1,0 +1,162 @@
+/* Copyright 2026 Oleksandr Maslov. SPDX-License-Identifier: Apache-2.0 */
+
+.v-lab.ds {
+  display: block;
+  height: auto;
+  max-width: 1120px;
+  overflow: visible;
+  margin: 0 auto;
+  padding: 40px 24px 96px;
+}
+.ds-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 40px;
+}
+.ds-top h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 32px;
+}
+.ds-top .choice {
+  width: 280px;
+}
+.ds-part {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 16px 56px;
+  padding: 40px 0;
+  border-top: 1px solid var(--line);
+}
+.ds-part h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+.ds-part header p,
+.v-lab.ds .ds-say {
+  margin: 4px 0 0;
+  color: var(--label-2);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.v-lab.ds .ds-say {
+  margin-top: 12px;
+}
+.ds-film {
+  position: relative;
+  isolation: isolate;
+  height: 240px;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+}
+.ds-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.ds-words > div {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  width: 260px;
+  height: 72px;
+  border-radius: var(--r-l);
+  background: #101012;
+  color: var(--on-film);
+  isolation: isolate;
+  place-items: center;
+}
+.ds-board .stage {
+  height: 320px;
+  margin: 16px 0 0;
+}
+.ds ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ds-gestures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 24px 16px;
+}
+.ds-gestures li {
+  display: grid;
+  gap: 8px;
+}
+.ds-springs {
+  display: grid;
+  gap: 16px;
+}
+.v-lab .ds-spring {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+}
+.ds-spring > span {
+  position: relative;
+  isolation: isolate;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  margin-bottom: 8px;
+  border-radius: 9px;
+}
+.ds-spring > span[data-there] {
+  translate: 320px 0;
+}
+.ds-spring b {
+  font-weight: 500;
+}
+.ds code {
+  color: var(--label-2);
+  font: 12px / 18px var(--mono);
+}
+.ds-colours {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 20px 16px;
+}
+.ds-colours li {
+  display: grid;
+}
+.ds-colours i {
+  height: 56px;
+  margin-bottom: 8px;
+  border-radius: var(--r-l);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.ds-type {
+  display: grid;
+  gap: 12px;
+}
+.ds-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+@media (max-width: 760px) {
+  .ds-part {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ds-spring > span[data-there] {
+    translate: 200px 0;
+  }
+}
+
+.split:has(h3) {
+  min-height: 260px;
+}
+.split h3 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}

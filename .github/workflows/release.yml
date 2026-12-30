@@ -28,9 +28,15 @@ permissions:
   contents: write
 
 jobs:
+  tests:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
   # One job, before the matrix, so four runners cannot race to create the same
   # release. Everything downstream uploads into the id this returns.
   draft:
+    needs: tests
     runs-on: ubuntu-latest
     outputs:
       release_id: ${{ steps.create.outputs.result }}
@@ -85,6 +91,28 @@ jobs:
             });
             core.info(`Created draft release ${data.id} for ${tag}.`);
             return String(data.id);
+
+  # What Claude and ChatGPT need to see the keyboard. Plain JavaScript, the same
+  # file for every platform, so it is built once and not in the matrix.
+  assistants:
+    needs: draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - run: node assistants/build.mjs
+      - name: add them to the draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.draft.outputs.tag }}
+        run: |
+          gh release upload "$TAG" --clobber \
+            assistants/dist/wafer-studio.mcpb \
+            assistants/dist/wafer-studio-plugin.zip
 
   build:
     needs: draft
@@ -143,6 +171,8 @@ jobs:
         name: build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VITE_GITHUB_CLIENT_ID: ${{ vars.WAFER_GITHUB_CLIENT_ID }}
+          VITE_GITHUB_APP: ${{ vars.WAFER_GITHUB_APP }}
         with:
           releaseId: ${{ needs.draft.outputs.release_id }}
           args: ${{ matrix.args }}

@@ -1,0 +1,280 @@
+/* Copyright 2026 Oleksandr Maslov. SPDX-License-Identifier: Apache-2.0 */
+
+/*
+ * The code under the board. As quiet as paper: three tones and no colours of a
+ * code editor. The film marks what is new, here as everywhere.
+ */
+.v-lab main:has(> .codeview) {
+  grid-template-rows: auto minmax(200px, 1fr) minmax(0, 46%);
+}
+.v-lab .codeview {
+  display: grid;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  margin: 0 0 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  animation: code-up var(--spring-sheet-ms, 400ms) var(--spring-sheet, ease-out);
+  background: var(--surface);
+}
+@keyframes code-up {
+  from {
+    opacity: 0;
+    translate: 0 40px;
+  }
+}
+.v-lab .code-head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 12px;
+}
+.v-lab .code-files {
+  display: flex;
+  overflow: auto hidden;
+  min-width: 0;
+  scrollbar-width: none;
+}
+.v-lab .code-files > button {
+  display: flex;
+  height: 36px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: var(--round);
+  color: var(--label-2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.v-lab .code-files > [aria-selected="true"] {
+  background: var(--fill-4);
+  color: var(--label);
+}
+.v-lab .code-files i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentcolor;
+}
+.v-lab .code-count {
+  flex-shrink: 0;
+  color: var(--label-2);
+  font-size: 13px;
+}
+.v-lab .code-do {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  margin-left: auto;
+}
+.v-lab .codeview .code-take[data-kind] {
+  overflow: hidden;
+  background: none;
+  box-shadow: none;
+  color: var(--on-film);
+  isolation: isolate;
+}
+.v-lab .code-problem {
+  overflow: auto;
+  max-height: 120px;
+  margin: 0;
+  padding: 0 20px 12px;
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 18px;
+  user-select: text;
+  white-space: pre-line;
+}
+.v-lab .code-none {
+  grid-row: 3;
+  margin: 0;
+  padding: 12px 24px;
+  color: var(--label-2);
+}
+
+.v-lab .code-lines,
+.v-lab .code-draft {
+  grid-row: 3;
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+    monospace;
+  font-size: 13px;
+  line-height: 20px;
+  tab-size: 4;
+}
+.v-lab .code-lines {
+  position: relative;
+  overflow: auto;
+  padding: 4px 0 20px;
+  outline-offset: -2px;
+  user-select: text;
+}
+.v-lab .code-line {
+  position: relative;
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  min-height: 20px;
+  padding-right: 24px;
+}
+.v-lab .code-number {
+  flex: 0 0 56px;
+  padding-right: 16px;
+  color: var(--label-3);
+  text-align: right;
+  user-select: none;
+}
+.v-lab .code-line > code {
+  font: inherit;
+  white-space: pre;
+}
+.v-lab .code-line[data-kind="add"] {
+  background: var(--fill-4);
+}
+.v-lab .code-line[data-kind="add"] > .code-number {
+  color: var(--label);
+}
+.v-lab .code-line[data-kind="del"] {
+  color: var(--label-3);
+}
+.v-lab .code-line[data-kind="del"] [data-tone] {
+  color: inherit;
+}
+.v-lab .code-bar {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  width: 4px;
+  isolation: isolate;
+}
+/* It is written while you look at it. */
+.v-lab .code-line[data-typed] > code {
+  animation: code-typed 240ms linear both;
+  animation-delay: calc(var(--n) * 30ms);
+}
+@keyframes code-typed {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.v-lab .codeview [data-tone="note"] {
+  color: var(--label-2);
+}
+.v-lab .codeview [data-tone="head"],
+.v-lab .codeview [data-tone="number"] {
+  color: light-dark(#8a3d0c, #f0a56e);
+}
+.v-lab .codeview [data-tone="call"] {
+  color: light-dark(#3a3fb0, #a9aef6);
+}
+.v-lab .codeview [data-tone="text"] {
+  color: light-dark(#8f2a7c, #ec9bdc);
+}
+.v-lab .codeview [data-tone="name"] {
+  color: light-dark(#14518a, #8cc4f2);
+}
+.v-lab .code-key {
+  margin: 0 -3px;
+  padding: 1px 3px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.v-lab .code-key[data-over] {
+  background: var(--fill-1);
+}
+.v-lab .code-key[data-chosen] {
+  background: var(--inverted);
+  color: var(--inverted-label, var(--bg));
+}
+.v-lab .code-key[data-chosen] [data-tone] {
+  color: inherit;
+}
+.v-lab .board .key[data-over] {
+  filter: brightness(1.35);
+}
+.v-lab .code-draft {
+  width: 100%;
+  height: 100%;
+  padding: 4px 24px 20px 56px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  resize: none;
+}
+.v-lab .code-next {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 10px 10px 24px;
+  border-top: 1px solid var(--line);
+  color: var(--label-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+.v-lab .code-next > p {
+  flex: 1;
+  margin: 0;
+  text-wrap: pretty;
+}
+.v-lab .code-next > .button {
+  flex-shrink: 0;
+}
+
+/* A key that waits for the next firmware. */
+.v-lab .board .key[data-later]::after {
+  position: absolute;
+  z-index: 3;
+  top: 14%;
+  left: 14%;
+  width: max(5px, 9%);
+  aspect-ratio: 1;
+  border: 1.5px solid currentcolor;
+  border-radius: 50%;
+  color: var(--key-sub);
+  content: "";
+}
+
+@media (max-width: 859px), (max-width: 1079px) and (orientation: portrait) {
+  /* No room for both. The keys are above, the code takes the place of the panel. */
+  .v-lab:has(main > .codeview) {
+    grid-template-rows: var(--bar) minmax(0, 1fr) 0;
+  }
+  .v-lab:has(main > .codeview) .dock {
+    display: none;
+  }
+  .v-lab main:has(> .codeview) {
+    grid-template-rows: auto minmax(0, 34%) minmax(0, 1fr);
+  }
+  .v-lab .codeview {
+    margin: 0 12px 12px;
+  }
+  .v-lab .code-next {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 639px) {
+  .v-lab .code-head {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+  .v-lab .code-files {
+    flex: 1 1 100%;
+  }
+  .v-lab .code-count {
+    padding-left: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-lab .code-line[data-typed] > code,
+  .v-lab .codeview {
+    animation: none;
+  }
+}

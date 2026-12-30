@@ -1,0 +1,6 @@
+# So that this repository can stand in the west.yml of a zmk-config. Only the
+# firmware side of protocol/ is part of it. See protocol/README.md.
+name: zmk-wafer-protocol
+build:
+  cmake: protocol/firmware
+  kconfig: protocol/firmware/Kconfig

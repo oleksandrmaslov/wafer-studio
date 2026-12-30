@@ -18,5 +18,4 @@ python scripts/generate-social-images.py           # cards, touch, maskable, fav
 ```
 
 The original artwork is 6000×6000. It is deliberately not committed — 14 MB of
-binary would sit in every clone forever to serve a pipeline that caps out at
-1024. Keep it wherever you keep the Figma file.
+binary would sit in every clone forever to serve a pipeline that caps out at 1024. Keep it wherever you keep the Figma file.
