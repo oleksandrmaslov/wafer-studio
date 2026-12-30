@@ -14,7 +14,7 @@ import { Download as DownloadIcon, Github, Globe } from "lucide-react";
 import releaseData from "./data/release-data.json";
 import { Split } from "./studio/light/Split";
 import { Way } from "./studio/view/Hello";
-import { Mark } from "./studio/view/Mark";
+import { Logo } from "./studio/view/Mark";
 import "./studio/view/kit.css";
 import "./studio/view/view.css";
 import "./studio/view/hello.css";
@@ -126,8 +126,7 @@ export const Download = () => {
     <div className="v-lab">
       <section className="hello" aria-label="Download">
         <header className="hello-top">
-          <Mark height={20} />
-          <span>Wafer Studio</span>
+          <Logo />
           <a
             className="button"
             data-kind="ghost"

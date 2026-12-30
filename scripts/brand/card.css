@@ -1,0 +1,35 @@
+/* Copyright 2026 Oleksandr Maslov. SPDX-License-Identifier: Apache-2.0 */
+
+body {
+  margin: 0;
+  background: #000;
+}
+.v-lab.card {
+  display: grid;
+  width: 1200px;
+  height: 630px;
+  align-content: center;
+  background: #000;
+  color: #f1eee6;
+  gap: 44px;
+  justify-items: center;
+}
+/* Only the left side of the wafer: the cut would take a piece out of the word. */
+.card-word {
+  overflow: hidden;
+  width: 600px;
+  aspect-ratio: 847 / 352;
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+}
+.card-word > .split {
+  width: 240%;
+  height: 100%;
+  border-radius: 0;
+}
+.card > p {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}

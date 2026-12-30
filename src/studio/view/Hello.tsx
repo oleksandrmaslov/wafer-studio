@@ -21,7 +21,7 @@ import {
   type ReactNode,
 } from "react";
 import type { AvailableDevice } from "../../tauri/index";
-import { Mark } from "./Mark";
+import { Logo } from "./Mark";
 import { Split } from "../light/Split";
 import { isPreview, SITE } from "../where";
 import { Button } from "./kit";
@@ -124,8 +124,7 @@ export function Hello({
   return (
     <section className="hello" aria-label="Start" aria-busy={isBusy}>
       <header className="hello-top">
-        <Mark height={20} />
-        <span>Wafer Studio</span>
+        <Logo />
         {!browsing &&
           !isPreview &&
           !transports.some((way) => way.pick_and_connect) && (

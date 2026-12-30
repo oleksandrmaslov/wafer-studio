@@ -17,6 +17,7 @@
     "build:e2e": "npm run generate-data && vite build --outDir dist-e2e --logLevel warn",
     "preview": "vite preview",
     "tauri": "tauri",
+    "brand": "node scripts/brand.mjs",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },

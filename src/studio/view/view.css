@@ -41,6 +41,14 @@
   gap: 4px;
   padding: 0 var(--edge) 0 24px;
 }
+/* The words stand on the same line as the letters of the logo. */
+.v-lab .logo {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  font-size: 19px;
+  line-height: 14px;
+}
 .v-lab .mark {
   display: flex;
   margin-right: 8px;

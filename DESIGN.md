@@ -69,6 +69,17 @@ the other one is dark. No glow, no shadow, no glass.
   coarser picture for a machine that cannot keep up. It stops while nobody sees it, half a
   minute after the last touch, and for people who asked for reduced motion.
 
+## The sign
+
+The logo is the word _wafer_, in letters whose stems are pulled tall. The W is two bowls in
+one line, the two halves of a keyboard, and its last stem is the highest. Where there is no
+room for the word the W stands alone, and on an icon it leaves through the top edge.
+
+- One colour, that of the words around it. It wears the film only on a share card, where
+  nothing else is written on it.
+- "Studio" stands next to it in Onest, on the line of the letters.
+- The drawings are in `assets/`, and `npm run brand` makes everything else from them.
+
 ## Movement
 
 From the dongle and the launch film. Four rules carry over:

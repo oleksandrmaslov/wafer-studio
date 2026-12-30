@@ -1,21 +1,29 @@
-# Design sources
+# The drawings
 
-Not shipped, not built — these are the masters everything else is derived from.
+Three files, and everything with the WAFER sign in this repository is made from them:
 
-## `wafer-mark-1024.png`
+| File             | What it is                          | Where it goes                                      |
+| ---------------- | ----------------------------------- | -------------------------------------------------- |
+| `wafer-logo.svg` | The word                            | Start, download and error page, share cards        |
+| `wafer-w.svg`    | The W alone                         | The bar of the editor, next to the keyboard's name |
+| `wafer-icon.svg` | The W on black, out of the top edge | Every icon: browser, phone, macOS, Windows, Linux  |
 
-The app mark at 1024×1024, the smallest size the icon pipeline accepts.
-`tauri icon` refuses a source below 1024, so without this file nobody could
-regenerate the icon set from a fresh clone: the largest copy anywhere else in
-the repository is the 512px `src-tauri/icons/icon.png`, which is an output
-rather than a source.
-
-Regenerate every derived icon from it:
+The first two are used by the app as they are. For the icons and the share cards:
 
 ```sh
-npm run tauri -- icon assets/wafer-mark-1024.png   # desktop, Android, iOS sets
-python scripts/generate-social-images.py           # cards, touch, maskable, favicon
+npm run brand
 ```
 
-The original artwork is 6000×6000. It is deliberately not committed — 14 MB of
-binary would sit in every clone forever to serve a pipeline that caps out at 1024. Keep it wherever you keep the Figma file.
+It needs the Chrome of the tests (`npx playwright install chromium`), or another one in
+`WAFER_CHROME`. The results are committed.
+
+## Changing them
+
+Export from the design tool as SVG over these files, then run the command. What the
+exports have to keep:
+
+- One colour. The app gives the logo and the W the colour of the words around them.
+- Shapes, no strokes, and no transforms in the logo and the W. The `viewBox` ends where
+  the letters end.
+- The icon is square, with the black in it and without round corners. They are cut later,
+  for each system in its own way.

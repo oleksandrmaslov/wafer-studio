@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>WAFER icon</title>
+  <path fill="#000" d="M0 0H512V512H0Z"/>
+  <path fill="#F1EEE6" transform="translate(98.5 163) scale(1.25)" d="M0 -78V148A76 76 0 0 0 149.631 166.828A75 75 0 0 0 252 97V-131H202V97A25 25 0 0 1 152 97V-78H102V148A26 26 0 0 1 50 148V-78Z"/>
+</svg>
