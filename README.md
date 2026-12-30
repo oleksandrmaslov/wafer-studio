@@ -37,7 +37,7 @@ finished keyboard.
   numbers, symbols and F keys, each on a thumb key that keeps its tap. Or one at a time,
   also for windows and tabs, the mouse, a second alphabet and games. Where the keys sit
   comes from [519 published keymaps](./LAYOUTS.md).
-- **See how others do it, and take it onto your keyboard.** 176 layouts that people
+- **See how others do it, and take it onto your keyboard.** 172 layouts that people
   published with a licence that allows it, the most popular first. Yours can have fewer
   keys: Shift moves onto the home row, numbers onto a layer, a layer key under a thumb,
   and you can say no to each of it. What has no place on your keyboard, or is not in your

@@ -18,7 +18,6 @@ aroum/zmk-enki42-dongle config/boards/shields/enki42/enki42.keymap
 ArtChee/zmk-config_AC config/corne.keymap
 AYM1607/corne-zmk-config config/corne.keymap
 BasicAcid/zmk-config config/corne.keymap
-beta-tank/zmk-config config/boards/shields/rt-22-legacy/rt-22-legacy.keymap
 bjcohen/zmk-config config/sofle.keymap
 bjvanst/zmk-config config/cradio.keymap
 blistergeist/zmk-config-corne config/corne.keymap
@@ -81,13 +80,11 @@ juriform36/zmk-config config/boards/shields/juriform36/juriform36.keymap
 jw-sohn/zmk-config config/sofle.keymap
 kagoromo/zmk-config config/base.keymap
 kalbasit/zmk-config config/toucan.keymap
-kanru/hhkb-zmk config/boards/shields/hhkb_pro2/hhkb_pro2.keymap
 kevinpastor/zmk-config config/corne.keymap
 KeyboardHoarders/zmk-config-sofle2encoder config/sofle.keymap
 klee813/zmk-config-corne config/corne.keymap
 KLingO-MS/zmk-config-KgO-reviung34 config/boards/shields/reviung34/reviung34.keymap
 kmobs/zmk-config boards/shields/sweep/sweep.keymap
-krikun98/zmk-config config/common_44.keymap
 lana6478/zmk-config-cradio config/cradio.keymap
 LikiPiki/JorneZmk config/corne.keymap
 lotem/zmk-config-cradio config/cradio.keymap
@@ -120,7 +117,6 @@ OsiNubis99/zmk-config config/corne.keymap
 patmuk/pat_ZMK_keymap config/splitkb_aurora_sweep.keymap
 pedronauck/zmk-config config/kyria_rev3.keymap
 petertriho/zmk-config config/sofle.keymap
-ph-design/ph_lite-zmk-config boards/shields/PH60-SC_V2_EVO/PH60-SC_V2_EVO.keymap
 Pinkvinus/zmk-aurora-corne-danish config/splitkb_aurora_corne.keymap
 raeedcho/temper-zmk-config boards/shields/temper/temper.keymap
 ragnarok22/zmk-config-piantor config/piantor_pro_bt.keymap

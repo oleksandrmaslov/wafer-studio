@@ -330,14 +330,26 @@ def shape_for(file: str, layer: list[str]):
     return None
 
 
-def alphabet(layer: list[str], block: list[int | None]) -> str:
+def alphabet(layer: list[str], block: list[int | None], least: int = 25) -> str:
     def same(rows: str) -> int:
         return sum(place is not None and char in CODES
                    and layer[place].split(":")[-1][-2:] == f"{CODES[char]:02x}"
                    for char, place in zip(rows.replace(" ", ""), block))
 
     best = max(LETTERS, key=lambda name: same(LETTERS[name]))
-    return best if same(LETTERS[best]) >= 25 else ""
+    return best if same(LETTERS[best]) >= least else ""
+
+
+def is_shifted(layer: list[str], block: list[int | None]) -> bool:
+    """The letters are in an order that everybody knows, but not where this shape has
+    them. Then it is another keyboard with as many keys, and the picture would be wrong."""
+    name = {code: char for char, code in CODES.items()}
+    tapped = [name.get(int(end, 16), "") for token in layer
+              if re.fullmatch(r"(700)?[0-9a-f]{2}", end := token.split(":")[-1])]
+    order = [char for char in tapped if char.isalpha()]
+    known = any(sum(one == two for one, two in zip(order, filter(str.isalpha, rows))) >= 24
+                for rows in LETTERS.values())
+    return known and not alphabet(layer, block, 18)
 
 
 # ---- All of them -----------------------------------------------------------------------------------
@@ -377,6 +389,8 @@ def read(cache: Path, include: list[str], line: str):
     shape = shape_for(file, layers[0][1])
     if not shape:
         return f"no picture for its {keys} keys"
+    if is_shifted(layers[0][1], shape["block"]):
+        return f"another shape with {keys} keys"
     # Room that somebody kept free says nothing.
     layers = [(title, row) for title, row in layers if len(row) == keys]
     while len(layers) > 1 and sum(token not in "-." for token in layers[-1][1]) < 2:
