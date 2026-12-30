@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0](https://github.com/oleksandrmaslov/wafer-studio/compare/v0.7.0...v0.8.0) (2026-12-30)
+
+
+### Features
+
+* layouts from all over GitHub, and a form to add one ([137a10c](https://github.com/oleksandrmaslov/wafer-studio/commit/137a10c934184c2c7156c78521b02ce309dc90b3))
+* layouts from all over GitHub, and a form to add one ([69e4598](https://github.com/oleksandrmaslov/wafer-studio/commit/69e45985d37495ae523408820df7b7df3bc7a278))
+
 ## [0.7.0](https://github.com/oleksandrmaslov/wafer-studio/compare/v0.6.0...v0.7.0) (2026-12-30)
 
 
