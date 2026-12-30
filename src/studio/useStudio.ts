@@ -30,6 +30,8 @@ import {
   type MockDeviceFixture,
 } from "../rpc/mockFixtures";
 import { BOARDS, createBoardFixture } from "../boards";
+import { fixtureOf } from "../layouts/fixture";
+import type { Opened } from "../layouts";
 import { createMockRpcTransport } from "../rpc/mockTransport";
 import { boardShape, neighbour, type BoardShape } from "./geometry";
 import {
@@ -101,6 +103,7 @@ import type {
   SheetLayer,
 } from "./desk";
 import { download } from "./download";
+import { readAddress } from "./gallery/address";
 import { useComputer, useProfiles, useRoom } from "./settings";
 import { useConnection } from "./useConnection";
 import { useEditor } from "./useEditor";
@@ -190,6 +193,10 @@ export function useStudio() {
   const [adding, setAdding] = useState<string>();
   const [room, setRoom] = useState<LayerRoom>("layer");
   const [about, setAbout] = useState(false);
+  /** The layouts of other people are open, or the one of somebody. */
+  const [gallery, setGallery] = useState<{ by?: string } | undefined>(
+    readAddress,
+  );
   const [notices, setNotices] = useState(false);
   const [carried, setCarried] = useState<{
     intent: Intent;
@@ -1244,6 +1251,12 @@ export function useStudio() {
         },
       },
       {
+        id: "layouts",
+        label: "Layouts by other people",
+        words: "gallery examples keymaps community inspiration ideas",
+        run: () => setGallery({}),
+      },
+      {
         id: "duplicate",
         label: `Duplicate ${all}`,
         words: "copy layer",
@@ -1411,7 +1424,8 @@ export function useStudio() {
   // ---- Keys for Studio itself ----------------------------------------------------------------
 
   useEffect(() => {
-    if (!isReady || listening || place === "test" || about || notices) return;
+    if (!isReady || listening || place === "test") return;
+    if (about || gallery || notices) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const element = event.target as HTMLElement | null;
       const typing = element?.closest("input, textarea, select");
@@ -1516,6 +1530,7 @@ export function useStudio() {
     chooseLayer,
     context,
     editor,
+    gallery,
     goTo,
     isReady,
     layer,
@@ -1544,6 +1559,14 @@ export function useStudio() {
       if (!fixture) return;
       setBoardId(id);
       connect(createMockRpcTransport({ fixture }), true);
+    },
+    [connect],
+  );
+  /** A demo keyboard that somebody else has set up. */
+  const openLayoutOf = useCallback(
+    (opened: Opened) => {
+      setBoardId(opened.layout.board);
+      connect(createMockRpcTransport({ fixture: fixtureOf(opened) }), true);
     },
     [connect],
   );
@@ -1720,6 +1743,7 @@ export function useStudio() {
     editor,
     findInput,
     findings,
+    gallery,
     github,
     firmware,
     fix,
@@ -1745,6 +1769,7 @@ export function useStudio() {
     onPick,
     openDemo,
     openKeymap,
+    openLayoutOf,
     order,
     pick,
     place,
@@ -1769,6 +1794,7 @@ export function useStudio() {
     searching,
     selected,
     setAbout,
+    setGallery,
     setActive,
     setBench,
     setComputer,

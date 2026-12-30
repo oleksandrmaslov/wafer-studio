@@ -13,7 +13,7 @@
  *   two rows    two keys at the same time
  */
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, SVGProps } from "react";
 import type { LayerMode } from "../model/intent";
 import "./gestures.css";
 
@@ -264,7 +264,13 @@ const MARKS: Record<LayerMode, ReactNode> = {
   ),
 };
 
-export function WayMark({ way }: { way: LayerMode }) {
+export function WayMark({
+  way,
+  ...place
+}: { way: LayerMode } & Pick<
+  SVGProps<SVGSVGElement>,
+  "x" | "y" | "width" | "height" | "color"
+>) {
   return (
     <svg
       className="gesture way-mark"
@@ -272,6 +278,7 @@ export function WayMark({ way }: { way: LayerMode }) {
       fill="none"
       aria-hidden="true"
       data-way={way}
+      {...place}
     >
       {MARKS[way]}
     </svg>

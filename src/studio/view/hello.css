@@ -21,7 +21,6 @@
   overflow: hidden auto;
   container-type: inline-size;
   grid-area: 1 / 1 / -1 / -1;
-  scrollbar-gutter: stable;
 }
 .v-lab .hello > * {
   margin-inline: 24px;
@@ -188,6 +187,39 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+
+/* ---- What other people have on their keys -------------------------------------------- */
+.v-lab .hello-layouts {
+  display: flex;
+  min-height: 136px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px 40px;
+  border-radius: 32px;
+  margin-top: 12px;
+  background: var(--fill-4);
+  font-size: clamp(28px, 3.6cqw, 52px);
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+  text-align: left;
+  text-wrap: balance;
+  transition: background-color 120ms;
+}
+.v-lab .hello-layouts:hover:not(:disabled) {
+  background: var(--fill-2);
+}
+.v-lab .hello-layouts > svg {
+  width: 1em;
+  height: 1em;
+  transition: translate 200ms var(--out);
+}
+.v-lab .hello-layouts:hover > svg {
+  translate: 8px;
+}
+.v-lab .hello > .hello-layouts {
+  width: calc(100% - 48px);
 }
 
 /* ---- What the firmware needs -------------------------------------------------------- */
@@ -384,6 +416,9 @@
   }
   .v-lab .hello-ways {
     max-width: none;
+  }
+  .v-lab .hello-layouts {
+    padding: 24px;
   }
 }
 

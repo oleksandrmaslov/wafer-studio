@@ -13,7 +13,7 @@ const SIZES = [
 ] as const;
 
 for (const [width, height, board] of SIZES) {
-  test(`${width} × ${height}`, async ({ page, studio }) => {
+  test(`${width} × ${height}`, async ({ gallery, page, studio }) => {
     await page.setViewportSize({ width, height });
     const sticksOut = () =>
       page.evaluate(() => {
@@ -42,8 +42,33 @@ for (const [width, height, board] of SIZES) {
       "the start screen",
     ).toBe(false);
 
+    await page.goto("?layouts");
+    await gallery.names.nth(1).click();
+    await expect(gallery.root.locator(".g-layers > li").first()).toBeVisible();
+    for (const part of [".gallery", ".g-side", ".g-block"]) {
+      expect(
+        await page
+          .locator(part)
+          .evaluate((it) => it.scrollWidth > it.clientWidth),
+        `${part} of the gallery`,
+      ).toBe(false);
+    }
+
     await studio.open(board);
     await expect.poll(sticksOut, "layers").toEqual(fits);
+    await studio.panel.locator(".others").click();
+    await gallery.names.nth(1).click();
+    await expect(gallery.root.locator(".travel")).toHaveAttribute("data-here");
+    for (const part of [".over-sheet", ".g-plan", ".g-plan > .g-scroll"]) {
+      expect(
+        await page
+          .locator(part)
+          .evaluate((it) => it.scrollWidth > it.clientWidth),
+        `${part} of the sheet`,
+      ).toBe(false);
+    }
+    await page.getByRole("button", { name: "Close" }).click();
+    await expect(gallery.sheet).toHaveCount(0);
     await studio.choose(10);
     await expect.poll(sticksOut, "a key").toEqual(fits);
     await page.keyboard.press("Escape");

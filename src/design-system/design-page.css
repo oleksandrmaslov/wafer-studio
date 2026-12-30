@@ -142,6 +142,14 @@
   align-items: center;
   gap: 12px;
 }
+.v-lab .ds-long {
+  height: 220px;
+  overflow: hidden auto;
+  padding: 0 16px 0 0;
+  font-size: 36px;
+  letter-spacing: -0.04em;
+  line-height: 56px;
+}
 @media (max-width: 760px) {
   .ds-part {
     grid-template-columns: minmax(0, 1fr);

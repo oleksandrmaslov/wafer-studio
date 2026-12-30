@@ -1,17 +1,56 @@
 // Copyright 2026 Oleksandr Maslov
 // SPDX-License-Identifier: Apache-2.0
 
-const W_MARK = "M45 72V148A51 51 0 0 0 147 148V72M147 97A50 50 0 0 0 247 97V22";
+import logo from "../../../assets/wafer-logo.svg?raw";
+import w from "../../../assets/wafer-w.svg?raw";
 
-export function Mark({ height = 20 }: { height?: number }) {
+/*
+ * The drawing has one place, the files in assets/. They come from the design tool
+ * as they are, and everything else is made from them, see assets/README.md.
+ */
+const read = (svg: string) => {
+  const box = /viewBox="([^"]+)"/.exec(svg)?.[1] ?? "0 0 1 1";
+  const [, , width, height] = box.split(/[\s,]+/).map(Number);
+  return {
+    box,
+    ratio: width / height,
+    paths: [...svg.matchAll(/\sd="([^"]+)"/g)].map(([, d]) => d),
+  };
+};
+const W = read(w);
+const LOGO = read(logo);
+
+function Drawing({ of, height }: { of: typeof W; height: number }) {
   return (
     <svg
-      viewBox="19 21 256 206"
-      width={(height * 256) / 206}
+      viewBox={of.box}
+      width={height * of.ratio}
       height={height}
+      fill="currentColor"
+      fillRule="evenodd"
       aria-hidden="true"
     >
-      <path d={W_MARK} fill="none" stroke="currentColor" strokeWidth="50" />
+      {of.paths.map((d) => (
+        <path key={d} d={d} />
+      ))}
     </svg>
+  );
+}
+
+/** The W alone, where the name of the keyboard stands next to it. */
+export const Mark = ({ height = 24 }: { height?: number }) => (
+  <Drawing of={W} height={height} />
+);
+
+/**
+ * Wafer Studio. Only the first word is the logo. The second one is what this product
+ * is called, so it is plain text, or it would read as a part of the sign.
+ */
+export function Logo({ height = 26 }: { height?: number }) {
+  return (
+    <span className="logo" role="img" aria-label="Wafer Studio">
+      <Drawing of={LOGO} height={height} />
+      <span aria-hidden="true">Studio</span>
+    </span>
   );
 }

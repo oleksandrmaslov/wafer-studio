@@ -122,6 +122,42 @@ key for it is asked to click it on the board right after.
 - Moving the mouse is something ZMK lets no app put on a key. Studio adds the layer with
   its clicks, writes the rest into the `.keymap`, and says so.
 
+**A layout of somebody else.** "Layouts by other people" is a list of names, the most
+popular first. Before there is a keyboard it is a page, and a layout opens as a demo with
+everything its firmware can do. Over the editor it is a sheet, and there every layout is
+one for the keyboard that is connected.
+
+- **You see where every key goes.** Their keyboard is there first, then its keys travel to
+  the same places on yours: three rows, the column next to the little finger, the numbers,
+  the thumbs.
+- **What has no place gets one**, the way people do it by hand who move to a smaller
+  keyboard. Each of these is a line that can be switched off:
+
+  | It has no key here           | So it goes                                           |
+  | ---------------------------- | ---------------------------------------------------- |
+  | A letter                     | To the place of a sign, and that goes on             |
+  | Space, Enter, Backspace …    | Under a thumb key that only opens a layer            |
+  | The key of a layer           | Held on a thumb key that keeps its tap               |
+  | A layer that two others open | On both of their keys together                       |
+  | Shift, Ctrl, Alt, Super      | Held on the home row, strong fingers first           |
+  | The numbers                  | To a free row of a layer                             |
+  | Everything else              | To the nearest free key of a layer                   |
+  | Four keys or more are left   | Onto a new layer, when the keyboard has room for one |
+  | Cmd C, and yours is no Mac   | Becomes Ctrl C, and the other way round              |
+
+- **What is left out is there as keys**, all the time and in two groups: no place on your
+  keyboard, or not in your firmware. Pointing at one shows where it was, and says what it
+  would need.
+- **Only some layers** is fine. Without the first one yours stays, and one of your thumb
+  keys opens them.
+- It was seen on the own keys, so taking it is one press and one undo.
+- Only layouts with a licence are in it, with their names and a link. Everything else can
+  still be opened as a `.keymap` file. What a keyboard came with is not a layout of
+  somebody, and a copy is in it once.
+
+The rules are in `src/layouts/adapt.ts`. A test puts every layout onto every demo keyboard
+and looks for keys that are gone without a word.
+
 A firmware has room for new layers only if somebody planned for it, and most have none.
 Then Studio offers a layer that is there, or makes room for four with the next firmware.
 
@@ -152,6 +188,7 @@ Then Studio offers a layer that is there, or makes room for four with the next f
 | Keep it next to the monitor          | Print, save as a picture, or keep it above other windows.               |
 | Have a macro without writing one     | Say it to a chatbot. The code writes itself in, the key lights up.      |
 | Read or change the `.keymap`         | Code. Every key in it is the key on the board.                          |
+| Start from what works for others     | Layouts by other people. Look, then put one on the keyboard.            |
 | Look around without a keyboard       | Fifteen real keyboards on the first screen.                             |
 
 ## Asking a chatbot

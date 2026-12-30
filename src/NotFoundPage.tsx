@@ -3,9 +3,10 @@
 
 import { useEffect, useState } from "react";
 import { Download, Keyboard } from "lucide-react";
+import { Scrollbars } from "./studio/view/Scrollbars";
 import { Split } from "./studio/light/Split";
 import { Way } from "./studio/view/Hello";
-import { Mark } from "./studio/view/Mark";
+import { Logo } from "./studio/view/Mark";
 import "./studio/view/kit.css";
 import "./studio/view/view.css";
 import "./studio/view/hello.css";
@@ -33,10 +34,10 @@ export function NotFound() {
 
   return (
     <div className="v-lab">
+      <Scrollbars />
       <section className="hello" aria-label="Page not found">
         <header className="hello-top">
-          <Mark height={20} />
-          <span>Wafer Studio</span>
+          <Logo />
         </header>
         <Split
           left={

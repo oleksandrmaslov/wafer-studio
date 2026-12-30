@@ -16,6 +16,7 @@ With a Chrome that is already there: `WAFER_CHROME=/usr/bin/google-chrome npm ru
 | `start.spec.ts`    | Start screen, help, the other pages. Also in Firefox and Safari                             |
 | `keys.spec.ts`     | Choosing, pressing, tap and hold and its timing, saving, versions, what stands on a key     |
 | `layers.spec.ts`   | Every new layer on every demo keyboard, with a key that opens and leaves it                 |
+| `gallery.spec.ts`  | Layouts of other people: looking, opening, onto another keyboard and off, the scroll bar    |
 | `firmware.spec.ts` | Combos, macros and the rest, and the files for the next firmware                            |
 | `code.spec.ts`     | The code view, and writing in it                                                            |
 | `ask.spec.ts`      | A chatbot from the page, with a stand-in for its server                                     |

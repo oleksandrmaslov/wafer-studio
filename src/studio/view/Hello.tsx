@@ -5,6 +5,7 @@
 import type { RpcTransport } from "@zmkfirmware/zmk-studio-ts-client/transport/index";
 import { UserCancelledError } from "@zmkfirmware/zmk-studio-ts-client/transport/errors";
 import {
+  ArrowRight,
   Bluetooth,
   Check,
   Copy,
@@ -21,7 +22,7 @@ import {
   type ReactNode,
 } from "react";
 import type { AvailableDevice } from "../../tauri/index";
-import { Mark } from "./Mark";
+import { Logo } from "./Mark";
 import { Split } from "../light/Split";
 import { isPreview, SITE } from "../where";
 import { Button } from "./kit";
@@ -44,6 +45,7 @@ export interface HelloProps {
   error?: string;
   onTransport: (transport: RpcTransport) => void;
   onDemo: (boardId: string) => void;
+  onLayouts: () => void;
 }
 
 const DOWNLOAD = `${import.meta.env.BASE_URL}download.html`;
@@ -59,6 +61,7 @@ export function Hello({
   error,
   onTransport,
   onDemo,
+  onLayouts,
 }: HelloProps) {
   /** The browser's own list is open. */
   const [asking, setAsking] = useState<string>();
@@ -124,8 +127,7 @@ export function Hello({
   return (
     <section className="hello" aria-label="Start" aria-busy={isBusy}>
       <header className="hello-top">
-        <Mark height={20} />
-        <span>Wafer Studio</span>
+        <Logo />
         {!browsing &&
           !isPreview &&
           !transports.some((way) => way.pick_and_connect) && (
@@ -261,6 +263,16 @@ export function Hello({
       />
       {isHelpOpen && <Help />}
 
+      <button
+        type="button"
+        className="hello-layouts"
+        disabled={isBusy}
+        onClick={onLayouts}
+      >
+        How others set up their keyboards
+        <ArrowRight aria-hidden="true" />
+      </button>
+
       <div className="wall-head">
         <h2>Demo keyboards</h2>
       </div>
@@ -352,6 +364,7 @@ export function Way({
   text,
   href,
   isMain,
+  isAway,
   isDisabled,
   onUse,
 }: {
@@ -362,6 +375,8 @@ export function Way({
   href?: string;
   /** The one thing to do next. */
   isMain?: boolean;
+  /** Leads to another site. Studio stays open. */
+  isAway?: boolean;
   isDisabled?: boolean;
   onUse?: () => void;
 }) {
@@ -380,7 +395,7 @@ export function Way({
       className="hello-way"
       data-main={main}
       href={href}
-      target={isPreview ? "_blank" : undefined}
+      target={isPreview || isAway ? "_blank" : undefined}
       rel="noreferrer"
     >
       {body}

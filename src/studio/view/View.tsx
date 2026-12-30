@@ -27,6 +27,7 @@ import { Cap } from "./parts";
 import { Locked } from "./Locked";
 import { fitShape } from "./shape";
 import { SheetPanel, SheetStage, useSheet } from "./Sheet";
+import { Scrollbars } from "./Scrollbars";
 import { Snackbar } from "./Snackbar";
 import { TestPanel } from "./TestPanel";
 import { Top } from "./Top";
@@ -34,6 +35,8 @@ import { AskPanel } from "../assistant/AskPanel";
 import { Island } from "../assistant/Island";
 import { useAssistant } from "../assistant/useAssistant";
 import { useLinks } from "../assistant/useLinks";
+import { Gallery } from "../gallery/Gallery";
+import { useGallery } from "../gallery/useGallery";
 import { CodeView } from "../code/CodeView";
 import { Workshop } from "../workshop/Workshop";
 import "./kit.css";
@@ -92,6 +95,7 @@ export default function View({
   const sheet = useSheet();
   const assistant = useAssistant(studio);
   const links = useLinks(studio, assistant.run);
+  const { onTake, onUse } = useGallery(studio, assistant);
   const [menu, setMenu] = useState<{
     on: "key" | "layer";
     x: number;
@@ -133,6 +137,25 @@ export default function View({
   const isTurning = lastLayer !== boardLayer;
   useEffect(() => setLastLayer(boardLayer), [boardLayer]);
 
+  const others = studio.gallery && (
+    <Gallery
+      studio={isReady ? studio : undefined}
+      start={studio.gallery.by}
+      onOpened={(by) => studio.setGallery({ by })}
+      onClose={() => studio.setGallery(undefined)}
+      onTake={onTake}
+      onUse={onUse}
+    />
+  );
+  if (others && isOffline && !connection.isConnecting) {
+    return (
+      <div className="v-lab">
+        {others}
+        <Scrollbars />
+        <Tips />
+      </div>
+    );
+  }
   if (isOffline) {
     return (
       <div className="v-lab">
@@ -142,7 +165,9 @@ export default function View({
           error={connection.error}
           onTransport={(transport) => connection.connect(transport)}
           onDemo={openDemo}
+          onLayouts={() => studio.setGallery({})}
         />
+        <Scrollbars />
         <Tips />
       </div>
     );
@@ -311,6 +336,7 @@ export default function View({
           onClose={() => setMenu(undefined)}
         />
       )}
+      <Scrollbars />
       <Tips />
       {studio.about && (
         <Suspense fallback={null}>
@@ -321,6 +347,7 @@ export default function View({
         open={studio.notices}
         onClose={() => studio.setNotices(false)}
       />
+      {isReady && others}
       {carried && (
         <div className="carried" style={{ left: carried.x, top: carried.y }}>
           <Cap view={viewIntent(carried.intent, context)} film={0} />

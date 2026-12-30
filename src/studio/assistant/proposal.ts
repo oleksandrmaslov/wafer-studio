@@ -24,6 +24,8 @@ export interface Proposal {
   why?: string;
   keys: ProposedKey[];
   newLayers: string[];
+  /** Layers that are there and get another name. */
+  renames?: readonly { layer: number; name: string }[];
   /** Code that comes with it, for the next firmware. */
   code?: {
     own: OwnCode;

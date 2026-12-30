@@ -15,6 +15,7 @@
 import type {
   BehaviorBindingParametersSet,
   BehaviorParameterValueDescription,
+  GetBehaviorDetailsResponse,
 } from "@zmkfirmware/zmk-studio-ts-client/behaviors";
 import type {
   BehaviorBinding,
@@ -134,6 +135,33 @@ function describe([
     : { name: text, range: { min: Number(first), max: Number(last) } };
 }
 
+const setsOf = (
+  sets: StoredValue[][][],
+  isThere: (value: StoredValue) => boolean = () => true,
+): BehaviorBindingParametersSet[] =>
+  sets.map(([param1, param2]) => ({
+    param1: param1.filter(isThere).map(describe),
+    param2: param2.filter(isThere).map(describe),
+  }));
+
+/** Every behavior that comes with ZMK, by its name in a .keymap file. */
+export const stockBehaviors = (): Map<
+  string,
+  Omit<GetBehaviorDetailsResponse, "id">
+> =>
+  new Map(
+    Object.entries(stock).map(([ref, { name, sets }]) => [
+      ref,
+      { displayName: name, metadata: setsOf(sets) },
+    ]),
+  );
+
+/** The keys of one layout of a demo keyboard. */
+export const layoutOf = (id: string, index: number): PhysicalLayout => {
+  const { keys, name } = find(id).layouts[index];
+  return { name, keys: readKeys(keys) };
+};
+
 export interface BoardFixture extends MockDeviceFixture {
   /** The mock transport calls it when the layout changes. */
   moveToLayout?: (keymap: Keymap, from: number, to: number) => Keymap;
@@ -163,16 +191,12 @@ export function createBoardFixture(
   // behavior has another number on another keyboard, here as there.
   const idOf = new Map(refs.map((ref, index) => [ref, index + 1]));
 
-  const values = (list: StoredValue[]) =>
-    list
+  const metadata = (sets: StoredValue[][][]) =>
+    setsOf(
+      sets,
       // The one value in ZMK that depends on whether there is a radio.
-      .filter(([name]) => !(board.usbOnly && name === "BLE Output"))
-      .map(describe);
-  const metadata = (sets: StoredValue[][][]): BehaviorBindingParametersSet[] =>
-    sets.map(([param1, param2]) => ({
-      param1: values(param1),
-      param2: values(param2),
-    }));
+      ([name]) => !(board.usbOnly && name === "BLE Output"),
+    );
 
   return {
     label: `${board.name} demo`,
