@@ -57,7 +57,11 @@ interface Incoming {
   port?: unknown;
 }
 
-export const PORTS = [47310, 47311, 47312, 47313, 47314];
+// The browser tests use their own ports, like the add-on they start.
+const testPorts: string | undefined = import.meta.env?.VITE_WAFER_STUDIO_PORTS;
+export const PORTS = testPorts?.split(",").map(Number) ?? [
+  47310, 47311, 47312, 47313, 47314,
+];
 /** A server gives a sign of life every 15 seconds. */
 const SILENT_MS = 50_000;
 const PING_MS = 30_000;
