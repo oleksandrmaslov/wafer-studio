@@ -15,7 +15,7 @@ const FRAGMENT = `
 uniform vec4 place;     // middle in the window, width, height
 uniform vec4 left_;     // what is written on each side: middle, half its size
 uniform vec4 right_;
-uniform vec4 cut;       // gap, how far the light has run, slant, corner
+uniform vec4 cut;       // gap (under 0: none), how far the light has run, slant, corner
 uniform float along;    // 1: the gap lies flat, one side above the other
 uniform float busy;
 in vec2 at;
@@ -33,7 +33,7 @@ void main(){
   float gap = cut.x * .5 * run;
 
   float whole = box(at, half_, cut.w);
-  float slit = gap - abs(across);
+  float slit = cut.x < 0. ? -1e4 : gap - abs(across);
   // The two sides have a small corner where they meet the rim.
   vec2 meet = vec2(max(slit + 9., 0.), max(whole + 9., 0.));
   float d = max(max(whole, slit), length(meet) - 9.);
@@ -89,6 +89,8 @@ export interface SplitState {
   isBusy?: boolean;
   /** Where something is written. */
   sides: (Element | null)[];
+  /** One piece, nothing has cut it. */
+  isWhole?: boolean;
 }
 
 export function drawSplit(
@@ -182,8 +184,10 @@ export function drawSplit(
     const eased = 1 - (1 - run) ** 3;
     gl.uniform4f(
       at("cut"),
-      (isFlat ? 14 : 22) * (0.25 + 0.75 * eased) * (1 + busy * 0.5),
-      run,
+      state.isWhole
+        ? -1
+        : (isFlat ? 14 : 22) * (0.25 + 0.75 * eased) * (1 + busy * 0.5),
+      state.isWhole ? 0 : run,
       isFlat ? 0 : 0.14,
       32,
     );

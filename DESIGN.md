@@ -128,6 +128,11 @@ by Labpics. The values live in `src/design-system/tokens.css`, the controls in
 - Keys are black in both themes. On a board they are 88 px at most.
 - The font is Onest, in 400 and 500. It has Cyrillic, so no legend falls back to
   another font. Sizes: 24, 16, 14, 13, 12.
+- Where a name is all there is to say it is a title: 36 in a list, and as wide as the line
+  on the film. So the gallery of layouts needs no pictures and no cards.
+- One scroll bar for everything, `src/studio/view/Scrollbars.tsx`. Six pixels, twelve
+  under the pointer, and it is there only while the pointer is over something longer than
+  its place. Held, it wears the film. Touch screens keep their own.
 - The quietest text still has 4.5:1.
 
 ## Writing

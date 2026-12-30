@@ -13,7 +13,7 @@ const SIZES = [
 ] as const;
 
 for (const [width, height, board] of SIZES) {
-  test(`${width} × ${height}`, async ({ page, studio }) => {
+  test(`${width} × ${height}`, async ({ gallery, page, studio }) => {
     await page.setViewportSize({ width, height });
     const sticksOut = () =>
       page.evaluate(() => {
@@ -41,6 +41,18 @@ for (const [width, height, board] of SIZES) {
       await hello.evaluate((it) => it.scrollWidth > it.clientWidth),
       "the start screen",
     ).toBe(false);
+
+    await page.goto("?layouts");
+    await gallery.names.nth(1).click();
+    await expect(gallery.root.locator(".g-layers > li").first()).toBeVisible();
+    for (const part of [".gallery", ".g-side", ".g-block"]) {
+      expect(
+        await page
+          .locator(part)
+          .evaluate((it) => it.scrollWidth > it.clientWidth),
+        `${part} of the gallery`,
+      ).toBe(false);
+    }
 
     await studio.open(board);
     await expect.poll(sticksOut, "layers").toEqual(fits);

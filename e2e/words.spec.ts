@@ -142,3 +142,17 @@ test("the start screen does not explain itself", async ({ page, studio }) => {
   // What Bluetooth needs, and that this is not an official ZMK project.
   expect(sentences.length, sentences.join("\n")).toBeLessThanOrEqual(2);
 });
+
+test("the gallery does not explain itself", async ({
+  gallery,
+  page,
+  studio,
+}) => {
+  await page.goto("?layouts");
+  await expect(gallery.names.first()).toBeVisible();
+  expect(explaining(await read(studio))).toEqual([]);
+  await gallery.names.first().click();
+  await expect(gallery.root.locator(".g-layers > li").first()).toBeVisible();
+  // Its licence, which has to stand next to it.
+  expect(explaining(await read(studio)).length).toBeLessThanOrEqual(1);
+});

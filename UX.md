@@ -122,6 +122,20 @@ key for it is asked to click it on the board right after.
 - Moving the mouse is something ZMK lets no app put on a key. Studio adds the layer with
   its clicks, writes the rest into the `.keymap`, and says so.
 
+**A layout of somebody else.** "Layouts by other people" is a list of names. Pointing at
+one shows its first layer, a click all of them, and pointing at a key says what it does.
+Those with as many keys as yours come first.
+
+- Without a keyboard it opens as a demo, with everything its firmware can do.
+- With one it is offered like the idea of a chatbot: on the board, before and after, take
+  it or leave it, one undo. A key goes to the place with the same name, found from the
+  letters: three rows, the column next to the little finger, the numbers, the thumbs.
+- What your firmware cannot do and layers without room stay behind, and Studio says how
+  many.
+- Only layouts with a licence are in it, with their names and a link. Everything else can
+  still be opened as a `.keymap` file. What a keyboard came with is not a layout of
+  somebody, and a copy is in it once.
+
 A firmware has room for new layers only if somebody planned for it, and most have none.
 Then Studio offers a layer that is there, or makes room for four with the next firmware.
 
@@ -152,6 +166,7 @@ Then Studio offers a layer that is there, or makes room for four with the next f
 | Keep it next to the monitor          | Print, save as a picture, or keep it above other windows.               |
 | Have a macro without writing one     | Say it to a chatbot. The code writes itself in, the key lights up.      |
 | Read or change the `.keymap`         | Code. Every key in it is the key on the board.                          |
+| Start from what works for others     | Layouts by other people. Look, then put one on the keyboard.            |
 | Look around without a keyboard       | Fifteen real keyboards on the first screen.                             |
 
 ## Asking a chatbot

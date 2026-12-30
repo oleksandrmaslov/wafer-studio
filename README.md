@@ -37,6 +37,10 @@ finished keyboard.
   numbers, symbols and F keys, each on a thumb key that keeps its tap. Or one at a time,
   also for windows and tabs, the mouse, a second alphabet and games. Where the keys sit
   comes from [519 published keymaps](./LAYOUTS.md).
+- **See how others do it.** 176 layouts that people published with a licence that allows
+  it, from 34 to 80 keys. Look through all their layers, open one in Studio, or put it on
+  your own keyboard: letters go to letters, thumbs to thumbs, and you see it before you
+  take it. [Add yours](./src/layouts/list.txt).
 - **Ready-made sets.** Home row holds, brackets, Colemak, Dvorak and Workman. Pointing
   at one shows it on the board.
 - **Build combos, macros and tap dances.** Also mod-morphs, your own hold timing,

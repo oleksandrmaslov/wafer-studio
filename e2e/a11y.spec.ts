@@ -32,6 +32,15 @@ for (const colorScheme of ["light", "dark"] as const) {
         await check(page);
       });
     }
+    test("the layouts of others", async ({ gallery, page }) => {
+      await page.goto("?layouts");
+      await gallery.names.nth(3).hover();
+      await page.waitForTimeout(500);
+      await check(page);
+      await gallery.names.nth(3).click();
+      await page.waitForTimeout(500);
+      await check(page);
+    });
     for (const [name, walk] of WALKS) {
       test(name, async ({ page, studio }) => {
         await studio.open("wafer");

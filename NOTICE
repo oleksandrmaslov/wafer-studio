@@ -39,6 +39,10 @@ Keyboards, keymaps and key names in src/boards and src/studio/model/zmkKeys.json
 are generated from ZMK (https://github.com/zmkfirmware/zmk).
 Copyright (c) 2020 The ZMK Contributors. MIT License, see below.
 
+The layouts in src/layouts are read from the keymaps of the people named in
+src/layouts/layouts.json. Each has its repository, the commit, and the
+copyright line of its MIT License, see below.
+
 The controls follow the published values of Lab UI by Labpics
 (https://github.com/Labpics-Team/labui).
 Copyright (c) 2026 Labpics. MIT License, see below.

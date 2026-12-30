@@ -315,6 +315,18 @@ export function useAssistant(studio: StudioModel) {
     [],
   );
 
+  /** Something that is ready, from anywhere but a chat. It is decided the same way. */
+  const offer = useCallback(
+    (what: Pick<Proposal, "title" | "keys" | "newLayers" | "renames">) => {
+      const parts = partsOf(now.current, what);
+      const next: Proposal = { ...what, id: newId(), parts, state: "waiting" };
+      setProposal(next);
+      now.current.goTo("ready");
+      show(next, parts[0]?.index);
+    },
+    [setProposal, show],
+  );
+
   const settle = useCallback(
     (state: "taken" | "left", taken?: Proposal["taken"]) => {
       const current = proposalRef.current;
@@ -375,7 +387,10 @@ export function useAssistant(studio: StudioModel) {
       now.current.setPreview(undefined);
       now.current.editor.write(current.title, changes);
     }
-    for (const { layer, name } of current.code?.renames ?? []) {
+    for (const { layer, name } of [
+      ...(current.renames ?? []),
+      ...(current.code?.renames ?? []),
+    ]) {
       await now.current.editor.renameLayer(layer, name);
       await settled();
     }
@@ -837,6 +852,7 @@ export function useAssistant(studio: StudioModel) {
     leave,
     lookAt,
     note,
+    offer,
     page,
     proposal,
     provider,

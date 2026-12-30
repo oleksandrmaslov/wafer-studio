@@ -27,6 +27,7 @@ import { Cap } from "./parts";
 import { Locked } from "./Locked";
 import { fitShape } from "./shape";
 import { SheetPanel, SheetStage, useSheet } from "./Sheet";
+import { Scrollbars } from "./Scrollbars";
 import { Snackbar } from "./Snackbar";
 import { TestPanel } from "./TestPanel";
 import { Top } from "./Top";
@@ -34,6 +35,8 @@ import { AskPanel } from "../assistant/AskPanel";
 import { Island } from "../assistant/Island";
 import { useAssistant } from "../assistant/useAssistant";
 import { useLinks } from "../assistant/useLinks";
+import { Gallery } from "../gallery/Gallery";
+import { useGallery } from "../gallery/useGallery";
 import { CodeView } from "../code/CodeView";
 import { Workshop } from "../workshop/Workshop";
 import "./kit.css";
@@ -92,6 +95,7 @@ export default function View({
   const sheet = useSheet();
   const assistant = useAssistant(studio);
   const links = useLinks(studio, assistant.run);
+  const { use } = useGallery(studio, assistant);
   const [menu, setMenu] = useState<{
     on: "key" | "layer";
     x: number;
@@ -133,6 +137,24 @@ export default function View({
   const isTurning = lastLayer !== boardLayer;
   useEffect(() => setLastLayer(boardLayer), [boardLayer]);
 
+  if (studio.gallery && !connection.isConnecting) {
+    const name = connection.device?.name ?? "your keyboard";
+    return (
+      <div className="v-lab">
+        <Gallery
+          keyboard={
+            isReady ? { name, count: studio.shape.keys.length } : undefined
+          }
+          start={studio.gallery.by}
+          onOpened={(by) => studio.setGallery({ by })}
+          onClose={() => studio.setGallery(undefined)}
+          onUse={use}
+        />
+        <Scrollbars />
+        <Tips />
+      </div>
+    );
+  }
   if (isOffline) {
     return (
       <div className="v-lab">
@@ -142,7 +164,9 @@ export default function View({
           error={connection.error}
           onTransport={(transport) => connection.connect(transport)}
           onDemo={openDemo}
+          onLayouts={() => studio.setGallery({})}
         />
+        <Scrollbars />
         <Tips />
       </div>
     );
@@ -311,6 +335,7 @@ export default function View({
           onClose={() => setMenu(undefined)}
         />
       )}
+      <Scrollbars />
       <Tips />
       {studio.about && (
         <Suspense fallback={null}>
