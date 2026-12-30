@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.7.0](https://github.com/oleksandrmaslov/wafer-studio/compare/v0.6.0...v0.7.0) (2026-12-30)
+
+
+### Features
+
+* **gallery:** layouts of other people ([22f88eb](https://github.com/oleksandrmaslov/wafer-studio/commit/22f88eb9159b0cc1c9d38965d2a22a77c11f7ffe))
+* **gallery:** popular first, and a layout fits onto the own keyboard ([9988243](https://github.com/oleksandrmaslov/wafer-studio/commit/998824316553028c9bb5fdb2ca4dc8dae2852a19))
+* layouts of other people on your own keyboard, the new logo, one scroll bar ([0f81f62](https://github.com/oleksandrmaslov/wafer-studio/commit/0f81f62f33ca94f44d271b016c0db161ff243c43))
+* one scroll bar for the whole design system ([4feeb5a](https://github.com/oleksandrmaslov/wafer-studio/commit/4feeb5a6c80402e56bf677c57b0ef5c441de4785))
+* share cards with solid letters, and Studio as plain text ([de17f20](https://github.com/oleksandrmaslov/wafer-studio/commit/de17f202516a1b3cb44762f5e4ea2b2fbccf6d84))
+* the new WAFER logo and icons, made from one place ([e2fbfe5](https://github.com/oleksandrmaslov/wafer-studio/commit/e2fbfe5bd0870ab5d3e2d8ab8d3e4e1f547351cb))
+
+
+### Bug Fixes
+
+* a page that was let go waits before it comes back ([1446cb2](https://github.com/oleksandrmaslov/wafer-studio/commit/1446cb209ed4d1b5e486334d59e5c2c59cc85650))
+* **ci:** the lock file follows a new version ([687d1b8](https://github.com/oleksandrmaslov/wafer-studio/commit/687d1b8748c9337dfa47a7ed6eca54ff7665d90a))
+* discover the local MCP server before the first tool call times out ([1ae79e9](https://github.com/oleksandrmaslov/wafer-studio/commit/1ae79e9eed0b53697276cef96eacab03a3dc95ab))
+* **gallery:** a key for a layer that is not there does nothing ([00d988d](https://github.com/oleksandrmaslov/wafer-studio/commit/00d988de5521738319b5d7e67ac03d480999f620))
+* **gallery:** no layout on a picture of another keyboard ([d0ac403](https://github.com/oleksandrmaslov/wafer-studio/commit/d0ac403ff4554cd01368af1ae75da4c39929c37a))
+* **gallery:** what is left out says which way it goes ([d761353](https://github.com/oleksandrmaslov/wafer-studio/commit/d761353a31d4aa389d71f25357a7e9b23c840ddc))
+
 ## [0.6.0](https://github.com/oleksandrmaslov/wafer-studio/compare/v0.5.0...v0.6.0) (2026-12-30)
 
 
