@@ -4,7 +4,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createBoardFixture } from "../boards";
 import { boardShape } from "../studio/geometry";
-import { film } from "../studio/light/engine";
 import { Film } from "../studio/light/Film";
 import { Split } from "../studio/light/Split";
 import {
@@ -157,14 +156,7 @@ export function DesignSystemPage() {
   const [light, setLight] = useState<"auto" | "light" | "dark">("auto");
   useEffect(() => {
     installSprings();
-    const stop = trackOrigin();
-    const press = (event: PointerEvent) =>
-      film.touch(event.clientX, event.clientY, 0.6);
-    window.addEventListener("pointerdown", press, true);
-    return () => {
-      stop();
-      window.removeEventListener("pointerdown", press, true);
-    };
+    return trackOrigin();
   }, []);
   useEffect(() => {
     if (light === "auto") delete document.documentElement.dataset.theme;
@@ -189,7 +181,7 @@ export function DesignSystemPage() {
 
       <Part
         title="Film"
-        text="The only accent, and the same as in the launch film: a layer of oxide on silicon. There is one, as large as the window, and everything that wears it is a hole through which it shows. Words lie on its deep colours, where white can be read. It drifts, it leans with the pointer, and a touch sends a ring through it."
+        text="The only accent, and the same as in the launch film: a layer of oxide on silicon. There is one, as large as the window, and everything that wears it is a hole through which it shows. Words lie on its deep colours, where white can be read. It drifts and leans a little with the pointer. Only what changes is lit, nothing next to it answers."
       >
         <div className="ds-film">
           <Film free />

@@ -129,14 +129,19 @@ export function drawSplit(
     stop();
   };
   canvas.addEventListener("webglcontextlost", lost);
+  // This is the place to play with it. A touch sends a ring through the wafer.
+  const touch = ({ clientX, clientY }: PointerEvent) =>
+    film.touch(clientX, clientY, 0.8);
+  const piece = canvas.parentElement;
+  piece?.addEventListener("pointerdown", touch);
 
-  const stop = film.join((now, dt, isStill) => {
+  let isSeen = true;
+  const draw = (now: number, dt: number, isStill: boolean) => {
     const box = canvas.getBoundingClientRect();
-    if (box.width === 0 || box.bottom < 0 || box.top > window.innerHeight)
-      return;
+    isSeen = box.width > 0 && box.bottom >= 0 && box.top <= window.innerHeight;
+    if (!isSeen) return;
     const scale = Math.min(
-      window.devicePixelRatio || 1,
-      2,
+      film.dense,
       Math.sqrt(MOST / (box.width * box.height)),
     );
     const w = Math.round(box.width * scale);
@@ -159,7 +164,7 @@ export function drawSplit(
         first!.getBoundingClientRect().top + 8;
 
     gl.viewport(0, 0, w, h);
-    film.tell(gl, at, now);
+    film.tell(gl, at, now, 1);
     gl.uniform4f(at("place"), middle.x, middle.y, box.width, box.height);
     ["left_", "right_"].forEach((name, index) => {
       const words = wordsOf(state.sides[index]);
@@ -186,9 +191,18 @@ export function drawSplit(
     gl.uniform1f(at("busy"), isStill ? 0 : busy);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     canvas.dataset.drawn = "";
+  };
+  const stop = film.join({
+    pace: () =>
+      (state.isBusy || busy > 0.01 || performance.now() - start < RUN_MS) &&
+      isSeen
+        ? "moving"
+        : "drifting",
+    draw,
   });
   return () => {
     canvas.removeEventListener("webglcontextlost", lost);
+    piece?.removeEventListener("pointerdown", touch);
     stop();
     // React may put it on again at once, and a lost canvas stays white.
     window.setTimeout(() => {

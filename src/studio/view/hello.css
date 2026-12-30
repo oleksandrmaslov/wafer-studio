@@ -281,9 +281,21 @@
       18.2
   );
 
+  position: relative;
   display: grid;
   gap: 0 var(--space);
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+}
+/* The light of all of them. The keys lie where the pictures are. */
+.v-lab .wall > canvas {
+  position: absolute;
+  pointer-events: none;
+}
+.v-lab
+  .wall:not(:has(> canvas[data-drawn]))
+  .wall-board:is(:hover, :focus-visible)
+  svg {
+  opacity: 0.6;
 }
 .v-lab .hello > .wall {
   padding-top: 36px;
@@ -318,33 +330,6 @@
   display: block;
   width: 100%;
   height: 100%;
-}
-/* Black must not shine through at the edges once the film is there. */
-.v-lab .wall-picture:has(> [data-lit]) > svg {
-  opacity: 0;
-  transition: opacity 120ms 420ms;
-}
-.v-lab .wall-light {
-  position: absolute;
-  inset: 0;
-  isolation: isolate;
-  mask-repeat: no-repeat;
-  mask-size: 100% 100%;
-  opacity: 0;
-  transition: opacity 220ms;
-}
-.v-lab .wall-light[data-lit] {
-  animation: wall-light 620ms var(--out);
-  opacity: 1;
-  transition: none;
-}
-@keyframes wall-light {
-  from {
-    clip-path: circle(0 at var(--from-x) var(--from-y));
-  }
-  to {
-    clip-path: circle(150% at var(--from-x) var(--from-y));
-  }
 }
 .v-lab .wall-board > strong {
   font-size: 16px;
@@ -399,15 +384,6 @@
   }
   .v-lab .hello-ways {
     max-width: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .v-lab .wall-light[data-lit] {
-    animation: none;
-  }
-  .v-lab .wall-light {
-    transition: none;
   }
 }
 

@@ -27,6 +27,18 @@ export const isStill = () =>
   typeof window === "undefined" ||
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** Calls back when the page turns light or dark. */
+export function onTheme(changed: () => void): () => void {
+  const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+  const root = new MutationObserver(changed);
+  scheme.addEventListener("change", changed);
+  root.observe(document.documentElement, { attributes: true });
+  return () => {
+    scheme.removeEventListener("change", changed);
+    root.disconnect();
+  };
+}
+
 /** A spring as a CSS easing, so that the browser can run it on its own. */
 function solve({ k, z }: { k: number; z: number }) {
   const damping = 2 * z * Math.sqrt(k);
@@ -41,21 +53,44 @@ function solve({ k, z }: { k: number; z: number }) {
     if (Math.abs(1 - x) < 0.002 && Math.abs(v) < 0.04) break;
   }
   const count = 28;
+  const length = path.length * dt * 1000;
   const points = Array.from({ length: count + 1 }, (_, index) => {
     const at = Math.round((index / count) * (path.length - 1));
     return index === count ? 1 : Number(path[at].toFixed(4));
   });
   return {
     easing: `linear(${points.join(", ")})`,
-    duration: Math.round(path.length * dt * 1000),
+    duration: Math.round(length),
+    points,
   };
 }
 
-export const EASE: Record<SpringName, { easing: string; duration: number }> = {
+const SOLVED = {
   key: solve(SPRING.key),
   die: solve(SPRING.die),
   sheet: solve(SPRING.sheet),
 };
+const each = <T>(pick: (name: SpringName) => T) => ({
+  key: pick("key"),
+  die: pick("die"),
+  sheet: pick("sheet"),
+});
+
+/** For `element.animate`. */
+export const EASE = each((name) => ({
+  easing: SOLVED[name].easing,
+  duration: SOLVED[name].duration,
+}));
+/** How long each of them takes. */
+export const SPRING_MS = each((name) => SOLVED[name].duration);
+
+/** The same spring for what is drawn, on the same path as in the style sheet. */
+export function springAt(name: SpringName, ms: number): number {
+  const { duration, points } = SOLVED[name];
+  const at = Math.min(1, Math.max(0, ms / duration)) * (points.length - 1);
+  const step = Math.min(points.length - 2, Math.floor(at));
+  return points[step] + (points[step + 1] - points[step]) * (at - step);
+}
 
 /** `--spring-key`, `--spring-key-ms` and so on, for the style sheets. */
 export function installSprings(root: HTMLElement = document.documentElement) {

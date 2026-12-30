@@ -257,7 +257,16 @@ const CORNER = 15;
 
 export interface BoardDrawing {
   /** One closed path per key, in the order of the keys. */
-  keys: { path: string; x: number; y: number }[];
+  keys: {
+    path: string;
+    /** The middle, the size, how far it is turned, and how round it is. */
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    r: number;
+    corner: number;
+  }[];
   /** The outermost edges of the keys, nothing around them. */
   box: { x: number; y: number; width: number; height: number };
 }
@@ -298,6 +307,10 @@ export function drawBoard(keys: PhysicalLayout["keys"]): BoardDrawing {
         `L${at(-a, c - b)}${turn}${at(c - a, -b)}Z`,
       x: key.cx,
       y: key.cy,
+      w: key.w - GAP,
+      h: key.h - GAP,
+      r: key.r,
+      corner: CORNER,
     };
   });
 

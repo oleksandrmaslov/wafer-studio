@@ -16,21 +16,16 @@ import {
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
-  type CSSProperties,
-  type PointerEvent,
   type ReactNode,
 } from "react";
-import { BOARDS, drawBoard, type BoardInfo } from "../../boards";
-import { BoardPicture } from "../../boards/BoardPicture";
 import type { AvailableDevice } from "../../tauri/index";
 import { Mark } from "./Mark";
-import { Film } from "../light/Film";
 import { Split } from "../light/Split";
-import { isStill } from "../light/motion";
+import { isPreview, SITE } from "../where";
 import { Button } from "./kit";
+import { Wall } from "./Wall";
 import "./hello.css";
 
 export type TransportFactory = {
@@ -131,11 +126,18 @@ export function Hello({
       <header className="hello-top">
         <Mark height={20} />
         <span>Wafer Studio</span>
-        {!browsing && !transports.some((way) => way.pick_and_connect) && (
-          <a className="button" data-kind="ghost" data-size="s" href={DOWNLOAD}>
-            Desktop app
-          </a>
-        )}
+        {!browsing &&
+          !isPreview &&
+          !transports.some((way) => way.pick_and_connect) && (
+            <a
+              className="button"
+              data-kind="ghost"
+              data-size="s"
+              href={DOWNLOAD}
+            >
+              Desktop app
+            </a>
+          )}
       </header>
 
       <Split
@@ -227,6 +229,13 @@ export function Hello({
                         : { text: "Needs the desktop app", href: DOWNLOAD })}
                     />
                   </>
+                ) : isPreview ? (
+                  <Way
+                    isMain
+                    icon={<Usb size={22} aria-hidden="true" />}
+                    title="Open Wafer Studio"
+                    href={SITE}
+                  />
                 ) : (
                   <>
                     <Way
@@ -255,21 +264,14 @@ export function Hello({
       <div className="wall-head">
         <h2>Demo keyboards</h2>
       </div>
-      <ul className="wall">
-        {BOARDS.map((board) => (
-          <li key={board.id}>
-            <WallBoard
-              board={board}
-              isOpening={demo === board.id && isConnecting}
-              isDisabled={isBusy}
-              onUse={() => {
-                setDemo(board.id);
-                onDemo(board.id);
-              }}
-            />
-          </li>
-        ))}
-      </ul>
+      <Wall
+        opening={isConnecting ? demo : undefined}
+        isDisabled={isBusy}
+        onOpen={(id) => {
+          setDemo(id);
+          onDemo(id);
+        }}
+      />
 
       <footer className="hello-end">
         <p>
@@ -329,7 +331,9 @@ function say(now: {
   return {
     big: "Edit any keyboard that runs ZMK Studio.",
     small: !now.canConnect
-      ? "This browser can't reach a keyboard. Chrome, Edge, Firefox and the desktop app can."
+      ? isPreview
+        ? "This preview can't reach your keyboard. The demo keyboards work."
+        : "This browser can't reach a keyboard. Chrome, Edge, Firefox and the desktop app can."
       : now.wentAway
         ? "Nothing was opened."
         : undefined,
@@ -372,7 +376,13 @@ export function Way({
   );
   const main = isMain ? "" : undefined;
   return href ? (
-    <a className="hello-way" data-main={main} href={href}>
+    <a
+      className="hello-way"
+      data-main={main}
+      href={href}
+      target={isPreview ? "_blank" : undefined}
+      rel="noreferrer"
+    >
       {body}
     </a>
   ) : (
@@ -521,86 +531,5 @@ function Step({
         </span>
       </div>
     </li>
-  );
-}
-
-/**
- * One keyboard on the wall. All of them have the same scale, so a large one is
- * large. Point at it and the film runs into its keys from where you came in.
- */
-function WallBoard({
-  board,
-  isOpening,
-  isDisabled,
-  onUse,
-}: {
-  board: BoardInfo;
-  isOpening: boolean;
-  isDisabled: boolean;
-  onUse: () => void;
-}) {
-  const [light, setLight] = useState<"off" | "on" | "fading">("off");
-  const [from, setFrom] = useState({ x: "50%", y: "50%" });
-  const { keys, name } = board;
-  const { box, mask } = useMemo(() => {
-    const drawing = drawBoard(keys);
-    const { x, y, width, height } = drawing.box;
-    const picture = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}"><path d="${drawing.keys.map(({ path }) => path).join("")}"/></svg>`;
-    return {
-      box: drawing.box,
-      mask: `url("data:image/svg+xml,${encodeURIComponent(picture)}")`,
-    };
-  }, [keys]);
-
-  const enter = (event: PointerEvent<HTMLElement>) => {
-    const picture = event.currentTarget
-      .querySelector(".wall-picture")
-      ?.getBoundingClientRect();
-    if (picture) {
-      setFrom({
-        x: `${event.clientX - picture.left}px`,
-        y: `${event.clientY - picture.top}px`,
-      });
-    }
-    setLight("on");
-  };
-  const leave = () => setLight(isStill() ? "off" : "fading");
-  const isLit = isOpening || light === "on";
-
-  return (
-    <button
-      type="button"
-      className="wall-board"
-      disabled={isDisabled}
-      onClick={onUse}
-      onPointerEnter={enter}
-      onPointerLeave={leave}
-      onFocus={() => setLight("on")}
-      onBlur={leave}
-      style={
-        {
-          "--w": box.width / 100,
-          "--h": box.height / 100,
-          "--from-x": from.x,
-          "--from-y": from.y,
-        } as CSSProperties
-      }
-    >
-      <span className="wall-picture">
-        <BoardPicture keys={keys} />
-        <span
-          className="wall-light"
-          data-lit={isLit ? "" : undefined}
-          style={{ maskImage: mask, WebkitMaskImage: mask }}
-          onTransitionEnd={() =>
-            setLight((now) => (now === "fading" ? "off" : now))
-          }
-        >
-          {(isLit || light === "fading") && <Film free />}
-        </span>
-      </span>
-      <strong>{name}</strong>
-      <small>{keys.length} keys</small>
-    </button>
   );
 }

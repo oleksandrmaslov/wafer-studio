@@ -31,6 +31,7 @@ import { Snackbar } from "./Snackbar";
 import { TestPanel } from "./TestPanel";
 import { Top } from "./Top";
 import { AskPanel } from "../assistant/AskPanel";
+import { Island } from "../assistant/Island";
 import { useAssistant } from "../assistant/useAssistant";
 import { useLinks } from "../assistant/useLinks";
 import { CodeView } from "../code/CodeView";
@@ -102,13 +103,7 @@ export default function View({
   useEffect(() => {
     installSprings();
     const stop = trackOrigin();
-    const press = (event: PointerEvent) =>
-      film.touch(event.clientX, event.clientY, 0.6);
-    window.addEventListener("pointerdown", press, true);
-    return () => {
-      stop();
-      window.removeEventListener("pointerdown", press, true);
-    };
+    return stop;
   }, []);
   useEffect(() => film.open(boardLayer), [boardLayer]);
 
@@ -190,6 +185,7 @@ export default function View({
             }
             {...boardProps}
             isPreview={Boolean(studio.preview)}
+            isBefore={studio.preview?.isBefore}
             source={isTurning ? source : undefined}
             {...(picking && {
               selected: new Set(picking.positions),
@@ -229,7 +225,16 @@ export default function View({
         {isReady && !isPrinting && !testing && studio.isCodeOpen && (
           <CodeView studio={studio} assistant={assistant} />
         )}
-        <Snackbar studio={studio} picking={picking?.label} />
+        <div className="snack-place">
+          <Snackbar studio={studio} picking={picking?.label} />
+          {isReady && !isPrinting && !testing && (
+            <Island
+              studio={studio}
+              assistant={assistant}
+              onAsk={() => goTo("ask")}
+            />
+          )}
+        </div>
       </main>
       <aside className="dock" aria-label="Panel">
         {connection.locked ? (

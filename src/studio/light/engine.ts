@@ -7,20 +7,32 @@ import { makeProgram, OXIDE, RINGS, uploadRow } from "./oxide";
  * The living wafer: the accent of Studio, as in the launch film. What it is made
  * of stands in oxide.ts.
  *
- * There is one of it, as large as the window. It flows slowly, follows the
- * pointer like a wafer you tilt, moves on with every layer, and a touch sends a
- * ring through it that turns the dies on its way.
+ * There is one of it, as large as the window. It flows slowly and follows the
+ * pointer a little, like a wafer you tilt. Where people work it stays calm: only
+ * what changes is lit, and nothing next to it answers.
  *
  * A key that wears it is one die. Everything else is a window onto the wafer.
  * Both have a side that catches the light. Under words the colour is deep enough
  * for white.
  *
- * Everything that wears it is drawn in one go into one picture, and each takes
- * its piece. Nothing runs while nothing wears it, or while the window is hidden.
+ * Single pieces, a button or a tab, are drawn in one go into one picture, and each
+ * takes its own. What has many of them draws for itself, see keys.ts, and joins in
+ * at the same moment.
+ *
+ * It costs nothing when nobody looks: it stops when nothing wears it, while the
+ * window is hidden, and when nobody has touched anything for a while. A machine
+ * that cannot keep up gets a coarser picture while things move.
  */
 
 /** Pixels of the film for one on screen, at most. It is soft anyway. */
 const MOST_DENSE = 2;
+const LEAST_DENSE = 0.75;
+/** A picture that takes longer than this is late, in milliseconds. */
+const LATE = 23;
+/** Without anybody there it stops after this long. */
+const NAP = 30_000;
+/** How much of it answers where people work. The large one on the first screen: 1. */
+const CALM = 0.3;
 /** Of one piece, in pixels. A larger one is drawn coarser. */
 const MOST_PIXELS = 160_000;
 const SHEET = 1024;
@@ -123,8 +135,14 @@ interface Spot {
   h: number;
 }
 
+/** Nothing to draw, a slow drift, or something that has to run smoothly. */
+export type Pace = "asleep" | "drifting" | "moving";
+
 /** Draws a piece of the film by itself, at the same moment as all the others. */
-export type Guest = (now: number, dt: number, isStill: boolean) => void;
+export interface Guest {
+  pace: () => Pace;
+  draw: (now: number, dt: number, isStill: boolean) => void;
+}
 
 class Engine {
   private wearers = new Map<HTMLCanvasElement, Wearer>();
@@ -132,7 +150,7 @@ class Engine {
   private gl: WebGL2RenderingContext | null = null;
   private program: WebGLProgram | null = null;
   private places = new Map<string, WebGLUniformLocation | null>();
-  private sheet?: HTMLCanvasElement;
+  private sheet?: HTMLCanvasElement | OffscreenCanvas;
   private data = new Float32Array(STRIDE * 64);
   private frame = 0;
   private last = 0;
@@ -145,6 +163,14 @@ class Engine {
   private still = false;
   /** Somebody has just put it on and must not wait. */
   private fresh = false;
+  /** When somebody was here last. */
+  private seen = 0;
+  /** 1, and less for a machine that cannot keep up while things move. */
+  private quality = 1;
+  private late = 0;
+  private inTime = 0;
+  private isMoving = false;
+  private hasListened = false;
 
   wear(canvas: HTMLCanvasElement, options: WearOptions = {}): () => void {
     // Until it is drawn it is clear, and the still film behind it shows.
@@ -169,9 +195,22 @@ class Engine {
 
   join(guest: Guest): () => void {
     this.guests.add(guest);
+    this.wake();
+    return () => this.guests.delete(guest);
+  }
+
+  /** Something has changed that a guest draws. */
+  wake() {
     this.fresh = true;
     this.start();
-    return () => this.guests.delete(guest);
+  }
+
+  /** Pixels for one on screen, right now. */
+  get dense() {
+    return Math.max(
+      LEAST_DENSE,
+      Math.min(MOST_DENSE, window.devicePixelRatio || 1) * this.quality,
+    );
   }
 
   /** A ring runs through the film from here. */
@@ -189,25 +228,39 @@ class Engine {
   }
 
   private start() {
-    if (this.frame || this.broken || typeof window === "undefined") return;
-    if (!this.gl && !this.prepare()) return;
+    if (this.frame || typeof window === "undefined") return;
+    this.listen();
+    this.seen = performance.now();
     this.last = 0;
     this.frame = requestAnimationFrame(this.step);
   }
 
-  private prepare(): boolean {
-    const sheet = document.createElement("canvas");
-    sheet.width = SHEET;
-    sheet.height = 128;
-    const gl = sheet.getContext("webgl2", {
+  private prepare() {
+    const wanted: WebGLContextAttributes = {
       antialias: false,
       depth: false,
       alpha: false,
       powerPreference: "low-power",
-    });
+    };
+    // One that is not on the page hands over its picture without a copy.
+    const made: {
+      sheet: HTMLCanvasElement | OffscreenCanvas;
+      gl: WebGL2RenderingContext | null;
+    }[] = [];
+    if (typeof OffscreenCanvas !== "undefined") {
+      const outside = new OffscreenCanvas(SHEET, 128);
+      const gl = outside.getContext("webgl2", wanted);
+      made.push({ sheet: outside, gl: gl as WebGL2RenderingContext | null });
+    }
+    if (!made[0]?.gl) {
+      const inside = document.createElement("canvas");
+      Object.assign(inside, { width: SHEET, height: 128 });
+      made.unshift({ sheet: inside, gl: inside.getContext("webgl2", wanted) });
+    }
+    const [{ sheet, gl }] = made;
     if (!gl || !this.setUp(gl)) {
       this.giveUp();
-      return false;
+      return;
     }
     // The chip was needed elsewhere, or went to sleep. The still film behind the
     // canvases takes over until it is back.
@@ -223,8 +276,6 @@ class Engine {
     });
     this.gl = gl;
     this.sheet = sheet;
-    this.listen();
-    return true;
   }
 
   private setUp(gl: WebGL2RenderingContext): boolean {
@@ -259,6 +310,8 @@ class Engine {
   }
 
   private listen() {
+    if (this.hasListened) return;
+    this.hasListened = true;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     this.still = calm.matches;
     calm.addEventListener("change", () => {
@@ -270,11 +323,24 @@ class Engine {
       (event) => {
         this.pointer.x = event.clientX / window.innerWidth - 0.5;
         this.pointer.y = event.clientY / window.innerHeight - 0.5;
+        this.here();
       },
       { passive: true },
     );
+    for (const what of ["keydown", "pointerdown", "wheel"]) {
+      window.addEventListener(what, () => this.here(), {
+        capture: true,
+        passive: true,
+      });
+    }
     document.addEventListener("visibilitychange", () => this.start());
     window.addEventListener("resize", () => this.start());
+  }
+
+  /** Somebody is there. */
+  private here() {
+    this.seen = performance.now();
+    this.start();
   }
 
   private giveUp() {
@@ -284,9 +350,17 @@ class Engine {
 
   private step = (now: number) => {
     this.frame = 0;
-    if (this.wearers.size + this.guests.size === 0) return;
-    if (document.hidden || !this.gl || this.broken) return;
-    this.frame = requestAnimationFrame(this.step);
+    if (document.hidden) return;
+    if (this.wearers.size > 0 && !this.gl && !this.broken) this.prepare();
+    const paces = [...this.guests].map((guest) => guest.pace());
+    const canDraw = this.gl !== null && !this.broken;
+    if (
+      (this.wearers.size === 0 || !canDraw) &&
+      paces.every((pace) => pace === "asleep") &&
+      !this.fresh
+    ) {
+      return;
+    }
     const since = this.last ? now - this.last : 33;
     this.rings = this.rings.filter(({ at }) => now - at < 1600);
     const turning = [...this.wearers.values()].some(
@@ -295,10 +369,14 @@ class Engine {
     const moves =
       turning ||
       this.rings.length > 0 ||
-      Math.abs(this.turn.to - this.turn.x) > 0.01 ||
-      Math.abs(this.tilt.vx) + Math.abs(this.tilt.vy) > 0.02;
+      paces.includes("moving") ||
+      Math.abs(this.turn.to - this.turn.x) > 0.01;
+    // It drifts so slowly that nobody sees it stop, and it goes on from there.
+    if (!moves && !this.fresh && now - this.seen > NAP) return;
+    this.frame = requestAnimationFrame(this.step);
     // Calm at rest: thirty pictures a second are plenty for a slow drift.
     if (!moves && !this.fresh && since < 30) return;
+    this.keepUp(moves, since);
     this.fresh = false;
     this.last = now;
     const dt = Math.min(0.05, since / 1000);
@@ -315,8 +393,8 @@ class Engine {
       pull("y");
     }
     this.turn.x += (this.turn.to - this.turn.x) * (1 - Math.exp(-dt / 0.16));
-    this.draw(now);
-    for (const guest of this.guests) guest(now, dt, this.still);
+    if (canDraw) this.draw(now);
+    for (const guest of this.guests) guest.draw(now, dt, this.still);
     if (this.still) {
       cancelAnimationFrame(this.frame);
       this.frame = 0;
@@ -325,13 +403,36 @@ class Engine {
     }
   };
 
+  /**
+   * The picture gets coarser when several came late while things moved, and stays
+   * so: at rest a change would be seen. It gets finer again with the next movement,
+   * if all of the last one was in time.
+   */
+  private keepUp(moves: boolean, since: number) {
+    if (moves && !this.isMoving) {
+      if (this.quality < 1 && this.inTime > 30) {
+        this.quality = Math.min(1, this.quality * 1.2);
+      }
+      this.late = 0;
+      this.inTime = 0;
+    } else if (moves && since > LATE) {
+      this.inTime = -Infinity;
+      this.late += 1;
+      if (this.late > 3) {
+        this.late = 0;
+        this.quality = Math.max(0.4, this.quality * 0.75);
+      }
+    } else if (moves) this.inTime += 1;
+    this.isMoving = moves;
+  }
+
   /** Size, corners and words change rarely, and reading them costs layout. */
   private measure(wearer: Wearer, now: number) {
     const { canvas } = wearer;
     const w = canvas.offsetWidth;
     const h = canvas.offsetHeight;
     const { size } = wearer;
-    if (size && size.w === w && size.h === h && now - wearer.measured < 120) {
+    if (size && size.w === w && size.h === h && now - wearer.measured < 300) {
       return size;
     }
     wearer.measured = now;
@@ -367,22 +468,25 @@ class Engine {
     gl: WebGL2RenderingContext,
     at: (name: string) => WebGLUniformLocation | null,
     now: number,
+    lively = CALM,
   ) {
     gl.uniform1f(at("time"), this.time);
-    gl.uniform2f(at("tilt"), this.tilt.x, this.tilt.y);
-    gl.uniform1f(at("turn"), this.turn.x);
+    gl.uniform1f(at("lively"), lively);
+    gl.uniform2f(at("tilt"), this.tilt.x * lively, this.tilt.y * lively);
+    gl.uniform1f(at("turn"), this.turn.x * lively);
     gl.uniform2f(at("view"), window.innerWidth, window.innerHeight);
     const rings = new Float32Array(RINGS * 4);
     this.rings.forEach(({ x, y, at: start, strength }, index) =>
-      rings.set([x, y, (now - start) / 1000, strength], index * 4),
+      rings.set([x, y, (now - start) / 1000, strength * lively], index * 4),
     );
     gl.uniform4fv(at("rings"), rings);
+    gl.uniform1i(at("ringCount"), this.rings.length);
   }
 
   private draw(now: number) {
     const gl = this.gl!;
     const sheet = this.sheet!;
-    const dense = Math.min(MOST_DENSE, window.devicePixelRatio || 1);
+    const { dense } = this;
 
     // Reading first, writing after it: one layout for all of them.
     const pieces: { wearer: Wearer; spot: Spot; values: number[] }[] = [];
@@ -477,6 +581,11 @@ class Engine {
     );
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pieces.length);
 
+    // Taken once. Every look at a canvas of the graphics chip is a copy of it.
+    const picture =
+      sheet instanceof HTMLCanvasElement
+        ? sheet
+        : sheet.transferToImageBitmap();
     for (const { wearer, spot } of pieces) {
       const { canvas, context } = wearer;
       if (canvas.width !== spot.w || canvas.height !== spot.h) {
@@ -484,7 +593,7 @@ class Engine {
         canvas.height = spot.h;
       }
       context.drawImage(
-        sheet,
+        picture,
         spot.x,
         spot.y,
         spot.w,
@@ -495,6 +604,7 @@ class Engine {
         spot.h,
       );
     }
+    if (picture instanceof ImageBitmap) picture.close();
   }
 }
 

@@ -29,9 +29,11 @@ across the fringes, the rest was built after stills of it.
 **There is one wafer, as large as the window.** Everything that wears it is a hole
 through which it shows, so two buttons next to each other show two pieces of one
 picture. **A key is a die of its own:** the plan lies on it and turns with it. A rim is
-too thin for a plan and shows only the oxide. It drifts, it leans with the pointer, it
-moves on with every layer, and a touch sends a ring through it that turns the dies on
-its way.
+too thin for a plan and shows only the oxide.
+
+**It is calm where people work.** It drifts and leans a little with the pointer. Only what
+changes is lit, and nothing next to it answers. The large piece on the first screen is the
+one to play with: there it leans three times as far, and a touch sends a ring through it.
 
 **Words lie on its deep colours.** There are two rows for the same places. The
 bright one is thick oxide: blue, sky, cream, peach, pink, violet. The deep one is
@@ -47,6 +49,7 @@ the other one is dark. No glow, no shadow, no glass.
 | ---------------- | --------------------------------------------------------------- |
 | Film under words | Chosen, or proposed. Also the button that saves or takes.       |
 | A film edge      | Changed, not saved yet. In code: a new line.                    |
+| A number         | How many keys of a layer a chatbot wants to change.             |
 | A small ring     | It waits for the next firmware.                                 |
 | Melt `#ff4b14`   | Your real keyboard is doing this, or Studio is listening to it. |
 | Look `#ffc700`   | Look at this. Always with words.                                |
@@ -54,11 +57,17 @@ the other one is dark. No glow, no shadow, no glass.
 - Nothing wears the film as decoration. The one large piece is the first screen.
   The light splits it, what this is stands on one side and what to do on the other.
 - There is no second accent. A new meaning needs a very good reason.
-- Code: `engine.ts` draws all pieces in one go, `<Film />` wears it and finds the
-  words by itself, `<Split />` is the first screen. The board inside a chat
+- **A key keeps its pattern.** Every key has a level that eases to where it should be. When
+  somebody turns around halfway it turns around too, and nothing starts anew. While it
+  turns over it gets brighter and comes back to the pattern it had.
+- Code: `keys.ts` draws all keys of a keyboard in one picture under them, on the board and
+  on the first screen. `<Film />` is for single pieces, a button or a tab, and finds the
+  words by itself. `<Split />` is the first screen. The board inside a chat
   (`assistants/server/board.html`) has the same wafer without the graphics chip, so a
-  change goes to both. All of it stops while
-  nobody sees it, and for people who asked for reduced motion.
+  change goes to both.
+- **It has to be cheap.** One canvas for many keys, no styles read while things move, a
+  coarser picture for a machine that cannot keep up. It stops while nobody sees it, half a
+  minute after the last touch, and for people who asked for reduced motion.
 
 ## Movement
 
@@ -70,7 +79,7 @@ From the dongle and the launch film. Four rules carry over:
 3. **Things have mass.** Springs, no curves.
 4. **A key is a die.** When it changes it turns over, and on the way it shows the
    film on its back. A layer change is a wave of dies that starts at the key which
-   opens the layer.
+   opens the layer. One key may shine when it turns, a whole layer does it quietly.
 
 Saving is the cut: light runs down the gap between the halves, and from there the
 edges go. A keyboard in one piece has no gap, so there only the edges go.

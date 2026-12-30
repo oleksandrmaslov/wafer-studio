@@ -129,6 +129,8 @@ uniform vec2 tilt;
 uniform float turn;
 uniform vec2 view;            // the window
 uniform vec4 rings[${RINGS}]; // x, y, age in seconds, strength
+uniform int ringCount;
+uniform float lively;         // 1 on the first screen, less where people work
 const float TURN = ${TURN};
 const vec2 DIE = vec2(${DIE[0]}., ${DIE[1]}.);
 vec3 toLight(vec3 c){ return pow(c, vec3(2.2)); }
@@ -154,7 +156,8 @@ float box(vec2 p, vec2 half_, float r){
 vec3 ringsAt(vec2 p){
   vec3 all = vec3(0.);
   for (int i = 0; i < ${RINGS}; i++) {
-    vec4 r = rings[i]; if (r.w <= 0.) continue;
+    if (i >= ringCount) break;
+    vec4 r = rings[i];
     vec2 d = p - r.xy; float l = length(d) + 1e-3, w = 60. + r.z * 220.;
     float front = exp(-pow((l - r.z * 1100.) / w, 2.)) * exp(-r.z * 2.6) * r.w;
     all += vec3(d / l * front * 24., front);
@@ -229,7 +232,7 @@ vec3 waferAt(vec2 p, Die die, float free, float bare, float fine, out float ligh
   light = lightAt(p);
   vec2 lie = hash2(die.id) - .5, on = die.u / die.size - .5;
   // A few are on their way over, each in its own time.
-  float over = die.turned + smoothstep(.93, 1., sin(time * .21 + lie.x * 40.)) * .5
+  float over = die.turned + smoothstep(.93, 1., sin(time * .21 + lie.x * 40.)) * .5 * lively
              + ring.z * (.35 + lie.y * .5);
   float t = marble(p - ring.xy) + over
           + (lie.x * .1 + dot(on, lie) * .2 + dot(tilt, lie) * .5) * fine;

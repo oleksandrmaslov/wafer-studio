@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -11,11 +10,12 @@ import {
   type PointerEvent,
 } from "react";
 import type { BoardKey, BoardProps } from "../desk";
-import { film } from "../light/engine";
 import { Film } from "../light/Film";
+import { KeyLight, type KeyLook } from "../light/keys";
 import {
   delayFrom,
   EASE,
+  onTheme,
   isStill,
   originOf,
   type Point,
@@ -66,7 +66,28 @@ function Face({ entry, old }: { entry: BoardKey; old?: boolean }) {
   );
 }
 
-const FLASH = 620;
+/** Until everything lies again, after the last key has started. */
+const LONG = 640;
+/** A few keys may shine when they turn. A whole layer does it quietly, and a key
+    that only makes room hardly at all. */
+const FEW = 3;
+const SHINE = { few: 0.8, many: 0.4, aside: 0.14 } as const;
+
+/** Half of what is written on a key, roughly. The light is deep around it. */
+function wordsOn(entry: BoardKey, unit: number) {
+  const view = seen(entry);
+  const size = (view.char ? 35 : legendSize(view) * 1.04) * unit;
+  const longest = Math.max(
+    1,
+    ...view.main.split(/[\s/]+/).map((part) => [...part].length),
+  );
+  return {
+    w: Math.min(44 * unit, longest * size * 0.3),
+    h: size * 0.5 + (view.sub ? 9 * unit : 0),
+  };
+}
+const capOf = ({ view }: BoardKey) =>
+  view.kind === "through" || view.kind === "none" ? "--through" : "--key";
 
 export interface WaveProps {
   /** Where a change of the whole board comes from. */
@@ -89,6 +110,7 @@ export function Board(props: BoardProps & WaveProps) {
     placing,
     still,
     isPreview,
+    isBefore,
     tabStop,
     source,
     onPick,
@@ -148,55 +170,122 @@ export function Board(props: BoardProps & WaveProps) {
     }
   }
 
+  // ---- The light under the keys -------------------------------------------------
+
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const light = useRef<KeyLight>();
+  useLayoutEffect(() => {
+    const element = canvas.current;
+    if (!element) return;
+    const made = new KeyLight(element, (position, isWorn) =>
+      board.current
+        ?.querySelector(`[data-key="${position}"]`)
+        ?.toggleAttribute("data-worn", isWorn),
+    );
+    light.current = made;
+    const stop = onTheme(() => made.forgetColours());
+    return () => {
+      stop();
+      made.close();
+      light.current = undefined;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    light.current?.place(
+      shape.keys.map((key) => ({
+        x: (key.cx - bounds.x) * unit,
+        y: (key.cy - bounds.y) * unit,
+        w: (key.w - 6) * unit,
+        h: (key.h - 6) * unit,
+        angle: (key.r * Math.PI) / 180,
+        radius: 15 * unit,
+        edge: Math.max(2, 4 * unit),
+      })),
+      bounds.width * unit,
+      bounds.height * unit,
+    );
+  }, [bounds, shape.keys, unit]);
+  useLayoutEffect(() => {
+    keys.forEach((entry, position) => {
+      const isChanged = Boolean(changed?.has(position));
+      const cap = capOf(entry);
+      const look: KeyLook = {
+        wears: "nothing",
+        words: wordsOn(entry, unit),
+        cap: `var(${cap})`,
+        capOver: `var(${cap}-over)`,
+      };
+      if (live?.has(position) || lit?.has(position)) look.wears = "nothing";
+      else if (
+        selected?.has(position) ||
+        heard?.has(position) ||
+        (isPreview && isChanged && !isBefore)
+      ) {
+        look.wears = "all";
+      } else if (isChanged) look.wears = "edge";
+      else if (drying?.has(position)) {
+        // Saved: the edges go in the order of the light in the gap.
+        const { cx } = shape.keys[position];
+        const far = Math.abs(cx - (bounds.x + bounds.width / 2));
+        look.delay = 260 + Math.min(1, far / (bounds.width / 2)) * 320;
+        look.ease = 130;
+      }
+      light.current?.look(position, look);
+    });
+  });
+
   useLayoutEffect(() => {
     if (wave.id === 0 || wave.was.size === 0 || isStill()) return;
-    const from = (wave.was.size > 2 && source?.()) || originOf();
-    const longest = wave.was.size > 2 ? 420 : 170;
+    const isMany = wave.was.size > FEW;
+    const from = (isMany && source?.()) || originOf();
+    const longest = isMany ? 420 : 170;
+    // Read everything first. Whoever reads after writing waits for the layout.
+    const lies = board.current?.getBoundingClientRect();
+    const elements = new Map(
+      [
+        ...(board.current?.querySelectorAll<HTMLElement>("[data-key]") ?? []),
+      ].map((element) => [Number(element.dataset.key), element]),
+    );
     const running: Animation[] = [];
-    for (const position of wave.was.keys()) {
-      const key = board.current?.querySelector<HTMLElement>(
-        `[data-key="${position}"]`,
-      );
-      if (!key) continue;
-      const box = key.getBoundingClientRect();
+    for (const [position, before] of wave.was) {
+      const key = shape.keys[position];
+      const element = elements.get(position);
+      if (!key || !element || !lies) continue;
       const delay = delayFrom(
         from,
-        { x: box.left + box.width / 2, y: box.top + box.height / 2 },
+        {
+          x: lies.left + (key.cx - bounds.x) * unit,
+          y: lies.top + (key.cy - bounds.y) * unit,
+        },
         longest,
       );
-      const play = (
-        part: string,
-        frames: Keyframe[],
-        options: KeyframeAnimationOptions,
-      ) => {
-        const element = key.querySelector(part);
-        if (element) {
-          running.push(
-            element.animate(frames, { delay, fill: "backwards", ...options }),
-          );
-        }
-      };
-      const at = (degrees: number) => ({
-        transform: `perspective(${box.height * 6}px) rotateX(${degrees}deg)`,
-      });
-      play(".face[data-old]", [at(0), at(180)], { fill: "both", ...EASE.die });
-      play(".face:not([data-old])", [at(-180), at(0)], EASE.die);
-      play(".cap-body", [at(0), at(180)], EASE.die);
-      play(
-        ".turned",
-        [
-          { opacity: 0 },
-          { opacity: 1, offset: 0.16 },
-          { opacity: 1, offset: 0.45 },
-          { opacity: 0 },
-        ],
-        { duration: FLASH, easing: "linear" },
+      light.current?.turn(
+        position,
+        delay,
+        !isMany
+          ? SHINE.few
+          : changed?.has(position) || selected?.has(position)
+            ? SHINE.many
+            : SHINE.aside,
+        `var(${capOf(before)})`,
       );
+      const at = (degrees: number) => ({
+        transform: `perspective(${(key.h - 6) * unit * 6}px) rotateX(${degrees}deg)`,
+      });
+      for (const face of element.querySelectorAll(".face")) {
+        const isOld = face.hasAttribute("data-old");
+        running.push(
+          face.animate(isOld ? [at(0), at(180)] : [at(-180), at(0)], {
+            delay,
+            fill: isOld ? "both" : "backwards",
+            ...EASE.die,
+          }),
+        );
+      }
     }
-    film.touch(from.x, from.y, wave.was.size > 2 ? 1.2 : 0.7);
     const timer = window.setTimeout(
       () => setWave(({ id }) => ({ was: new Map(), id })),
-      longest + FLASH,
+      longest + LONG,
     );
     return () => {
       window.clearTimeout(timer);
@@ -205,18 +294,6 @@ export function Board(props: BoardProps & WaveProps) {
     // The wave belongs to the moment it started in.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wave.id]);
-
-  // A key on the real keyboard sends a ring from where it lies.
-  useEffect(() => {
-    for (const position of live ?? []) {
-      const box = board.current
-        ?.querySelector(`[data-key="${position}"]`)
-        ?.getBoundingClientRect();
-      if (box) {
-        film.touch(box.left + box.width / 2, box.top + box.height / 2, 1);
-      }
-    }
-  }, [live]);
 
   // ---- One gesture handler ------------------------------------------------------
 
@@ -238,6 +315,7 @@ export function Board(props: BoardProps & WaveProps) {
     const { shiftKey } = event;
     const byTouch = event.pointerType === "touch";
     let moving = false;
+    light.current?.press(from);
 
     const move = (next: globalThis.PointerEvent) => {
       const far =
@@ -270,6 +348,7 @@ export function Board(props: BoardProps & WaveProps) {
       window.removeEventListener("pointercancel", up);
       setDrag(undefined);
       setArea(undefined);
+      light.current?.press(undefined);
       if (last.type === "pointercancel") return;
       if (!moving) {
         if (from === undefined) onEmpty?.();
@@ -326,7 +405,10 @@ export function Board(props: BoardProps & WaveProps) {
         data-placing={flag(placing)}
         data-still={flag(still)}
         data-small={flag(unit < SMALL_KEY / 100)}
-        onPointerLeave={() => onHover?.(undefined)}
+        onPointerLeave={() => {
+          light.current?.over(undefined);
+          onHover?.(undefined);
+        }}
         style={
           {
             "--u": `${unit}px`,
@@ -337,6 +419,7 @@ export function Board(props: BoardProps & WaveProps) {
           } as CSSProperties
         }
       >
+        <canvas ref={canvas} className="board-light" aria-hidden="true" />
         {shape.keys.map((key, position) => {
           const entry = keys[position];
           if (!entry) return null;
@@ -376,7 +459,10 @@ export function Board(props: BoardProps & WaveProps) {
                   onPick?.(position, { shift: false, add: false });
                 }
               }}
-              onPointerEnter={() => onHover?.(position)}
+              onPointerEnter={() => {
+                light.current?.over(position);
+                onHover?.(position);
+              }}
               onKeyDown={(event) => {
                 // Space picks. Enter is left to the page: it starts listening.
                 if (event.key === "Enter") event.preventDefault();
@@ -390,27 +476,10 @@ export function Board(props: BoardProps & WaveProps) {
                   "--r": key.r ? `${key.r}deg` : undefined,
                   "--ox": key.r ? `calc(${key.ox} * var(--u))` : undefined,
                   "--oy": key.r ? `calc(${key.oy} * var(--u))` : undefined,
-                  "--far": Math.min(
-                    1,
-                    Math.abs(key.cx - (bounds.x + bounds.width / 2)) /
-                      (bounds.width / 2),
-                  ),
                 } as CSSProperties
               }
             >
-              <span className="cap-body" aria-hidden="true">
-                {(isChanged || isDrying) && !isSelected && !isPreview && (
-                  <Film edge />
-                )}
-                {(isSelected ||
-                  heard?.has(position) ||
-                  (isPreview && isChanged)) && <Film />}
-                {was && (
-                  <span className="turned" key={wave.id}>
-                    <Film die />
-                  </span>
-                )}
-              </span>
+              <span className="cap-body" aria-hidden="true" />
               {was && <Face key={wave.id} entry={was} old />}
               <Face entry={entry} />
             </button>
